@@ -18,4 +18,4 @@ Unzip onto a USB drive (exFAT or NTFS), plug it into any Windows 10/11 PC and ru
 
 > Windows may show a SmartScreen notice the first time because the app is not code-signed: **More info → Run anyway**.
 
-Full list of changes: [CHANGELOG.md](https://github.com/mrtoksik78/kanga/blob/main/CHANGELOG.md)
+Full list of changes: [CHANGELOG.md](https://github.com/MrAlphy/kanga/blob/main/CHANGELOG.md)

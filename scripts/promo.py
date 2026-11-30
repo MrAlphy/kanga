@@ -228,7 +228,7 @@ def compose(recording: Path, out_dir: Path, work: Path) -> None:
     font = next((p for p in (Path(r"C:\Windows\Fonts\segoeuib.ttf"), ROOT / "assets" / "fonts" / "Poppins-Bold.ttf")
                  if p.is_file()))
     intro = card(ff, work, "intro", "Kanga", "Your private AI studio, on a USB stick", 3.2, font)
-    outro = card(ff, work, "outro", "Free. Open source. Offline.", "github.com/mrtoksik78/kanga", 3.6, font)
+    outro = card(ff, work, "outro", "Free. Open source. Offline.", "github.com/MrAlphy/kanga", 3.6, font)
     tour = work / "tour.mp4"
     subprocess.run([ff, "-y", "-loglevel", "error", "-i", str(recording), "-vf",
                     f"scale={W}:{H}:flags=lanczos,unsharp=5:5:0.6,fps=30,format=yuv420p,fade=t=in:st=0:d=0.4", "-c:v", "libx264", "-crf", "18",
