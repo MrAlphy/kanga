@@ -1,5 +1,5 @@
 import { Check, Cloud, Cpu, ExternalLink, KeyRound, Link2, Loader2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "../api";
 import type { EngineCap, EngineConfig } from "../api";
@@ -51,32 +51,35 @@ export function KeyField({ name, label, link }: { name: string; label?: ReactNod
   const { keys, reload } = useKeys();
   const [value, setValue] = useState("");
   const saved = keys[name] || "";
+  const busy = useRef(false);
   const store = useCallback(async (next: string) => {
+    if (busy.current) return;  // a click on the button also blurs the field: save once
+    busy.current = true;
     try {
       await api.post("/api/settings", { [name]: next });
       setValue("");
       await reload();
       toast(next ? t("keys.saved") : t("keys.removed"));
-    } catch (e) { fail(e); }
+    } catch (e) { fail(e); } finally { busy.current = false; }
   }, [name, reload, t, toast, fail]);
-  // no need to press Enter: a pasted key is stored a moment later
-  useEffect(() => {
-    const key = value.trim();
-    if (key.length < 8 || /\s/.test(key)) return;
-    const id = setTimeout(() => store(key), 900);
-    return () => clearTimeout(id);
-  }, [value, store]);
+  const row = useRef<HTMLDivElement | null>(null);
   return (
     <div className="field">
       <label className="row between nowrap">
         <span className="row nowrap" style={{ gap: 6 }}><KeyRound size={13} />{label ?? t("keys.api_key")}</span>
         {link && <a className="faint row nowrap" style={{ gap: 4 }} href={link} target="_blank" rel="noreferrer noopener">{t("keys.get_key")}<ExternalLink size={12} /></a>}
       </label>
-      <div className="row nowrap">
+      <div className="row nowrap" ref={row}>
         <input className="input" type="password" autoComplete="off" spellCheck={false} value={value}
           placeholder={saved ? `${t("keys.saved_as")} ${saved}` : t("keys.paste")}
           onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && value.trim()) store(value.trim()); }}
-          onBlur={() => { if (value.trim()) store(value.trim()); }} />
+          onPaste={(e) => {  // a pasted key is saved right away - no Enter needed
+            const pasted = e.clipboardData.getData("text").trim();
+            if (pasted && !value) { e.preventDefault(); setValue(pasted); store(pasted); }
+          }}
+          onBlur={(e) => {  // leaving the field saves it (but not when moving to its own buttons)
+            if (value.trim() && !row.current?.contains(e.relatedTarget as Node | null)) store(value.trim());
+          }} />
         <button className="btn sm" disabled={!value.trim()} onClick={() => store(value.trim())}><Check size={14} /></button>
         {saved && <button className="btn sm ghost danger" onClick={() => store("")}>{t("common.delete")}</button>}
       </div>
@@ -84,19 +87,39 @@ export function KeyField({ name, label, link }: { name: string; label?: ReactNod
   );
 }
 
-/** A text field that saves itself a moment after typing stops (and when it is left). */
-function AutoInput({ value, onSave, placeholder, list }: { value: string; onSave: (v: string) => void; placeholder?: string; list?: string }) {
+/**
+ * Text that saves itself a moment after typing stops and when the field is left.
+ * Each text is sent once (no loops when the server stores something else), and the
+ * field is not reset from the saved value while the user is typing in it.
+ */
+function useAutoText(value: string, onSave: (v: string) => void) {
   const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  const sent = useRef<string | null>(null);
+  const focused = useRef(false);
+  useEffect(() => { if (!focused.current) setDraft(value); }, [value]);
+  const send = useCallback((text: string) => {
+    const next = text.trim();
+    if (next === value || next === sent.current) return;
+    sent.current = next;
+    onSaveRef.current(next);
+  }, [value]);
   useEffect(() => {
-    if (draft.trim() === value) return;
-    const id = setTimeout(() => onSave(draft.trim()), 900);
+    const id = setTimeout(() => send(draft), 900);
     return () => clearTimeout(id);
-  }, [draft, value, onSave]);
-  return (
-    <input className="input" list={list} value={draft} placeholder={placeholder} spellCheck={false}
-      onChange={(e) => setDraft(e.target.value)} onBlur={() => draft.trim() !== value && onSave(draft.trim())} />
-  );
+  }, [draft, send]);
+  return {
+    value: draft,
+    onChange: (e: { target: { value: string } }) => setDraft(e.target.value),
+    onFocus: () => { focused.current = true; },
+    onBlur: () => { focused.current = false; send(draft); },
+  };
+}
+
+function AutoInput({ value, onSave, placeholder, list }: { value: string; onSave: (v: string) => void; placeholder?: string; list?: string }) {
+  const field = useAutoText(value, onSave);
+  return <input className="input" list={list} placeholder={placeholder} spellCheck={false} {...field} />;
 }
 
 const BASE: Record<EngineCap, "chat" | "image" | "tts" | "stt"> = {
@@ -109,13 +132,7 @@ function ModelField({ provider, cap, url, value, onSave }: { provider: string; c
   const providers = useProviders();
   const [models, setModels] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-  useEffect(() => {
-    if (draft.trim() === value) return;
-    const id = setTimeout(() => onSave(draft.trim()), 900);
-    return () => clearTimeout(id);
-  }, [draft, value, onSave]);
+  const field = useAutoText(value, onSave);
   const hasKey = providers[provider]?.has_key;
   useEffect(() => {
     let alive = true;
@@ -130,8 +147,7 @@ function ModelField({ provider, cap, url, value, onSave }: { provider: string; c
   return (
     <div className="field">
       <label className="row between nowrap"><span>{t("models.model")}</span>{loading ? <Loader2 size={12} className="spin" /> : models.length ? <span className="faint">{t("engines.models_found", { n: models.length })}</span> : null}</label>
-      <input className="input" list={id} value={draft} placeholder={suggest[0] || t("engines.model_placeholder")} spellCheck={false}
-        onChange={(e) => setDraft(e.target.value)} onBlur={() => draft.trim() !== value && onSave(draft.trim())}
+      <input className="input" list={id} placeholder={suggest[0] || t("engines.model_placeholder")} spellCheck={false} {...field}
         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
       <datalist id={id}>{options.map((m) => <option key={m} value={m} />)}</datalist>
     </div>
@@ -187,7 +203,8 @@ export function EnginePicker({ cap, children, localLabel, localHint, compact }: 
           {entry.provider === "custom" && (
             <div className="field">
               <label>{t("models.server_url")}</label>
-              <AutoInput value={entry.url} placeholder="http://192.168.1.20:8080/v1" onSave={(url) => update({ url })} />
+              <AutoInput value={entry.url} placeholder="http://192.168.1.20:8080/v1"
+                onSave={(url) => update({ url: url && !/^https?:\/\//i.test(url) ? `http://${url}` : url })} />
             </div>
           )}
           {base === "tts" && (

@@ -124,14 +124,27 @@ def _num(value: Any) -> float:
     return float(value) if isinstance(value, (int, float)) else 0.0
 
 
+_meta_cache: dict[tuple[str, int, float], dict[str, Any]] = {}
+
+
 def read_metadata(path: Path | str) -> dict[str, Any]:
-    """Normalised metadata: architecture, layers, heads, context, quant, size."""
+    """Normalised metadata: architecture, layers, heads, context, quant, size.
+    Cached per file (path, size, mtime): headers are large and USB sticks are slow."""
+    try:
+        stat = Path(path).stat()
+        key = (str(path), stat.st_size, stat.st_mtime)
+    except OSError:
+        key = None
+    if key and key in _meta_cache:
+        return dict(_meta_cache[key])
     meta = normalise(read_raw(path))
     if meta:
         try:
             meta["size_bytes"] = total_size(Path(path))
         except OSError:
             meta["size_bytes"] = 0
+    if key:
+        _meta_cache[key] = dict(meta)
     return meta
 
 

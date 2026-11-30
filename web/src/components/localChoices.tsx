@@ -1,19 +1,24 @@
-import { Download } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { LocalModel } from "../api";
 import { useStore } from "../store";
+
+function Loading() {
+  return <div className="row"><Loader2 size={14} className="spin" /></div>;
+}
 
 interface CatalogItem { id: string; title?: string; name?: string; installed: boolean; lang?: string }
 
 /** Which model on the drive the chat uses. */
 export function LocalChat() {
   const { t, prefs, save, fail, go } = useStore();
-  const [models, setModels] = useState<LocalModel[]>([]);
+  const [models, setModels] = useState<LocalModel[] | null>(null);
   const [active, setActive] = useState("");
   useEffect(() => {
-    api.get<{ items: LocalModel[]; active: string }>("/api/llm/models").then((r) => { setModels(r.items); setActive(r.active); }).catch(() => {});
+    api.get<{ items: LocalModel[]; active: string }>("/api/llm/models").then((r) => { setModels(r.items); setActive(r.active); }).catch(() => setModels([]));
   }, [prefs?.llm_model]);
+  if (models === null) return <Loading />;  // reading the drive; do not claim it is empty yet
   if (!models.length) {
     return <div className="row between"><span className="faint">{t("engines.no_local_chat")}</span>
       <button className="btn sm" onClick={() => go("models")}><Download size={14} />{t("engines.get_models")}</button></div>;
@@ -32,8 +37,9 @@ export function LocalChat() {
 /** Which image model pack generates images. */
 export function LocalImage() {
   const { t, prefs, save, fail, go } = useStore();
-  const [packs, setPacks] = useState<CatalogItem[]>([]);
-  useEffect(() => { api.get<{ items: CatalogItem[] }>("/api/hub/image-packs").then((r) => setPacks(r.items.filter((p) => p.installed))).catch(() => {}); }, []);
+  const [packs, setPacks] = useState<CatalogItem[] | null>(null);
+  useEffect(() => { api.get<{ items: CatalogItem[] }>("/api/hub/image-packs").then((r) => setPacks(r.items.filter((p) => p.installed))).catch(() => setPacks([])); }, []);
+  if (packs === null) return <Loading />;
   if (!packs.length) {
     return <div className="row between"><span className="faint">{t("engines.no_local_image")}</span>
       <button className="btn sm" onClick={() => go("image")}><Download size={14} />{t("engines.get_models")}</button></div>;
@@ -49,9 +55,10 @@ export function LocalImage() {
 /** Which installed voice reads text aloud (or the speech-recognition model). */
 export function LocalVoice({ kind }: { kind: "voices" | "stt" }) {
   const { t, prefs, save, fail, go } = useStore();
-  const [items, setItems] = useState<CatalogItem[]>([]);
-  useEffect(() => { api.get<Record<string, CatalogItem[]>>("/api/voice/catalog").then((r) => setItems((r[kind] || []).filter((v) => v.installed))).catch(() => {}); }, [kind]);
+  const [items, setItems] = useState<CatalogItem[] | null>(null);
+  useEffect(() => { api.get<Record<string, CatalogItem[]>>("/api/voice/catalog").then((r) => setItems((r[kind] || []).filter((v) => v.installed))).catch(() => setItems([])); }, [kind]);
   const field = kind === "voices" ? "tts_voice" : "stt_model";
+  if (items === null) return <Loading />;
   if (!items.length) {
     return <div className="row between"><span className="faint">{t(kind === "voices" ? "engines.no_local_voice" : "engines.no_local_stt")}</span>
       <button className="btn sm" onClick={() => go("voice")}><Download size={14} />{t("engines.get_models")}</button></div>;

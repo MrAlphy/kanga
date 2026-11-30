@@ -856,10 +856,9 @@ def shutdown() -> dict:
 @app.get("/api/drafts/{page}")
 def get_draft(page: str) -> dict:
     """What was typed and chosen on a page last time (restored when the page opens)."""
-    try:
-        return {"draft": store.get_draft(page)}
-    except vault.Locked:
-        return {"draft": None}
+    if vault.enabled() and not vault.unlocked():
+        raise ApiError("vault.locked", 423)
+    return {"draft": store.get_draft(page)}
 
 
 @app.put("/api/drafts/{page}")

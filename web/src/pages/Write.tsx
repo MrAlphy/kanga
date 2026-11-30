@@ -4,6 +4,7 @@ import { api } from "../api";
 import { Markdown } from "../components/Markdown";
 import { BRIDGE_LANGUAGES, languageName } from "../i18n";
 import { useDraft } from "../components/draft";
+import { BrainChip } from "../components/brain";
 import { useStore } from "../store";
 
 const ACTIONS = ["improve", "shorten", "expand", "formal", "casual", "simplify", "bullets", "continue", "title", "email", "social", "translate", "custom"];
@@ -72,6 +73,7 @@ export default function WritePage() {
       <div className="head">
         <div><h1>{t("write.title")}</h1><p>{t("write.subtitle")}</p></div>
         <div className="row">
+          <BrainChip />
           <button className="btn" onClick={() => setPreview(!preview)}>{preview ? t("write.edit") : t("write.preview")}</button>
           <button className="btn" onClick={() => api.post("/api/gallery", { text, title: text.split("\n")[0].slice(0, 60) }).then(() => toast(t("write.saved"))).catch(fail)}><Save size={15} />{t("write.save")}</button>
           <button className="btn" onClick={() => download("kanga.md", text, "text/markdown")}><Download size={15} />.md</button>

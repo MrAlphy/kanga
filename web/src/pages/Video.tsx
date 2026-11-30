@@ -4,8 +4,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { api } from "../api";
-import { EnginePicker } from "../components/engines";
+import { api, ApiError } from "../api";
+import { EnginePicker, KeyField, useKeys } from "../components/engines";
 import { LocalChat, LocalImage } from "../components/localChoices";
 import { Callout, Field, Modal, Progress, Switch } from "../components/ui";
 import { BRIDGE_LANGUAGES, languageName } from "../i18n";
@@ -38,7 +38,7 @@ function thumbOf(item: GalleryItem): string {
 }
 
 export default function VideoPage() {
-  const { t, fail, toast, go, sub, lang, prefs, live, page } = useStore();
+  const { t, fail, toast, go, sub, lang, prefs, live, page, status } = useStore();
   const [info, setInfo] = useState<Info | null>(null);
   const [opts, setOpts] = useState<Options | null>(null);
   const [tab, setTab] = useState<"studio" | "scenes">("studio");
@@ -50,11 +50,13 @@ export default function VideoPage() {
   const [audioItems, setAudioItems] = useState<GalleryItem[]>([]);
   const voiceAudio = useRef<HTMLAudioElement | null>(null);
 
-  // the page stays open in the background: refresh voices / models / keys whenever it is shown again
+  // the page stays open in the background: refresh voices / models / keys whenever it is shown again,
+  // and right after a key is saved on this page
+  const { keys } = useKeys();
   useEffect(() => {
     if (page !== "video" || !restored.current) return;
     api.get<Info>("/api/video/options").then(setInfo).catch(() => {});
-  }, [page]);
+  }, [page, keys, prefs?.engines]);
 
   // save the whole studio as you go: subject, script, keywords, scenes, every option
   useEffect(() => {
@@ -66,29 +68,36 @@ export default function VideoPage() {
   const set = useCallback(<K extends keyof Options>(key: K, value: Options[K]) => setOpts((o) => (o ? { ...o, [key]: value } : o)), []);
 
   const restored = useRef(false);
+  const loadedSub = useRef("");
   useEffect(() => {
     Promise.all([api.get<Info>("/api/video/options"),
-      api.get<{ draft: { opts?: Partial<Options>; results?: string[]; tab?: "studio" | "scenes" } | null }>("/api/drafts/video").catch(() => ({ draft: null }))])
+      api.get<{ draft: { opts?: Partial<Options>; results?: string[]; tab?: "studio" | "scenes" } | null; locked?: boolean }>("/api/drafts/video")
+        .catch((e) => ({ draft: null, locked: e instanceof ApiError && e.status === 423 }))])
       .then(([data, saved]) => {
         setInfo(data);
         const draft = restored.current ? null : saved.draft;
-        restored.current = true;
-        setOpts((current) => current ?? { ...data.defaults, ...data.saved, language: (data.saved.language as string) || prefs?.user_language || lang, scenes: [], ...(draft?.opts || {}) } as Options);
-        if (draft?.results?.length) setResults((r) => (r.length ? r : draft.results!));
+        if (!saved.locked) restored.current = true;  // locked vault: restore (and only then save) after unlocking
+        const base = { ...data.defaults, ...data.saved, language: (data.saved.language as string) || prefs?.user_language || lang, scenes: [] } as Options;
+        setOpts((current) => (draft?.opts ? { ...(current ?? base), ...draft.opts } as Options : current ?? base));
+        if (draft?.results?.length) {  // only videos that are still in the gallery
+          Promise.all(draft.results.map((id) => api.get(`/api/gallery/${id}`).then(() => id).catch(() => "")))
+            .then((ids) => setResults((r) => (r.length ? r : ids.filter(Boolean))));
+        }
         if (draft?.tab) setTab(draft.tab);
       }).catch(fail);
     api.get<{ items: GalleryItem[] }>("/api/gallery?kind=audio").then((r) => setAudioItems(r.items.filter((i) => !i.locked))).catch(() => {});
-  }, [fail, lang, prefs?.user_language]);
+  }, [fail, lang, prefs?.user_language, status?.vault.unlocked]);
 
   // #/video/<gallery id>: reopen a finished video's project for editing
   useEffect(() => {
-    if (!sub || !info) return;
+    if (page !== "video" || !sub || !info || loadedSub.current === sub) return;
+    loadedSub.current = sub;
     api.get<{ options: Partial<Options>; scenes: Scene[] }>(`/api/video/project/${sub}`).then((project) => {
       setOpts((o) => ({ ...(o as Options), ...project.options, scenes: project.scenes.map((s) => ({ text: s.text, prompt: s.prompt || "", media: s.media || [], duration: s.duration })) }));
       setTab("scenes");
       setResults([sub]);
     }).catch(fail);
-  }, [sub, info, fail]);
+  }, [sub, info, fail, page]);
 
   // follow a running job (also one started from chat or before a reload)
   useEffect(() => {
@@ -174,8 +183,6 @@ export default function VideoPage() {
   const cancel = () => job && api.post(`/api/video/jobs/${job.id}/cancel`).catch(fail);
 
   const stockMissing = opts && ((opts.source === "pexels" && !info?.pexels) || (opts.source === "pixabay" && !info?.pixabay));
-  // "auto" never needs an image model: without stock keys it uses Wikimedia Commons photos
-  const aiMissing = opts && opts.source === "ai" && !info?.image_ready;
   const running = job?.status === "running";
 
   const preview = useMemo<CSSProperties>(() => {
@@ -268,8 +275,16 @@ export default function VideoPage() {
                   {info.sources.map((s) => <option key={s} value={s}>{t(`video.source.${s}`)}</option>)}
                 </select>
               </Field>
-              {stockMissing && <Callout kind="warn">{t("video.key_missing")} <a href="#/settings">{t("nav.settings")}</a></Callout>}
-              {aiMissing && <Callout kind="warn">{t("video.image_missing")} <a href="#/models">{t("nav.models")}</a></Callout>}
+              {["auto", "pexels", "pixabay"].includes(opts.source) && (
+                <details className="stock-keys" open={stockMissing || undefined}>
+                  <summary className="label">{t("engines.stock")}{info.pexels || info.pixabay ? " ✓" : ""}</summary>
+                  <div className="stack" style={{ gap: 8 }}>
+                    <span className="faint">{t("engines.stock_text")}</span>
+                    {opts.source !== "pixabay" && <KeyField name="pexels_key" label="Pexels" link="https://www.pexels.com/api/" />}
+                    {opts.source !== "pexels" && <KeyField name="pixabay_key" label="Pixabay" link="https://pixabay.com/api/docs/" />}
+                  </div>
+                </details>
+              )}
               {opts.source === "auto" && <span className="faint">{info.pexels || info.pixabay ? t("video.auto_stock") : info.image_ready && opts.style !== "documentary" ? t("video.auto_ai") : t("video.source.wikimedia")}</span>}
               {(opts.source === "ai" || opts.source === "auto") && (
                 <>

@@ -280,3 +280,6 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .engine-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
 .engine-picker.compact .engine-head { padding: 8px 10px; } .engine-picker.compact .engine-body { padding: 0 10px 10px; }
 .shell.boot { display: grid; place-items: center; } .shell.boot .logo { width: 56px; height: 56px; animation: pulse 1.2s ease-in-out infinite; }
+
+.stock-keys summary { cursor: pointer; padding: 2px 0; }
+.stock-keys[open] summary { margin-bottom: 8px; }

@@ -39,7 +39,8 @@ export default function VoicePage() {
   const recorder = useRef<Recorder | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
-  const load = useCallback(() => api.get<typeof catalog>("/api/voice/catalog").then(setCatalog).catch(fail), [fail]);
+  // polled in the background (the page stays alive): a hiccup must not toast on other pages
+  const load = useCallback(() => api.get<typeof catalog>("/api/voice/catalog").then(setCatalog).catch(() => {}), []);
   useEffect(() => { load(); const id = setInterval(load, 6000); return () => clearInterval(id); }, [load]);
 
   const voices = catalog.voices.filter((v) => v.installed);

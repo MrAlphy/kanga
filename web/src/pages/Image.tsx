@@ -60,13 +60,16 @@ export default function ImagePage() {
     if (d.cfg !== undefined) setCfg(d.cfg);
     if (d.count !== undefined) setCount(d.count);
     if (d.enhance !== undefined) setEnhance(d.enhance);
-    if (Array.isArray(d.results)) setResults(d.results);
+    if (Array.isArray(d.results) && d.results.length) {  // skip images deleted from the gallery since
+      Promise.all(d.results.map((id: string) => api.get(`/api/gallery/${id}`).then(() => id).catch(() => "")))
+        .then((ids) => setResults((r) => (r.length ? r : ids.filter(Boolean))));
+    }
   });
 
   const loadPacks = useCallback(() => api.get<{ items: Pack[] }>("/api/hub/image-packs").then((r) => {
     setPacks(r.items);
     setPack((p) => p || r.items.find((x) => x.installed)?.id || r.items[0]?.id || "");
-  }).catch(fail), [fail]);
+  }).catch(() => {}), []);  // background poll: no error toasts on other pages
   useEffect(() => { loadPacks(); const id = setInterval(loadPacks, 8000); return () => clearInterval(id); }, [loadPacks]);
   useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
 

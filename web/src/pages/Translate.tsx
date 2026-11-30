@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { api } from "../api";
 import { BRIDGE_LANGUAGES, languageName } from "../i18n";
 import { useDraft } from "../components/draft";
+import { BrainChip } from "../components/brain";
 import { useStore } from "../store";
 
 export default function TranslatePage() {
@@ -56,7 +57,7 @@ export default function TranslatePage() {
 
   return (
     <div className="page-inner">
-      <div className="head"><div><h1>{t("translate.title")}</h1><p>{t("translate.subtitle")}</p></div></div>
+      <div className="head"><div><h1>{t("translate.title")}</h1><p>{t("translate.subtitle")}</p></div><BrainChip /></div>
       <div className="row" style={{ marginBottom: 12 }}>
         {select(from, setFrom)}
         <button className="btn icon" onClick={swap}><ArrowLeftRight size={16} /></button>

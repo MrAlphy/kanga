@@ -450,7 +450,10 @@ def gather_commons(project: dict[str, Any], todo: list[dict[str, Any]], cache: P
                 break
         if not media and fallback:  # reuse a subject photo rather than leave a hole
             item = fallback[index % len(fallback)]
-            path = download_image(item, cache)
+            try:
+                path = download_image(item, cache)
+            except requests.RequestException:
+                continue
             media.append({"cache": path.name, "url": item["url"], "source": "wikimedia", "kind": "image",
                           "credit": item["credit"], "page": item["page"], "term": subject})
         if media:

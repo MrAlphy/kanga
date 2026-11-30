@@ -8,6 +8,8 @@ import type { AgentForm, AgentStep, Chat, Message, StreamEvent } from "../api";
 import { Recorder } from "../audio";
 import { Markdown } from "../components/Markdown";
 import { BridgeToggle, Empty, Modal, Progress } from "../components/ui";
+import { BrainChip } from "../components/brain";
+import { KeyField } from "../components/engines";
 import { useStore } from "../store";
 import { AGENT_TASK_KEY } from "./Browser";
 
@@ -18,7 +20,7 @@ const SUGGESTIONS = ["chat.s1", "chat.s2", "chat.s3", "chat.s4"];
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif|bmp)$/i;
 
 export default function ChatPage() {
-  const { t, fail, toast, prefs, save, live, status, go, sub } = useStore();
+  const { t, fail, toast, prefs, save, live, status, go, sub, page } = useStore();
   const [chats, setChats] = useState<Chat[]>([]);
   const [current, setCurrent] = useState<Chat | null>(null);
   const [personas, setPersonas] = useState<Persona[]>([]);
@@ -92,8 +94,10 @@ export default function ChatPage() {
     api.get<{ items: Persona[] }>("/api/personas").then((r) => setPersonas(r.items)).catch(() => {});
   }, [loadList, status?.vault.unlocked]);
 
+  const handledSub = useRef("");
   useEffect(() => {
-    if (!sub) return;
+    if (page !== "chat" || !sub || handledSub.current === sub) return;  // #/chat/<id> only, once per id
+    handledSub.current = sub;
     let task: { chat: string; content: string } | null = null;
     try { task = JSON.parse(sessionStorage.getItem(AGENT_TASK_KEY) || "null"); } catch { task = null; }
     if (task && task.chat === sub) {
@@ -103,7 +107,7 @@ export default function ChatPage() {
     }
     open(sub);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sub, open]);
+  }, [sub, open, page]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [current?.messages.length, draft]);
 
   const newChat = async (persona = current?.persona || "assistant") => {
@@ -271,10 +275,7 @@ export default function ChatPage() {
             <Volume2 size={13} />{t("chat.voice_mode")}
           </button>
           <BridgeToggle value={bridge} onChange={(v) => save({ translate_chat: v })} />
-          <button className="chip" onClick={() => go("models")} title={t("chat.brain")}>
-            <span className={`dot ${llm?.loading ? "warn pulse" : llm?.running ? "ok" : ""}`} />
-            {chatEngine && chatEngine.mode !== "local" ? `☁ ${chatEngine.model || chatEngine.provider}` : llm?.model ? llm.model.split("/").pop()?.replace(/\.gguf$/i, "") : t("brain.idle")}
-          </button>
+          <BrainChip />
           {current && (
             <>
               <button className="btn ghost sm icon" title={t("chat.pin")} onClick={() => update({ pinned: !current.pinned })}><Pin size={15} /></button>
@@ -288,6 +289,7 @@ export default function ChatPage() {
             {noBrain && (
               <div className="callout accent">
                 <span className="grow">{t("chat.no_model")}</span>
+                <BrainChip />
                 <button className="btn sm primary" onClick={() => go("models")}>{t("chat.get_model")}</button>
               </div>
             )}
@@ -417,6 +419,11 @@ export default function ChatPage() {
               ))}
             </div>
             <div className="row" style={{ marginTop: 14 }}><button className="btn sm" onClick={() => setDisabledTools([])}>{t("agent.all_tools")}</button></div>
+            <div className="stack" style={{ gap: 6, marginTop: 16 }}>
+              <span className="label">{t("engines.search")}</span>
+              <span className="faint">{t("engines.search_text")}</span>
+              <KeyField name="brave_key" label="Brave Search API" link="https://api-dashboard.search.brave.com/app/keys" />
+            </div>
           </Modal>
         )}
       </section>
