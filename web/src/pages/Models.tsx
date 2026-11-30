@@ -75,7 +75,7 @@ export default function ModelsPage() {
       <div className="head">
         <div><h1>{t("models.title")}</h1><p>{t("models.subtitle")}</p></div>
         <div className="stack" style={{ gap: 8, alignItems: "flex-end" }}>
-          <div className="tabs">{PROFILES.map((p) => <button key={p} className={`tab ${profile === p ? "on" : ""}`} onClick={() => save({ llm_profile: p })} title={t(`profile.${p}_hint`)}>{t(`profile.${p}`)}</button>)}</div>
+          <div className="tabs">{PROFILES.map((p) => <button key={p} className={`tab ${profile === p ? "on" : ""}`} onClick={() => save({ llm_profile: p, llm_context_override: 0 })} title={t(`profile.${p}_hint`)}>{t(`profile.${p}`)}</button>)}</div>
           {profile === "context" && <Switch checked={!!prefs?.llm_context_extend} onChange={(v) => save({ llm_context_extend: v })} label={<span title={t("models.extend_hint")}>{t("models.extend")}</span>} />}
         </div>
       </div>
