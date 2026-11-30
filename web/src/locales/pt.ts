@@ -325,7 +325,7 @@ const pt: Record<string, string> = {
   "video.done": "Seu vídeo está pronto.",
   "video.failed": "Não foi possível criar o vídeo.",
   "video.credits": "Filmagens",
-  "video.stage.queued": "Iniciando",
+  "video.style_short": "Vídeo curto", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Documentário", "video.style_documentary_hint": "YouTube · 3-20 min", "video.minutes": "Duração (minutos)", "video.source.wikimedia": "Fotos do Wikimedia Commons (licenças livres)", "video.stage.youtube": "Preparando o pacote do YouTube", "video.youtube_pack": "Pacote do YouTube", "video.youtube_text": "Título e descrição", "video.youtube_thumb": "Miniatura", "video.subtitles_file": "Legendas (.srt)", "video.documentary_hint": "O Kanga escreve o documentário capítulo a capítulo, narra, encontra fotos com licença livre e prepara título, descrição, capítulos e miniatura para o YouTube.", "video.stage.queued": "Iniciando",
   "video.stage.script": "Escrevendo o roteiro",
   "video.stage.terms": "Buscando palavras-chave",
   "video.stage.voice": "Gravando a narração",

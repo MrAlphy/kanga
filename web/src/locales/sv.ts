@@ -325,7 +325,7 @@ const sv: Record<string, string> = {
   "video.done": "Din video är klar.",
   "video.failed": "Videon kunde inte skapas.",
   "video.credits": "Filmmaterial",
-  "video.stage.queued": "Startar",
+  "video.style_short": "Kort video", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Dokumentär", "video.style_documentary_hint": "YouTube · 3-20 min", "video.minutes": "Längd (minuter)", "video.source.wikimedia": "Foton från Wikimedia Commons (fria licenser)", "video.stage.youtube": "Förbereder YouTube-paketet", "video.youtube_pack": "YouTube-paket", "video.youtube_text": "Titel och beskrivning", "video.youtube_thumb": "Miniatyrbild", "video.subtitles_file": "Undertexter (.srt)", "video.documentary_hint": "Kanga skriver dokumentären kapitel för kapitel, berättar den, hittar fritt licensierade foton och förbereder titel, beskrivning, kapitel och miniatyrbild för YouTube.", "video.stage.queued": "Startar",
   "video.stage.script": "Skriver manuset",
   "video.stage.terms": "Hittar nyckelord",
   "video.stage.voice": "Spelar in berättarrösten",

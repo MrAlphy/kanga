@@ -325,7 +325,7 @@ const vi: Record<string, string> = {
   "video.done": "Video của bạn đã sẵn sàng.",
   "video.failed": "Không thể tạo video.",
   "video.credits": "Cảnh quay",
-  "video.stage.queued": "Đang bắt đầu",
+  "video.style_short": "Video ngắn", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Phim tài liệu", "video.style_documentary_hint": "YouTube · 3-20 phút", "video.minutes": "Thời lượng (phút)", "video.source.wikimedia": "Ảnh Wikimedia Commons (giấy phép tự do)", "video.stage.youtube": "Đang chuẩn bị gói YouTube", "video.youtube_pack": "Gói YouTube", "video.youtube_text": "Tiêu đề và mô tả", "video.youtube_thumb": "Ảnh thu nhỏ", "video.subtitles_file": "Phụ đề (.srt)", "video.documentary_hint": "Kanga viết phim tài liệu theo từng chương, thuyết minh, tìm ảnh có giấy phép tự do và chuẩn bị tiêu đề, mô tả, chương và ảnh thu nhỏ cho YouTube.", "video.stage.queued": "Đang bắt đầu",
   "video.stage.script": "Đang viết kịch bản",
   "video.stage.terms": "Đang tìm từ khóa",
   "video.stage.voice": "Đang thu giọng thuyết minh",

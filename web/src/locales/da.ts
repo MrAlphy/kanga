@@ -325,7 +325,7 @@ const da: Record<string, string> = {
   "video.done": "Din video er klar.",
   "video.failed": "Videoen kunne ikke laves.",
   "video.credits": "Optagelser",
-  "video.stage.queued": "Starter",
+  "video.style_short": "Kort video", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Dokumentar", "video.style_documentary_hint": "YouTube · 3-20 min", "video.minutes": "Længde (minutter)", "video.source.wikimedia": "Fotos fra Wikimedia Commons (frie licenser)", "video.stage.youtube": "Forbereder YouTube-pakken", "video.youtube_pack": "YouTube-pakke", "video.youtube_text": "Titel og beskrivelse", "video.youtube_thumb": "Miniaturebillede", "video.subtitles_file": "Undertekster (.srt)", "video.documentary_hint": "Kanga skriver dokumentaren kapitel for kapitel, fortæller den, finder frit licenserede fotos og forbereder titel, beskrivelse, kapitler og miniaturebillede til YouTube.", "video.stage.queued": "Starter",
   "video.stage.script": "Skriver manuskriptet",
   "video.stage.terms": "Finder nøgleord",
   "video.stage.voice": "Indtaler stemmen",

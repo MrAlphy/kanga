@@ -325,7 +325,7 @@ const ko: Record<string, string> = {
   "video.done": "동영상이 완성되었습니다.",
   "video.failed": "동영상을 만들지 못했습니다.",
   "video.credits": "영상 출처",
-  "video.stage.queued": "시작 중",
+  "video.style_short": "짧은 동영상", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "다큐멘터리", "video.style_documentary_hint": "YouTube · 3~20분", "video.minutes": "길이(분)", "video.source.wikimedia": "Wikimedia Commons 사진(자유 라이선스)", "video.stage.youtube": "YouTube 패키지 준비 중", "video.youtube_pack": "YouTube 패키지", "video.youtube_text": "제목 및 설명", "video.youtube_thumb": "썸네일", "video.subtitles_file": "자막 (.srt)", "video.documentary_hint": "Kanga가 다큐멘터리를 챕터별로 쓰고 내레이션하며, 자유 라이선스 사진을 찾고 YouTube용 제목, 설명, 챕터, 썸네일을 준비합니다.", "video.stage.queued": "시작 중",
   "video.stage.script": "대본 작성 중",
   "video.stage.terms": "키워드 찾는 중",
   "video.stage.voice": "내레이션 녹음 중",

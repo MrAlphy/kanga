@@ -325,7 +325,7 @@ const ja: Record<string, string> = {
   "video.done": "動画が完成しました。",
   "video.failed": "動画を作成できませんでした。",
   "video.credits": "映像",
-  "video.stage.queued": "開始中",
+  "video.style_short": "ショート動画", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "ドキュメンタリー", "video.style_documentary_hint": "YouTube · 3〜20分", "video.minutes": "長さ（分）", "video.source.wikimedia": "Wikimedia Commons の写真（自由ライセンス）", "video.stage.youtube": "YouTube パックを準備中", "video.youtube_pack": "YouTube パック", "video.youtube_text": "タイトルと説明", "video.youtube_thumb": "サムネイル", "video.subtitles_file": "字幕 (.srt)", "video.documentary_hint": "Kanga がドキュメンタリーを章ごとに書いてナレーションし、自由ライセンスの写真を探し、YouTube 用のタイトル・説明・チャプター・サムネイルを用意します。", "video.stage.queued": "開始中",
   "video.stage.script": "台本を作成中",
   "video.stage.terms": "キーワードを検索中",
   "video.stage.voice": "ナレーションを録音中",

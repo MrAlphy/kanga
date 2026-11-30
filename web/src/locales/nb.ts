@@ -325,7 +325,7 @@ const nb: Record<string, string> = {
   "video.done": "Videoen din er klar.",
   "video.failed": "Videoen kunne ikke lages.",
   "video.credits": "Opptak",
-  "video.stage.queued": "Starter",
+  "video.style_short": "Kort video", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Dokumentar", "video.style_documentary_hint": "YouTube · 3-20 min", "video.minutes": "Lengde (minutter)", "video.source.wikimedia": "Bilder fra Wikimedia Commons (frie lisenser)", "video.stage.youtube": "Forbereder YouTube-pakken", "video.youtube_pack": "YouTube-pakke", "video.youtube_text": "Tittel og beskrivelse", "video.youtube_thumb": "Miniatyrbilde", "video.subtitles_file": "Undertekster (.srt)", "video.documentary_hint": "Kanga skriver dokumentaren kapittel for kapittel, forteller den, finner fritt lisensierte bilder og lager tittel, beskrivelse, kapitler og miniatyrbilde for YouTube.", "video.stage.queued": "Starter",
   "video.stage.script": "Skriver manuset",
   "video.stage.terms": "Finner nøkkelord",
   "video.stage.voice": "Leser inn stemmen",

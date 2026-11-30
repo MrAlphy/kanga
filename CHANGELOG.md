@@ -2,11 +2,26 @@
 
 ## [1.0.0] - 2026-11-28
 
+### Documentaries for YouTube
+- **Documentary** mode next to short videos: 3-20 minutes, 16:9. The script is planned as chapters and each chapter is written with the story so far in mind, so small local models (Gemma 4 E4B) stay coherent; scripts can be edited with `## Chapter` lines.
+- Cloud voices (Gemini, OpenAI, ElevenLabs, Deepgram...) record whole paragraphs instead of single sentences - far fewer requests on free tiers, automatic waiting on rate limits - and subtitles are timed by snapping sentence boundaries to the pauses in the speech. Gemini and OpenAI gpt-4o voices get a "documentary narrator" delivery hint.
+- **Wikimedia Commons** as a footage source: freely licensed photos, maps and artworks per sentence, no key, only licences that allow commercial use; artist, licence and link are collected.
+- A generated ambient music bed when no music is on the drive.
+- **YouTube pack** with every video: title, description with chapter timestamps and credits, tags, `.srt` subtitles and a 1280x720 thumbnail with the title.
+- A failed render keeps the script it already wrote.
+
 ### Video studio
 - New **Video** page: subject → script → voice-over → footage → music → styled subtitles → MP4, with the full MoneyPrinterTurbo-style option set (script paragraphs and language, keyword generation, Pexels / Pixabay / gallery footage, random or sequential clips, ten transitions, clip length, up to five variants, voice, volume, rate, background music with ducking, font, colours, outline, size, position).
 - Fully offline mode: AI images with Ken Burns motion when there is no stock-video key or no internet.
 - Subtitles timed from the synthesized speech itself; Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic subtitles use matching system fonts.
 - Scene editor: split a script into scenes, edit text and visual descriptions, pick gallery media, reorder, re-render. Every video is saved with its project and can be reopened from the gallery.
+
+### Reliability
+- Two requests starting the chat or image engine at once no longer kill each other's load ("'NoneType' object has no attribute 'poll'").
+- Voices count as installed only when complete, and voice installs unpack atomically - a half-copied voice used to end the whole app.
+- Translation bridge: requests are translated, not carried out; template fields like [Your Name] are translated too; English text with a Turkish name in it is no longer skipped.
+- Models page: no more context / KV numbers to puzzle over - Kanga always picks the context itself; six recommendations for this PC with "Show all".
+- The build falls back to cached engine downloads when the GitHub API refuses.
 
 ### Agent
 - Rebuilt for small local models: 13 clear tools instead of 16, with routing rules and a one-call `research` tool (search, read the best pages in parallel, keep the passages that answer the question, list further results).

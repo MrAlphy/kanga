@@ -4,69 +4,131 @@
 
 # Kanga
 
-**Your private AI studio in your pocket.**<br/>
-Chat · Agent · Video · Images · Voice · Translate · Browse — from a USB stick, on any Windows PC, with nothing to install.
+**Your private AI studio, on a USB stick.**<br/>
+Chat · Agent · Documentaries & Shorts · Images · Voice · Translate · Browse<br/>
+Plug it into any Windows PC and double-click. Nothing to install, nothing leaves the drive.
 
 [![CI](https://github.com/kanga-ai/kanga/actions/workflows/ci.yml/badge.svg)](https://github.com/kanga-ai/kanga/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/kanga-ai/kanga?color=8b7cff)](https://github.com/kanga-ai/kanga/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Offline](https://img.shields.io/badge/runs-100%25%20offline-22d3ee)
+![Runs offline](https://img.shields.io/badge/runs-offline-22d3ee)
 ![Languages](https://img.shields.io/badge/UI-34%20languages-ff7ab6)
 
-[**Download**](https://github.com/kanga-ai/kanga/releases/latest) · [Features](#whats-inside) · [How it works](#how-it-works) · [Türkçe](README.tr.md)
+[**⬇ Download**](https://github.com/kanga-ai/kanga/releases/latest) · [What it does](#what-you-can-do) · [Documentaries](#make-a-documentary-for-youtube) · [FAQ](#faq) · [Türkçe](README.tr.md)
 
-<img src="docs/screenshots/chat.png" alt="Kanga" width="900" />
+<img src="docs/demo.gif" alt="Kanga in action: chat, video studio, gallery, 34 languages" width="900" />
 
 </div>
 
 ---
 
-Unzip Kanga onto a USB drive, plug it into any Windows 10/11 PC and double-click **Kanga.exe**. No installer, no admin rights, no Python, no drivers to add — the AI engines, the interface, a browser and ffmpeg all live on the drive. Kanga reads the computer's GPU, tunes every model for the **most intelligence with the most context** that hardware allows, and keeps everything you create on the drive, optionally encrypted.
+Kanga puts a complete AI studio on a USB drive: the AI models, the engines that run them, the interface, a web browser and a video renderer. Plug the drive into a Windows 10/11 PC, double-click **Kanga.exe**, and you are working - no installer, no admin rights, no account, no subscription.
 
-Everything runs locally by default. Every engine can also be switched to a cloud API of your choice — one by one.
+It reads the computer's graphics card and tunes every model for that machine, so the same drive runs well on a gaming laptop and on an office PC. Everything you make stays on the drive, optionally encrypted. Any part can also use a cloud AI of your choice (OpenAI, Claude, Gemini and 20 more) - one switch per feature.
 
-## What's inside
+## What you can do
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 💬 Ask, write, understand
+A ChatGPT-style assistant that runs on the PC itself. Drop in a PDF, a contract or a spreadsheet and ask about it. Talk instead of typing, have answers read aloud, write and polish texts in any of 34 languages.
+
+</td>
+<td width="33%" valign="top">
+
+### 🎬 Make videos for YouTube
+Type a topic. Kanga writes a documentary chapter by chapter, narrates it, finds freely licensed photos, adds music and subtitles, and hands you the MP4 **plus** title, description, chapters, credits, `.srt` and a thumbnail. Shorts and Reels too.
+
+</td>
+<td width="33%" valign="top">
+
+### 🤖 Let the agent do it
+"What's the weather in Istanbul tomorrow?", "Summarise this page", "Make me a video about the Moon". The agent picks its tools - web research, a real browser, weather, images, video, notes - and shows every step.
+
+</td>
+</tr>
+</table>
+
+## Screenshots
+
+<table>
+<tr>
+<td><img src="docs/screenshots/chat.png" alt="Chat" /><br/><sub><b>Chat</b> - documents, voice, translation bridge</sub></td>
+<td><img src="docs/screenshots/video.png" alt="Video studio" /><br/><sub><b>Video studio</b> - documentaries and shorts</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/gallery.png" alt="Gallery" /><br/><sub><b>Gallery</b> - everything you made, on the drive</sub></td>
+<td><img src="docs/screenshots/models.png" alt="Models" /><br/><sub><b>Models</b> - picked and tuned for this PC</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/image.png" alt="Images" /><br/><sub><b>Images</b> - on your graphics card</sub></td>
+<td><img src="docs/screenshots/settings.png" alt="Settings" /><br/><sub><b>Settings</b> - 34 languages, local or cloud per feature</sub></td>
+</tr>
+</table>
+
+## Make a documentary for YouTube
+
+1. **Video → Documentary**, type a topic ("The story of Cappadocia's fairy chimneys"), pick the length (3-20 min) and language.
+2. Choose who writes and who speaks - for example **Gemma 4 E4B** on this PC for the script and **Google Gemini** for the voice (a free key from AI Studio), or everything offline with a local voice.
+3. Press **Generate**. Kanga:
+   - plans the chapters, then writes each one with the story so far in mind - small local models stay coherent for 10+ minutes;
+   - records the narration in a few long takes (cloud free tiers allow only a few requests a minute; Kanga waits out rate limits on its own) and times every subtitle from the pauses in the speech;
+   - illustrates every sentence: Wikimedia Commons photos, maps and artworks (only licences that allow monetised use, attribution collected for you), Pexels / Pixabay stock video with a free key, or images painted by a local model;
+   - adds slow camera moves, fades, a music bed (yours, or one generated on the spot - nothing to license) that ducks under the voice, and styled subtitles;
+4. You get the **MP4** and a **YouTube pack**: title, description with chapter timestamps and image credits, tags, subtitles (`.srt`) and a 1280×720 thumbnail with the title on it. Reopen any video in the scene editor to change a sentence or a shot and render again.
+
+## Features
 
 | | |
 |---|---|
 | 💬 **Chat** | Any GGUF model from Hugging Face. Streaming answers, Markdown & code, document Q&A (PDF, DOCX, PPTX, XLSX, code…), vision models, personas, dictation, read-aloud, hands-free voice mode, `/img` to paint inside a chat. Long chats are summarised automatically and long documents are searched (BM25) instead of truncated. |
-| 🤖 **Agent** | A local agent built to work well even with small models: one-call research (search + read the best pages + keep the relevant passages), page reading without a browser window, a real browser for clicking and typing, weather, images, **videos**, speech, notes, your gallery, this PC's hardware, a calculator. Every step is shown live. When a request is missing details it asks with a short form; "decide for me" is always one click away. Never types passwords or payment data, never buys, signs up, posts or sends. |
-| 🎬 **Video studio** | Subject → script → voice-over → footage → music → styled subtitles → MP4. The full MoneyPrinterTurbo-style workflow (script & keyword generation, Pexels / Pixabay / your own media, clip order, transitions, clip length, several variants, voice, volume, rate, background music, font, colour, outline, position) — **plus** fully offline mode with AI images and Ken Burns motion, subtitles timed from the speech itself, and a scene editor: reopen any video from the gallery, rewrite a line, swap a shot, render again. |
+| 🤖 **Agent** | Built to work well even with small models: one-call research (search + read the best pages + keep the relevant passages), page reading without a browser window, a real browser for clicking and typing, weather, images, **videos**, speech, notes, your gallery, this PC's hardware, a calculator. Asks with a short form when details are missing. Never types passwords or payment data, never buys, signs up, posts or sends. |
+| 🎬 **Video studio** | Shorts (9:16) and documentaries (16:9, 3-20 min): script & keyword generation, chapters, Wikimedia Commons / Pexels / Pixabay / AI images / your gallery, clip order, transitions, several variants, voice, rate, volume, music with ducking, fonts, colours, outline, position, scene editor, YouTube pack. Feature set inspired by MoneyPrinterTurbo, rebuilt to run offline. |
 | 🎨 **Images** | stable-diffusion.cpp on your GPU: Z-Image Turbo, FLUX.2 Klein, SDXL Turbo and 100+ recipes. Prompts in your language, prompt enhancement, styles, ratios, seeds, img2img, live preview. |
-| 🗣️ **Voice** | Offline neural voices (Piper, Kokoro) and Whisper Turbo speech recognition in 99 languages — dictate, transcribe files, translate recordings. |
-| 🌍 **Translation bridge** | Small local models think best in English. One switch translates your messages for the model and streams the answer back in your language — code, links and formatting untouched. Works for image and video prompts too. |
-| 🌐 **Browser** | A real Chromium on the drive that you and the agent share. Bookmarks and logins stay on the stick; watch the agent's view live. |
-| ✍️ **Write** | An editor with an AI co-writer: improve, shorten, expand, change tone, summarise, continue, titles, e-mail, social post, translate or any instruction. |
-| 🖼️ **Gallery** | Every image, video, recording, transcript and document in one searchable place on the drive. Favourites, zip export, reopen videos in the editor. |
-| 🧠 **Model hub** | 61 curated models (Qwen, Gemma, gpt-oss, Llama, Mistral, Phi, DeepSeek, GLM, Granite…) ranked for *your* PC on first start, or search all of Hugging Face and install with one click - split models included. Kanga reads each file's real architecture *before downloading* (HTTP range request on the GGUF header) and shows how it will run on *this* PC — fully on GPU, MoE experts in RAM, or too big — with the exact context you'll get. |
-| ☁️ **Local or cloud, per engine** | Every capability shows the local engine first and a cloud provider right below it - chat, images, voice, speech recognition, and the video studio's script, voice and footage separately. 24 providers built in (OpenAI, Claude, Gemini, OpenRouter with hundreds of models, Groq, Mistral, DeepSeek, xAI, Hugging Face, Together, Fireworks, Perplexity, Cerebras, Qwen, Kimi, GLM, Cohere, ElevenLabs, Deepgram… or any OpenAI-compatible URL; voices from OpenAI, Gemini, ElevenLabs, Deepgram, Groq…), model lists fetched live. Keys are write-only and encrypted by the vault. |
-| 🔐 **Encrypted vault** | AES-256-GCM, scrypt-derived key. Chats, gallery, documents and API keys. Auto-lock, change password, no backdoor. |
-| 🌐 **34 languages** | English, Türkçe, Deutsch, Français, Español, Português, Italiano, Nederlands, Polski, Čeština, Română, Magyar, Ελληνικά, Svenska, Dansk, Suomi, Norsk, Русский, Українська, Azərbaycan, العربية, فارسی, עברית, اردو, हिन्दी, বাংলা, Indonesia, Melayu, Tiếng Việt, ไทย, 日本語, 한국어, 简体中文, 繁體中文 — right-to-left included. |
-| 💾 **Drive tools** | Speed test, storage breakdown, FAT32 warning, safe eject and "make another Kanga drive". Plug the stick in and a desktop shortcut appears. |
-
-## Maximum intelligence × maximum context
-
-Most launchers pick a fixed context and hope. Kanga computes it for every model on every PC:
-
-- reads layers, KV heads, head sizes, vocabulary, **sliding-window** patterns, hybrid (SSM / linear-attention) layouts and MoE expert counts from the GGUF header;
-- budgets VRAM for weights + KV cache + compute buffers + logits buffer - measuring what other programs hold on the GPU right before loading - and binary-searches the largest context that fits with headroom, so the model never spills out of VRAM;
-- **Smart**: the model's full trained context with a lossless or near-lossless KV cache (F16 → Q8; Q4 only to reach a useful minimum);
-- **Max context**: whichever cache type gives the most tokens, optionally **beyond the trained length with YaRN** (up to 4×);
-- sliding-window layers only ever hold their window — Gemma 4 E4B gets **110K+** on an 8 GB GPU (≈200K with YaRN);
-- MoE experts go to system RAM when the model is bigger than VRAM, so 20B+ models run on 8 GB cards;
-- the discrete GPU is pinned (integrated GPUs are never mixed in) and vision encoders stay on the CPU;
-- prompt-cache reuse, automatic conversation summaries and relevance-ranked document excerpts keep long sessions fast;
-- measured speed is remembered per computer — the same drive adapts to every PC it is plugged into.
+| 🗣️ **Voice** | Offline neural voices (Piper, Kokoro - 37 voices, 25+ languages) and Whisper Turbo speech recognition in 99 languages. Cloud voices: Gemini (30), OpenAI, ElevenLabs, Deepgram, Groq and more. |
+| 🌍 **Translation bridge** | Small local models think best in English. One switch translates your messages for the model and the answers back - code, links and template fields handled correctly. |
+| 🌐 **Browser** | A real Chromium on the drive that you and the agent share; watch the agent's view live. |
+| ✍️ **Write** | An editor with an AI co-writer: improve, shorten, expand, change tone, summarise, continue, titles, e-mail, social post, translate. |
+| 🧠 **Models** | Six picks for *this* PC on first start, 61 curated models, or all of Hugging Face - split models included. Kanga reads each file's architecture *before downloading* and measures free graphics memory before loading, so models never spill out and slow to a crawl. |
+| ☁️ **Local or cloud, per feature** | Every feature shows the local engine first and a cloud provider right below it. 24 providers built in (OpenAI, Claude, Gemini, OpenRouter, Groq, Mistral, DeepSeek, xAI, Hugging Face, Together, Perplexity, Qwen, Kimi, GLM, Cohere, ElevenLabs, Deepgram… or any OpenAI-compatible URL). |
+| 🔐 **Encrypted vault** | AES-256-GCM with a scrypt-derived key for chats, gallery, documents and API keys. Auto-lock, no backdoor. |
+| 🌐 **34 languages** | English, Türkçe, Deutsch, Français, Español, Português, Italiano, Nederlands, Polski, Čeština, Română, Magyar, Ελληνικά, Svenska, Dansk, Suomi, Norsk, Русский, Українська, Azərbaycan, العربية, فارسی, עברית, اردو, हिन्दी, বাংলা, Indonesia, Melayu, Tiếng Việt, ไทย, 日本語, 한국어, 简体中文, 繁體中文 - right-to-left included. |
+| 💾 **Drive tools** | Speed test, storage breakdown, FAT32 warning, safe eject, "make another Kanga drive". |
 
 ## Quick start
 
 1. Download `Kanga-x.y.z-portable-win64.zip` from [Releases](https://github.com/kanga-ai/kanga/releases/latest).
-2. Unzip it onto a USB 3 drive formatted as **exFAT or NTFS** (FAT32 can't hold model files over 4 GB).
-3. Run `Kanga.exe`, pick your language, then open **Models** and install what you like from Hugging Face.
+2. Unzip it onto a USB 3 drive formatted as **exFAT or NTFS** (FAT32 cannot hold files over 4 GB). An internal disk works the same.
+3. Run `Kanga.exe`, pick your language, and install a recommended model - the first start suggests the best ones for that PC.
 
-> Kanga ships without models on purpose — you choose exactly what goes on your drive. Running from an internal disk works the same: Kanga only ever writes inside its own folder.
+> Windows may show a SmartScreen notice the first time (the app is not code-signed): **More info → Run anyway**.
 
-### Build from source
+### What PC do I need?
+
+| | Works | Comfortable |
+|---|---|---|
+| Windows | 10 or 11, 64-bit | 11 |
+| Memory | 8 GB | 16 GB+ |
+| Graphics | none (CPU only, slower) | any GPU with 6-8 GB+ (NVIDIA, AMD or Intel - Vulkan) |
+| Drive | USB 3, 16 GB | fast USB 3.2 / SSD stick, 64 GB+ |
+
+Measured on an RTX 4060 laptop (8 GB): Gemma 4 E4B answers at about 50 tokens a second, Qwen3.5 9B at about 40.
+
+## FAQ
+
+**Does it need the internet?** No. Chat, writing, voice, images and offline videos run without a connection. The internet is used only for what you ask for: downloading models, web research, stock footage, and any cloud AI you switch on.
+
+**Is it free?** Yes, MIT licensed. Local models cost nothing to run. Cloud providers bill you directly if you choose to use them.
+
+**Where is my data?** In the `data` folder on the drive, nowhere else. Turn on the vault to encrypt it.
+
+**Can I use the videos commercially?** Your scripts, narration and AI images are yours. Wikimedia Commons images are filtered to licences that allow commercial use; keep the credits Kanga puts in the description. Pexels / Pixabay footage is free to use under their licences.
+
+**Which model should I install?** The one marked *Best for you* on the Models page. Gemma 4 E4B is a great all-rounder (it also understands images); Qwen3.5 9B is stronger at reasoning if your GPU has 8 GB.
+
+## Build from source
 
 ```powershell
 git clone https://github.com/kanga-ai/kanga.git; cd kanga
@@ -96,9 +158,9 @@ flowchart LR
 | `kanga/optimizer.py` | memory model and plan selection |
 | `kanga/gguf.py` | GGUF header reader (local files and remote range requests) |
 | `kanga/hub.py` | Hugging Face search, ranking and one-click installs |
-| `kanga/agent.py`, `browser.py` | the tool-calling agent and the shared browser |
-| `kanga/video.py` | the video studio: script, speech timing, footage, ffmpeg graphs, subtitles |
-| `kanga/providers.py`, `keys.py` | local-or-cloud engines and the encrypted key store |
+| `kanga/agent.py`, `webread.py`, `browser.py` | the tool-calling agent, page reading and the shared browser |
+| `kanga/video.py`, `documentary.py` | the video studio and long-form production (chapters, batched narration, Commons, YouTube pack) |
+| `kanga/providers.py`, `cloud.py`, `keys.py` | local-or-cloud engines and the encrypted key store |
 | `kanga/engines/` | llama.cpp, stable-diffusion.cpp, sherpa-onnx, GPU arbitration |
 | `kanga/chat.py`, `translate.py` | conversations, summaries, document excerpts, translation bridge |
 | `kanga/vault.py`, `store.py` | encryption and on-drive storage |
@@ -107,8 +169,8 @@ flowchart LR
 
 ## Privacy & security
 
-Kanga never phones home. The API listens on `127.0.0.1` only, rejects foreign `Host` headers (DNS rebinding) and cross-site writes, downloads are SHA-256 verified, API keys never leave the server (the UI only sees `••••1234`), remote images in chat are not auto-loaded, and the agent refuses to type into password fields. Network access is used only for what you ask for: model downloads, web search and pages for the agent, stock footage, and any cloud API you switch on. See [SECURITY.md](SECURITY.md).
+Kanga never phones home. The API listens on `127.0.0.1` only, rejects foreign `Host` headers (DNS rebinding) and cross-site writes, downloads are SHA-256 verified, API keys never leave the server (the UI only sees `••••1234`), remote images in chat are not auto-loaded, and the agent refuses to type into password fields. See [SECURITY.md](SECURITY.md).
 
 ## Credits
 
-Kanga is MIT licensed and stands on the shoulders of [llama.cpp](https://github.com/ggml-org/llama.cpp), [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [FFmpeg](https://ffmpeg.org), [Playwright](https://playwright.dev) / Chromium, [Piper](https://github.com/rhasspy/piper) voices, [Whisper](https://github.com/openai/whisper) and the model authors on Hugging Face. The video studio's feature set is inspired by [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo) (MIT) and re-implemented from scratch to run offline. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Kanga is MIT licensed and stands on the shoulders of [llama.cpp](https://github.com/ggml-org/llama.cpp), [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [FFmpeg](https://ffmpeg.org), [Playwright](https://playwright.dev) / Chromium, [Piper](https://github.com/rhasspy/piper) voices, [Whisper](https://github.com/openai/whisper), [Wikimedia Commons](https://commons.wikimedia.org) and the model authors on Hugging Face. The video studio's feature set is inspired by [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo) (MIT) and re-implemented from scratch to run offline. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

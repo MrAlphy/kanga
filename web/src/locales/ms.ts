@@ -325,7 +325,7 @@ const ms: Record<string, string> = {
   "video.done": "Video anda sudah siap.",
   "video.failed": "Video tidak dapat dibuat.",
   "video.credits": "Rakaman",
-  "video.stage.queued": "Memulakan",
+  "video.style_short": "Video pendek", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Dokumentari", "video.style_documentary_hint": "YouTube · 3-20 min", "video.minutes": "Tempoh (minit)", "video.source.wikimedia": "Foto Wikimedia Commons (lesen bebas)", "video.stage.youtube": "Menyediakan pek YouTube", "video.youtube_pack": "Pek YouTube", "video.youtube_text": "Tajuk & penerangan", "video.youtube_thumb": "Lakaran kecil", "video.subtitles_file": "Sari kata (.srt)", "video.documentary_hint": "Kanga menulis dokumentari bab demi bab, menceritakannya, mencari foto berlesen bebas dan menyediakan tajuk, penerangan, bab serta lakaran kecil untuk YouTube.", "video.stage.queued": "Memulakan",
   "video.stage.script": "Menulis skrip",
   "video.stage.terms": "Mencari kata kunci",
   "video.stage.voice": "Merakam alih suara",

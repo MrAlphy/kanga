@@ -325,7 +325,7 @@ const uk: Record<string, string> = {
   "video.done": "Ваше відео готове.",
   "video.failed": "Не вдалося створити відео.",
   "video.credits": "Кадри",
-  "video.stage.queued": "Запуск",
+  "video.style_short": "Коротке відео", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Документальний фільм", "video.style_documentary_hint": "YouTube · 3-20 хв", "video.minutes": "Тривалість (хвилини)", "video.source.wikimedia": "Фото з Wikimedia Commons (вільні ліцензії)", "video.stage.youtube": "Готуємо пакет для YouTube", "video.youtube_pack": "Пакет для YouTube", "video.youtube_text": "Назва та опис", "video.youtube_thumb": "Обкладинка", "video.subtitles_file": "Субтитри (.srt)", "video.documentary_hint": "Kanga пише фільм розділ за розділом, озвучує його, знаходить фото з вільними ліцензіями та готує назву, опис, розділи й обкладинку для YouTube.", "video.stage.queued": "Запуск",
   "video.stage.script": "Пишу сценарій",
   "video.stage.terms": "Добираю ключові слова",
   "video.stage.voice": "Записую озвучення",

@@ -325,7 +325,7 @@ const ru: Record<string, string> = {
   "video.done": "Ваше видео готово.",
   "video.failed": "Не удалось создать видео.",
   "video.credits": "Кадры",
-  "video.stage.queued": "Запуск",
+  "video.style_short": "Короткое видео", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Документальный фильм", "video.style_documentary_hint": "YouTube · 3-20 мин", "video.minutes": "Длительность (минуты)", "video.source.wikimedia": "Фото с Wikimedia Commons (свободные лицензии)", "video.stage.youtube": "Готовим пакет для YouTube", "video.youtube_pack": "Пакет для YouTube", "video.youtube_text": "Название и описание", "video.youtube_thumb": "Обложка", "video.subtitles_file": "Субтитры (.srt)", "video.documentary_hint": "Kanga пишет фильм глава за главой, озвучивает его, находит фото со свободными лицензиями и готовит название, описание, главы и обложку для YouTube.", "video.stage.queued": "Запуск",
   "video.stage.script": "Пишу сценарий",
   "video.stage.terms": "Подбираю ключевые слова",
   "video.stage.voice": "Записываю озвучку",

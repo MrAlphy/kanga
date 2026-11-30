@@ -325,7 +325,7 @@ const ur: Record<string, string> = {
   "video.done": "آپ کی ویڈیو تیار ہے۔",
   "video.failed": "ویڈیو نہیں بن سکی۔",
   "video.credits": "فوٹیج",
-  "video.stage.queued": "شروع ہو رہا ہے",
+  "video.style_short": "مختصر ویڈیو", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "دستاویزی فلم", "video.style_documentary_hint": "YouTube · 3-20 منٹ", "video.minutes": "دورانیہ (منٹ)", "video.source.wikimedia": "Wikimedia Commons کی تصاویر (آزاد لائسنس)", "video.stage.youtube": "YouTube پیک تیار ہو رہا ہے", "video.youtube_pack": "YouTube پیک", "video.youtube_text": "عنوان اور تفصیل", "video.youtube_thumb": "تھمب نیل", "video.subtitles_file": "سب ٹائٹلز (.srt)", "video.documentary_hint": "Kanga دستاویزی فلم باب بہ باب لکھتا ہے، بیان کرتا ہے، آزاد لائسنس والی تصاویر ڈھونڈتا ہے اور YouTube کے لیے عنوان، تفصیل، ابواب اور تھمب نیل تیار کرتا ہے۔", "video.stage.queued": "شروع ہو رہا ہے",
   "video.stage.script": "اسکرپٹ لکھا جا رہا ہے",
   "video.stage.terms": "کلیدی الفاظ ڈھونڈے جا رہے ہیں",
   "video.stage.voice": "وائس اوور ریکارڈ ہو رہا ہے",

@@ -35,7 +35,7 @@ SYSTEM = (
     "- Weather -> weather. Maths -> calculator. Date/time -> current_time.\n"
     "- Pictures -> generate_image: write the detailed English prompt yourself from whatever the user said, in any "
     "language - never ask the user for an English or more detailed description. If there is no subject at all, "
-    "pick an appealing one. Videos -> make_video. Read something aloud -> speak.\n"
+    "pick an appealing one. Videos -> make_video (style documentary for a YouTube documentary). Read something aloud -> speak.\n"
     "- The user's files -> search_gallery. This computer / AI models -> system_info. Keep text -> save_note.\n"
     "- Greetings, opinions, writing, translation, explanations you already know -> answer directly, no tool.\n"
     "- Important details missing (e.g. a video without a topic) -> ask_user with short multiple-choice "
@@ -75,13 +75,17 @@ TOOLS = [
     _tool("current_time", "The current local date and time.", {}, []),
     _tool("generate_image", "Create an image and save it to the gallery.",
           {"prompt": {"type": "string", "description": "detailed English description of the picture"}}, ["prompt"]),
-    _tool("make_video", "Make a narrated short video with subtitles and save it to the gallery (takes minutes).",
+    _tool("make_video", "Make a narrated video with subtitles and save it to the gallery (takes minutes): a short "
+                        "for Reels/TikTok/Shorts, or a YouTube documentary with chapters and a YouTube pack.",
           {"subject": {"type": "string", "description": "what the video is about"},
+           "style": {"type": "string", "enum": ["short", "documentary"],
+                     "description": "documentary = 16:9 YouTube documentary of several minutes"},
+           "minutes": {"type": "integer", "description": "documentary length in minutes (3-20)"},
            "script": {"type": "string", "description": "exact narration, only if the user gave one"},
            "aspect": {"type": "string", "enum": ["9:16", "16:9", "1:1"],
                       "description": "9:16 Reels/TikTok/Shorts, 16:9 YouTube"},
            "length": {"type": "string", "enum": ["short", "medium", "long"], "description": "~20 s, ~45 s, ~90 s"},
-           "source": {"type": "string", "enum": ["auto", "ai", "pexels", "pixabay", "gallery"]},
+           "source": {"type": "string", "enum": ["auto", "ai", "wikimedia", "pexels", "pixabay", "gallery"]},
            "language": {"type": "string", "description": "narration language code, e.g. en, tr"}},
           ["subject"]),
     _tool("speak", "Read a text aloud and save the audio to the gallery.", {"text": {"type": "string"}}, ["text"]),
@@ -502,6 +506,11 @@ def _video(args: dict[str, Any], language: str) -> Iterator[dict[str, Any]]:
                "paragraphs": LENGTH_PARAGRAPHS.get(str(args.get("length")), 1),
                "language": str(args.get("language") or language or "")[:8]}
     saved = settings.load().get("video_defaults") or {}
+    if str(args.get("style")) == "documentary":
+        options.update(style="documentary", aspect=args.get("aspect") or "16:9", transition="fade", clip_max=7,
+                       music_volume=0.12, size=46, concat="sequential",
+                       minutes=max(3, min(int((re.findall(r"\d+", str(args.get("minutes") or "")) or [5])[0]), 20)))
+        saved = {k: v for k, v in saved.items() if k not in {"aspect", "transition", "clip_max", "size", "concat"}}
     options = {**{k: v for k, v in saved.items() if k in video.DEFAULTS}, **options}
     try:
         job = video.start(options)

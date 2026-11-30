@@ -325,7 +325,7 @@ const zh: Record<string, string> = {
   "video.done": "你的视频已完成。",
   "video.failed": "无法制作视频。",
   "video.credits": "素材",
-  "video.stage.queued": "正在启动",
+  "video.style_short": "短视频", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "纪录片", "video.style_documentary_hint": "YouTube · 3-20 分钟", "video.minutes": "时长（分钟）", "video.source.wikimedia": "Wikimedia Commons 图片（自由许可）", "video.stage.youtube": "正在准备 YouTube 素材包", "video.youtube_pack": "YouTube 素材包", "video.youtube_text": "标题和简介", "video.youtube_thumb": "封面图", "video.subtitles_file": "字幕 (.srt)", "video.documentary_hint": "Kanga 逐章撰写纪录片并配音，查找自由许可的图片，并为 YouTube 准备标题、简介、章节和封面图。", "video.stage.queued": "正在启动",
   "video.stage.script": "正在撰写脚本",
   "video.stage.terms": "正在查找关键词",
   "video.stage.voice": "正在录制配音",

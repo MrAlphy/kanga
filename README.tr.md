@@ -4,54 +4,99 @@
 
 # Kanga
 
-**Cebindeki özel yapay zekâ stüdyosu.**<br/>
-Sohbet · Ajan · Video · Görsel · Ses · Çeviri · Tarayıcı — bir USB bellekten, her Windows bilgisayarda, hiçbir şey kurmadan.
+**Cebindeki özel yapay zekâ stüdyosu - bir USB bellekte.**<br/>
+Sohbet · Ajan · Belgesel ve Shorts · Görsel · Ses · Çeviri · Tarayıcı<br/>
+Herhangi bir Windows bilgisayara tak, çift tıkla. Kurulum yok, hiçbir şey bellekten çıkmaz.
 
-[**İndir**](https://github.com/kanga-ai/kanga/releases/latest) · [Özellikler](#neler-var) · [English](README.md)
+[**⬇ İndir**](https://github.com/kanga-ai/kanga/releases/latest) · [Neler yapar](#neler-yapabilirsin) · [Belgesel](#youtube-için-belgesel-yap) · [SSS](#sss) · [English](README.md)
 
-<img src="docs/screenshots/chat.png" alt="Kanga" width="900" />
+<img src="docs/demo.gif" alt="Kanga: sohbet, video stüdyosu, galeri, 34 dil" width="900" />
 
 </div>
 
 ---
 
-Kanga'yı bir USB belleğe çıkar, Windows 10/11 bir bilgisayara tak ve **Kanga.exe**'ye çift tıkla. Kurulum yok, yönetici izni yok, Python ya da sürücü eklemek yok — yapay zekâ motorları, arayüz, bir tarayıcı ve ffmpeg belleğin içinde. Kanga bilgisayarın ekran kartını okur, her modeli o donanımda **en yüksek zekâ ile en uzun bağlam** için ayarlar ve ürettiğin her şeyi bellekte tutar — istersen şifreli.
+Kanga eksiksiz bir yapay zekâ stüdyosunu USB belleğe sığdırır: yapay zekâ modelleri, onları çalıştıran motorlar, arayüz, bir tarayıcı ve video oluşturucu. Belleği Windows 10/11 bir bilgisayara tak, **Kanga.exe**'ye çift tıkla ve çalışmaya başla - kurulum, yönetici izni, hesap ya da abonelik yok.
 
-Her şey varsayılan olarak bu bilgisayarda çalışır. Her motor tek tek istediğin bir bulut API'sine de çevrilebilir.
+Bilgisayarın ekran kartını okur ve her modeli o makineye göre ayarlar; aynı bellek oyun bilgisayarında da ofis bilgisayarında da iyi çalışır. Ürettiğin her şey bellekte kalır, istersen şifreli. Her özellik ayrı ayrı istediğin bir bulut yapay zekâsına da (OpenAI, Claude, Gemini ve 20'den fazlası) bağlanabilir.
 
-## Neler var
+## Neler yapabilirsin
 
-| | |
-|---|---|
-| 💬 **Sohbet** | Hugging Face'teki her GGUF modeli. Akışlı cevaplar, kod, belgeye soru sorma (PDF, DOCX, PPTX, XLSX…), görüntü anlayan modeller, kişilikler, sesle yazma, sesli okuma, eller serbest sesli mod, sohbet içinde `/resim`. Uzun sohbetler otomatik özetlenir, uzun belgelerde kesmek yerine en ilgili bölümler bulunur (BM25). |
-| 🤖 **Ajan** | Küçük modellerle bile iyi çalışacak şekilde tasarlandı: tek adımda araştırma (ara + en iyi sayfaları oku + ilgili bölümleri ayıkla), pencere açmadan sayfa okuma, tıklama ve yazma için gerçek tarayıcı. Araçlarını kendisi seçen yerel ajan: web araması, gerçek bir tarayıcı (aç, oku, tıkla, yaz), hava durumu, görsel, **video**, seslendirme, not, galerin, bilgisayarın donanımı, hesap makinesi. Her adım canlı görünür. Eksik bilgi varsa kısa bir formla sorar; "sen karar ver" her zaman tek tık. Asla şifre ya da ödeme bilgisi yazmaz; satın alma, üyelik, paylaşım ve gönderim yapmaz. |
-| 🎬 **Video stüdyosu** | Konu → senaryo → seslendirme → görüntü → müzik → stilli altyazı → MP4. MoneyPrinterTurbo'daki tüm akış ve seçenekler (senaryo ve anahtar kelime üretme, Pexels / Pixabay / kendi medyan, klip sırası, geçişler, klip süresi, birden çok varyasyon, ses, ses düzeyi, hız, arka plan müziği, yazı tipi, renk, kontur, konum) — **artı** yapay zekâ görselleri ve kamera hareketiyle tamamen çevrimdışı mod, sesin kendisinden zamanlanan altyazılar ve sahne düzenleyici: galeriden bir videoyu aç, bir cümleyi değiştir, bir sahneyi değiştir, yeniden oluştur. |
-| 🎨 **Görsel** | Ekran kartında stable-diffusion.cpp: Z-Image Turbo, FLUX.2 Klein, SDXL Turbo ve 100+ tarif. Kendi dilinde istem, istem iyileştirme, stiller, oranlar, img2img, canlı önizleme. |
-| 🗣️ **Ses** | Çevrimdışı sinirsel sesler (Piper, Kokoro) ve 99 dilde Whisper Turbo konuşma tanıma. |
-| 🌍 **Çeviri köprüsü** | Küçük yerel modeller en iyi İngilizce düşünür. Tek anahtarla mesajın modele çevrilir, cevap senin dilinde akar — kod, bağlantı ve biçim bozulmaz. Görsel ve video istemlerinde de çalışır. |
-| 🌐 **Tarayıcı** | Seninle ajanın birlikte kullandığı, bellekte duran gerçek bir Chromium. Yer imleri ve oturumlar bellekte kalır; ajanın ekranını canlı izlersin. |
-| 🧠 **Model merkezi** | İlk açılışta bu bilgisayara göre sıralanan 61 seçkin model (Qwen, Gemma, gpt-oss, Llama, Mistral, Phi, DeepSeek, GLM, Granite…) ya da tüm Hugging Face'te arama ve tek tıkla kurulum - çok parçalı modeller dahil. Kanga her dosyanın mimarisini *indirmeden önce* okur. |
-| ☁️ **Her motor için yerel ya da bulut** | Her yetenekte önce yerel motor, hemen altında bulut seçeneği: sohbet, görsel, ses, konuşma tanıma ve video stüdyosunun senaryo, ses ve görüntü kısmı ayrı ayrı. 24 hazır sağlayıcı (OpenAI, Claude, Gemini, yüzlerce modelle OpenRouter, Groq, Mistral, DeepSeek, xAI, Hugging Face, Together, Perplexity, Qwen, Kimi, GLM, Cohere, ElevenLabs, Deepgram… ya da OpenAI uyumlu her adres; sesler OpenAI, Gemini, ElevenLabs, Deepgram, Groq…), model listeleri canlı çekilir. Anahtarlar arayüze geri gönderilmez ve kasa ile şifrelenir. |
-| 🔐 **Şifreli kasa** | AES-256-GCM, scrypt ile türetilen anahtar. Sohbetler, galeri, belgeler ve API anahtarları. Otomatik kilit, arka kapı yok. |
-| 🌐 **34 dil** | Arayüz 34 dilde, sağdan sola yazılan diller dahil. İlk açılışta İngilizce; Ayarlar'dan değiştirilir. |
+<table>
+<tr>
+<td width="33%" valign="top">
 
-## En yüksek zekâ × en uzun bağlam
+### 💬 Sor, yaz, anla
+Bilgisayarın kendisinde çalışan, ChatGPT benzeri bir asistan. Bir PDF, sözleşme ya da tablo bırak, ona sor. Yazmak yerine konuş, cevapları dinle, 34 dilde metin yaz ve düzelt.
 
-- GGUF başlığından katman, KV başlıkları, kayan pencere düzeni, hibrit (SSM) yapı ve MoE uzman sayısı okunur;
-- VRAM ağırlık + KV önbelleği + hesap tamponları + logit tamponu için hesaplanır, sığan en uzun bağlam ikili aramayla bulunur;
-- **Akıllı**: modelin eğitildiği tam bağlam, kayıpsız ya da kayıpsıza yakın KV önbelleğiyle (F16 → Q8);
-- **En uzun bağlam**: en çok token veren önbellek tipi, istersen **YaRN ile eğitim uzunluğunun ötesine** (4 kata kadar);
-- kayan pencereli katmanlar sadece pencerelerini tutar — Gemma 4 E4B 8 GB ekran kartında **110K+** alır (YaRN ile ≈200K);
-- VRAM'den büyük MoE modellerde uzmanlar sistem belleğine gider; 20B+ modeller 8 GB kartta çalışır;
-- istem önbelleği yeniden kullanımı, otomatik sohbet özetleri ve belgelerde ilgili bölüm seçimi uzun oturumları hızlı tutar.
+</td>
+<td width="33%" valign="top">
+
+### 🎬 YouTube için video yap
+Bir konu yaz. Kanga belgeseli bölüm bölüm yazar, seslendirir, serbest lisanslı fotoğrafları bulur, müzik ve altyazı ekler; MP4'ün **yanında** başlık, açıklama, bölümler, kaynakça, `.srt` ve kapak görselini de verir. Shorts ve Reels de var.
+
+</td>
+<td width="33%" valign="top">
+
+### 🤖 İşi ajana bırak
+"Yarın İstanbul'da hava nasıl?", "Bu sayfayı özetle", "Ay hakkında bir video yap". Ajan araçlarını kendisi seçer - web araştırması, gerçek tarayıcı, hava durumu, görsel, video, not - ve her adımı gösterir.
+
+</td>
+</tr>
+</table>
+
+## Ekran görüntüleri
+
+<table>
+<tr>
+<td><img src="docs/screenshots/chat.png" alt="Sohbet" /><br/><sub><b>Sohbet</b></sub></td>
+<td><img src="docs/screenshots/video.png" alt="Video stüdyosu" /><br/><sub><b>Video stüdyosu</b> - belgesel ve kısa video</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/gallery.png" alt="Galeri" /><br/><sub><b>Galeri</b></sub></td>
+<td><img src="docs/screenshots/models.png" alt="Modeller" /><br/><sub><b>Modeller</b> - bu bilgisayara göre seçilir ve ayarlanır</sub></td>
+</tr>
+</table>
+
+## YouTube için belgesel yap
+
+1. **Video → Belgesel**, bir konu yaz ("Kapadokya peribacalarının hikâyesi"), süreyi (3-20 dk) ve dili seç.
+2. Kimin yazacağını ve kimin seslendireceğini seç - örneğin senaryo için bu bilgisayarda **Gemma 4 E4B**, ses için **Google Gemini** (AI Studio'dan ücretsiz anahtar) ya da tamamen çevrimdışı yerel bir ses.
+3. **Oluştur**'a bas. Kanga:
+   - önce bölümleri planlar, sonra her bölümü hikâyenin o ana kadarki akışını bilerek yazar - küçük yerel modeller bile 10 dakikadan uzun metinde tutarlı kalır;
+   - seslendirmeyi birkaç uzun parça hâlinde alır (bulutun ücretsiz katmanları dakikada birkaç isteğe izin verir; Kanga sınırı kendisi bekler) ve her altyazıyı konuşmadaki duraklamalara göre zamanlar;
+   - her cümleyi görselleştirir: Wikimedia Commons fotoğrafları, haritaları ve sanat eserleri (yalnızca para kazanılan kullanıma izin veren lisanslar, kaynakça otomatik), ücretsiz anahtarla Pexels / Pixabay stok videosu ya da yerel modelin çizdiği görseller;
+   - yavaş kamera hareketleri, geçişler, sesin altında kısılan bir müzik (seninki ya da o an üretilen, lisans derdi olmayan bir müzik) ve stilli altyazılar ekler.
+4. Elinde **MP4** ve bir **YouTube paketi** olur: başlık, bölüm zaman damgaları ve görsel kaynakçası içeren açıklama, etiketler, altyazı (`.srt`) ve üzerinde başlık yazan 1280×720 kapak görseli. Her videoyu sahne düzenleyicide yeniden açıp bir cümleyi ya da görüntüyü değiştirebilir, tekrar oluşturabilirsin.
 
 ## Hızlı başlangıç
 
 1. [Sürümler](https://github.com/kanga-ai/kanga/releases/latest) sayfasından `Kanga-x.y.z-portable-win64.zip` dosyasını indir.
-2. **exFAT ya da NTFS** biçimli bir USB 3 belleğe çıkar (FAT32 4 GB'tan büyük dosya tutamaz).
-3. `Kanga.exe`'yi çalıştır, dilini seç, sonra **Modeller**'den Hugging Face'teki istediğin modelleri kur.
+2. **exFAT ya da NTFS** biçimli bir USB 3 belleğe çıkar (FAT32 4 GB'tan büyük dosya tutamaz). Bilgisayarın kendi diski de olur.
+3. `Kanga.exe`'yi çalıştır, dilini seç ve önerilen bir modeli kur - ilk açılış o bilgisayar için en iyilerini önerir.
 
-> Kanga bilerek modelsiz gelir — belleğine tam olarak ne gireceğini sen seçersin.
+> Windows ilk seferde SmartScreen uyarısı gösterebilir (uygulama imzalı değil): **Ek bilgi → Yine de çalıştır**.
+
+| | Çalışır | Rahat |
+|---|---|---|
+| Windows | 10 ya da 11, 64 bit | 11 |
+| Bellek (RAM) | 8 GB | 16 GB+ |
+| Ekran kartı | yok (yalnızca işlemci, daha yavaş) | 6-8 GB+ herhangi bir kart (NVIDIA, AMD, Intel - Vulkan) |
+| Bellek (USB) | USB 3, 16 GB | hızlı USB 3.2 / SSD bellek, 64 GB+ |
+
+RTX 4060 dizüstünde (8 GB) ölçülen: Gemma 4 E4B saniyede yaklaşık 50, Qwen3.5 9B yaklaşık 40 token.
+
+## SSS
+
+**İnternet gerekir mi?** Hayır. Sohbet, yazı, ses, görsel ve çevrimdışı videolar bağlantısız çalışır. İnternet yalnızca istediğin şeyler için kullanılır: model indirme, web araştırması, stok görüntü ve açtığın bulut yapay zekâları.
+
+**Ücretsiz mi?** Evet, MIT lisanslı. Yerel modellerin maliyeti yok; bulut sağlayıcıları kullanırsan seni doğrudan onlar ücretlendirir.
+
+**Verilerim nerede?** Bellekteki `data` klasöründe, başka hiçbir yerde. Şifrelemek için kasayı aç.
+
+**Videoları ticari kullanabilir miyim?** Senaryon, seslendirmen ve yapay zekâ görsellerin senindir. Wikimedia Commons görselleri ticari kullanıma izin veren lisanslarla süzülür; Kanga'nın açıklamaya koyduğu kaynakçayı silme. Pexels / Pixabay görüntüleri kendi lisanslarıyla ücretsiz kullanılabilir.
+
+**Hangi modeli kurmalıyım?** Modeller sayfasında *Sana en uygun* yazanı. Gemma 4 E4B çok yönlü harika bir seçim (resim de anlar); ekran kartın 8 GB ise Qwen3.5 9B akıl yürütmede daha güçlü.
 
 ## Gizlilik ve güvenlik
 
@@ -59,4 +104,4 @@ Kanga hiçbir yere veri göndermez. API yalnızca `127.0.0.1`'i dinler, yabancı
 
 ## Teşekkür
 
-Kanga MIT lisanslıdır; [llama.cpp](https://github.com/ggml-org/llama.cpp), [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [FFmpeg](https://ffmpeg.org), [Playwright](https://playwright.dev) / Chromium, [Piper](https://github.com/rhasspy/piper), [Whisper](https://github.com/openai/whisper) ve Hugging Face'teki model yazarları üzerine kuruludur. Video stüdyosunun özellik seti [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo)'dan (MIT) esinlenmiş ve çevrimdışı çalışacak şekilde sıfırdan yazılmıştır. Bkz. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Kanga MIT lisanslıdır; [llama.cpp](https://github.com/ggml-org/llama.cpp), [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [FFmpeg](https://ffmpeg.org), [Playwright](https://playwright.dev) / Chromium, [Piper](https://github.com/rhasspy/piper), [Whisper](https://github.com/openai/whisper), [Wikimedia Commons](https://commons.wikimedia.org) ve Hugging Face'teki model yazarları üzerine kuruludur. Video stüdyosunun özellik seti [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo)'dan (MIT) esinlenmiş ve çevrimdışı çalışacak şekilde sıfırdan yazılmıştır. Bkz. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

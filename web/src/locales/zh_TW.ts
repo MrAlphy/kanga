@@ -325,7 +325,7 @@ const zh_TW: Record<string, string> = {
   "video.done": "你的影片已完成。",
   "video.failed": "無法製作影片。",
   "video.credits": "素材",
-  "video.stage.queued": "正在啟動",
+  "video.style_short": "短影片", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "紀錄片", "video.style_documentary_hint": "YouTube · 3-20 分鐘", "video.minutes": "長度（分鐘）", "video.source.wikimedia": "Wikimedia Commons 圖片（自由授權）", "video.stage.youtube": "正在準備 YouTube 素材包", "video.youtube_pack": "YouTube 素材包", "video.youtube_text": "標題與說明", "video.youtube_thumb": "縮圖", "video.subtitles_file": "字幕 (.srt)", "video.documentary_hint": "Kanga 逐章撰寫紀錄片並配音，尋找自由授權的圖片，並為 YouTube 準備標題、說明、章節與縮圖。", "video.stage.queued": "正在啟動",
   "video.stage.script": "正在撰寫腳本",
   "video.stage.terms": "正在尋找關鍵字",
   "video.stage.voice": "正在錄製配音",

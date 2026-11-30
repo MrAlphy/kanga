@@ -325,7 +325,7 @@ const el: Record<string, string> = {
   "video.done": "Το βίντεό σας είναι έτοιμο.",
   "video.failed": "Το βίντεο δεν μπόρεσε να δημιουργηθεί.",
   "video.credits": "Υλικό",
-  "video.stage.queued": "Εκκίνηση",
+  "video.style_short": "Σύντομο βίντεο", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Ντοκιμαντέρ", "video.style_documentary_hint": "YouTube · 3-20 λεπτά", "video.minutes": "Διάρκεια (λεπτά)", "video.source.wikimedia": "Φωτογραφίες Wikimedia Commons (ελεύθερες άδειες)", "video.stage.youtube": "Προετοιμασία πακέτου YouTube", "video.youtube_pack": "Πακέτο YouTube", "video.youtube_text": "Τίτλος και περιγραφή", "video.youtube_thumb": "Μικρογραφία", "video.subtitles_file": "Υπότιτλοι (.srt)", "video.documentary_hint": "Το Kanga γράφει το ντοκιμαντέρ κεφάλαιο προς κεφάλαιο, το αφηγείται, βρίσκει φωτογραφίες με ελεύθερη άδεια και ετοιμάζει τίτλο, περιγραφή, κεφάλαια και μικρογραφία για το YouTube.", "video.stage.queued": "Εκκίνηση",
   "video.stage.script": "Γράφεται το σενάριο",
   "video.stage.terms": "Αναζήτηση λέξεων-κλειδιών",
   "video.stage.voice": "Εγγραφή της φωνής",

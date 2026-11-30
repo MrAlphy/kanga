@@ -325,7 +325,7 @@ const cs: Record<string, string> = {
   "video.done": "Vaše video je hotové.",
   "video.failed": "Video se nepodařilo vytvořit.",
   "video.credits": "Záběry",
-  "video.stage.queued": "Spouštím",
+  "video.style_short": "Krátké video", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Dokument", "video.style_documentary_hint": "YouTube · 3-20 min", "video.minutes": "Délka (minuty)", "video.source.wikimedia": "Fotografie z Wikimedia Commons (svobodné licence)", "video.stage.youtube": "Příprava balíčku pro YouTube", "video.youtube_pack": "Balíček pro YouTube", "video.youtube_text": "Název a popis", "video.youtube_thumb": "Náhled", "video.subtitles_file": "Titulky (.srt)", "video.documentary_hint": "Kanga napíše dokument kapitolu po kapitole, namluví ho, najde svobodně licencované fotografie a připraví název, popis, kapitoly a náhled pro YouTube.", "video.stage.queued": "Spouštím",
   "video.stage.script": "Píšu scénář",
   "video.stage.terms": "Hledám klíčová slova",
   "video.stage.voice": "Nahrávám komentář",

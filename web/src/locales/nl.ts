@@ -325,7 +325,7 @@ const nl: Record<string, string> = {
   "video.done": "Je video is klaar.",
   "video.failed": "De video kon niet worden gemaakt.",
   "video.credits": "Beeldmateriaal",
-  "video.stage.queued": "Starten",
+  "video.style_short": "Korte video", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Documentaire", "video.style_documentary_hint": "YouTube · 3-20 min", "video.minutes": "Lengte (minuten)", "video.source.wikimedia": "Foto's van Wikimedia Commons (vrije licenties)", "video.stage.youtube": "YouTube-pakket voorbereiden", "video.youtube_pack": "YouTube-pakket", "video.youtube_text": "Titel en beschrijving", "video.youtube_thumb": "Thumbnail", "video.subtitles_file": "Ondertitels (.srt)", "video.documentary_hint": "Kanga schrijft de documentaire hoofdstuk voor hoofdstuk, spreekt hem in, zoekt vrij gelicenseerde foto's en maakt titel, beschrijving, hoofdstukken en thumbnail voor YouTube.", "video.stage.queued": "Starten",
   "video.stage.script": "Script schrijven",
   "video.stage.terms": "Trefwoorden zoeken",
   "video.stage.voice": "Voice-over opnemen",

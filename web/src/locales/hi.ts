@@ -325,7 +325,7 @@ const hi: Record<string, string> = {
   "video.done": "आपका वीडियो तैयार है।",
   "video.failed": "वीडियो नहीं बन सका।",
   "video.credits": "फ़ुटेज",
-  "video.stage.queued": "शुरू हो रहा है",
+  "video.style_short": "छोटा वीडियो", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "डॉक्यूमेंट्री", "video.style_documentary_hint": "YouTube · 3-20 मिनट", "video.minutes": "अवधि (मिनट)", "video.source.wikimedia": "Wikimedia Commons की तस्वीरें (मुक्त लाइसेंस)", "video.stage.youtube": "YouTube पैक तैयार हो रहा है", "video.youtube_pack": "YouTube पैक", "video.youtube_text": "शीर्षक और विवरण", "video.youtube_thumb": "थंबनेल", "video.subtitles_file": "सबटाइटल (.srt)", "video.documentary_hint": "Kanga डॉक्यूमेंट्री को अध्याय-दर-अध्याय लिखता है, उसे सुनाता है, मुक्त लाइसेंस वाली तस्वीरें खोजता है और YouTube के लिए शीर्षक, विवरण, अध्याय और थंबनेल तैयार करता है।", "video.stage.queued": "शुरू हो रहा है",
   "video.stage.script": "स्क्रिप्ट लिखी जा रही है",
   "video.stage.terms": "कीवर्ड ढूँढे जा रहे हैं",
   "video.stage.voice": "वॉइस-ओवर रिकॉर्ड हो रहा है",

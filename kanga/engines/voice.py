@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import json
+import shutil
 import tarfile
 import threading
 import wave
@@ -77,8 +78,17 @@ def _extract(job: dict[str, Any]) -> None:
     archive = Path(job["target"])
     dest = Path(job["meta"]["dest"])
     dest.mkdir(parents=True, exist_ok=True)
+    # Unpack next to the target and move it in at the end, so an interrupted
+    # install (drive pulled out, PC off) never leaves a half-written voice behind.
+    staging = dest / f".unpacking-{archive.stem}"
+    shutil.rmtree(staging, ignore_errors=True)
     with tarfile.open(archive, "r:bz2") as bundle:
-        bundle.extractall(dest, filter="data")
+        bundle.extractall(staging, filter="data")
+    for folder in staging.iterdir():
+        final = dest / folder.name
+        shutil.rmtree(final, ignore_errors=True)
+        folder.replace(final)
+    shutil.rmtree(staging, ignore_errors=True)
     archive.unlink(missing_ok=True)
 
 
@@ -100,8 +110,18 @@ def install(model_id: str) -> dict[str, Any]:
 
 
 def installed() -> dict[str, list[str]]:
+    def complete(folder: Path) -> bool:
+        # an interrupted download or copy leaves the folder without its model file
+        # (and a missing espeak file makes the speech library end the whole process, not raise)
+        if (folder / "espeak-ng-data").is_dir() and not (folder / "espeak-ng-data" / "phontab").is_file():
+            return False
+        if folder.name.startswith("kokoro"):
+            return (folder / "model.onnx").is_file() and (folder / "voices.bin").is_file()
+        return any(p.stat().st_size > 1_000_000 for p in folder.glob("*.onnx"))
+
     def names(root: Path) -> list[str]:
-        return sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
+        return sorted(p.name for p in root.iterdir()
+                      if p.is_dir() and not p.name.startswith(".") and complete(p)) if root.is_dir() else []
 
     return {"voices": names(paths.VOICE_DIR), "stt": names(paths.STT_DIR)}
 

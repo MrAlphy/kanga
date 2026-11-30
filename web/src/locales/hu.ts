@@ -325,7 +325,7 @@ const hu: Record<string, string> = {
   "video.done": "A videód elkészült.",
   "video.failed": "A videót nem sikerült elkészíteni.",
   "video.credits": "Felvételek",
-  "video.stage.queued": "Indítás",
+  "video.style_short": "Rövid videó", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Dokumentumfilm", "video.style_documentary_hint": "YouTube · 3-20 perc", "video.minutes": "Hossz (perc)", "video.source.wikimedia": "Wikimedia Commons fotók (szabad licenc)", "video.stage.youtube": "YouTube-csomag készítése", "video.youtube_pack": "YouTube-csomag", "video.youtube_text": "Cím és leírás", "video.youtube_thumb": "Bélyegkép", "video.subtitles_file": "Felirat (.srt)", "video.documentary_hint": "A Kanga fejezetenként megírja a dokumentumfilmet, felolvassa, szabad licencű fotókat keres, és elkészíti a címet, leírást, fejezeteket és bélyegképet a YouTube-ra.", "video.stage.queued": "Indítás",
   "video.stage.script": "Forgatókönyv írása",
   "video.stage.terms": "Kulcsszavak keresése",
   "video.stage.voice": "Hangsáv felvétele",

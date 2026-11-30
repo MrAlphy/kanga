@@ -325,7 +325,7 @@ const he: Record<string, string> = {
   "video.done": "הסרטון שלכם מוכן.",
   "video.failed": "לא ניתן היה ליצור את הסרטון.",
   "video.credits": "צילומים",
-  "video.stage.queued": "מתחיל",
+  "video.style_short": "סרטון קצר", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "סרט תיעודי", "video.style_documentary_hint": "YouTube · 3-20 דק׳", "video.minutes": "אורך (דקות)", "video.source.wikimedia": "תמונות מ-Wikimedia Commons (רישיונות חופשיים)", "video.stage.youtube": "מכין את חבילת YouTube", "video.youtube_pack": "חבילת YouTube", "video.youtube_text": "כותרת ותיאור", "video.youtube_thumb": "תמונה ממוזערת", "video.subtitles_file": "כתוביות (.srt)", "video.documentary_hint": "Kanga כותב את הסרט התיעודי פרק אחר פרק, מקריין אותו, מוצא תמונות ברישיון חופשי ומכין כותרת, תיאור, פרקים ותמונה ממוזערת ל-YouTube.", "video.stage.queued": "מתחיל",
   "video.stage.script": "כותב את התסריט",
   "video.stage.terms": "מחפש מילות מפתח",
   "video.stage.voice": "מקליט את הקריינות",

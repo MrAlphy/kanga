@@ -325,7 +325,7 @@ const fa: Record<string, string> = {
   "video.done": "ویدیوی شما آماده است.",
   "video.failed": "ساخت ویدیو ممکن نشد.",
   "video.credits": "فیلم",
-  "video.stage.queued": "در حال شروع",
+  "video.style_short": "ویدیوی کوتاه", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "مستند", "video.style_documentary_hint": "YouTube · ۳ تا ۲۰ دقیقه", "video.minutes": "مدت (دقیقه)", "video.source.wikimedia": "عکس‌های Wikimedia Commons (مجوز آزاد)", "video.stage.youtube": "در حال آماده‌سازی بستهٔ YouTube", "video.youtube_pack": "بستهٔ YouTube", "video.youtube_text": "عنوان و توضیحات", "video.youtube_thumb": "تصویر بندانگشتی", "video.subtitles_file": "زیرنویس (.srt)", "video.documentary_hint": "Kanga مستند را فصل به فصل می‌نویسد، روایت می‌کند، عکس‌هایی با مجوز آزاد پیدا می‌کند و عنوان، توضیحات، فصل‌ها و تصویر بندانگشتی را برای YouTube آماده می‌کند.", "video.stage.queued": "در حال شروع",
   "video.stage.script": "در حال نوشتن متن",
   "video.stage.terms": "در حال یافتن کلیدواژه‌ها",
   "video.stage.voice": "در حال ضبط گویندگی",

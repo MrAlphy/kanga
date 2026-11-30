@@ -63,8 +63,9 @@ def is_local(cap: str) -> bool:
 # ---------------------------------------------------------------------------
 
 def tts(text: str, voice_id: str = "", speed: float = 1.0, speaker: int = 0, language: str = "",
-        cap: str = "tts") -> bytes:
-    """Speech as WAV bytes."""
+        cap: str = "tts", style: str = "") -> bytes:
+    """Speech as WAV bytes. ``style`` is a delivery hint ("calm documentary narrator")
+    for the cloud voices that take one (Gemini, OpenAI gpt-4o voices); others ignore it."""
     if not is_local(cap):
         url, headers, model, entry = _cloud(cap)
         voice = voice_id or entry["voice"]
@@ -76,7 +77,7 @@ def tts(text: str, voice_id: str = "", speed: float = 1.0, speaker: int = 0, lan
                       "voice_settings": {"speed": max(0.7, min(float(speed), 1.2))}})
             return pcm16_to_wav(_check(response).content, 24000)
         if entry["provider"] == "gemini":
-            return _gemini_tts(text, model, voice, headers)
+            return _gemini_tts(f"{style}: {text}" if style else text, model, voice, headers)
         if entry["provider"] == "deepgram":
             voice_model = voice if voice.startswith("aura") else (model or "aura-2-thalia-en")
             response = requests.post(f"{url}/speak", headers=headers, timeout=TIMEOUT, json={"text": text[:2000]},
@@ -86,6 +87,8 @@ def tts(text: str, voice_id: str = "", speed: float = 1.0, speaker: int = 0, lan
         voices = cloud.PROVIDERS[entry["provider"]].get("voices") or ["alloy"]
         body = {"model": model, "input": text[:4096], "voice": voice or voices[0], "response_format": "wav",
                 "speed": max(0.25, min(float(speed), 4.0))}
+        if style and "gpt-4o" in model:
+            body["instructions"] = style
         return _check(requests.post(f"{url}/audio/speech", json=body, headers=headers, timeout=TIMEOUT)).content
     from .engines import voice  # local
 

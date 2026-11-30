@@ -325,7 +325,7 @@ const ro: Record<string, string> = {
   "video.done": "Videoclipul tău este gata.",
   "video.failed": "Videoclipul nu a putut fi creat.",
   "video.credits": "Filmări",
-  "video.stage.queued": "Pornire",
+  "video.style_short": "Videoclip scurt", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Documentar", "video.style_documentary_hint": "YouTube · 3-20 min", "video.minutes": "Durată (minute)", "video.source.wikimedia": "Fotografii Wikimedia Commons (licențe libere)", "video.stage.youtube": "Se pregătește pachetul YouTube", "video.youtube_pack": "Pachet YouTube", "video.youtube_text": "Titlu și descriere", "video.youtube_thumb": "Miniatură", "video.subtitles_file": "Subtitrări (.srt)", "video.documentary_hint": "Kanga scrie documentarul capitol cu capitol, îl narează, găsește fotografii cu licență liberă și pregătește titlul, descrierea, capitolele și miniatura pentru YouTube.", "video.stage.queued": "Pornire",
   "video.stage.script": "Se scrie scenariul",
   "video.stage.terms": "Se caută cuvinte-cheie",
   "video.stage.voice": "Se înregistrează vocea",

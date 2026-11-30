@@ -325,7 +325,7 @@ const th: Record<string, string> = {
   "video.done": "วิดีโอของคุณพร้อมแล้ว",
   "video.failed": "สร้างวิดีโอไม่สำเร็จ",
   "video.credits": "ฟุตเทจ",
-  "video.stage.queued": "กำลังเริ่ม",
+  "video.style_short": "วิดีโอสั้น", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "สารคดี", "video.style_documentary_hint": "YouTube · 3-20 นาที", "video.minutes": "ความยาว (นาที)", "video.source.wikimedia": "ภาพจาก Wikimedia Commons (สัญญาอนุญาตเสรี)", "video.stage.youtube": "กำลังเตรียมชุด YouTube", "video.youtube_pack": "ชุด YouTube", "video.youtube_text": "ชื่อและคำอธิบาย", "video.youtube_thumb": "ภาพปก", "video.subtitles_file": "คำบรรยาย (.srt)", "video.documentary_hint": "Kanga เขียนสารคดีทีละบท บรรยายเสียง หาภาพที่ใช้สัญญาอนุญาตเสรี และเตรียมชื่อ คำอธิบาย บท และภาพปกสำหรับ YouTube", "video.stage.queued": "กำลังเริ่ม",
   "video.stage.script": "กำลังเขียนสคริปต์",
   "video.stage.terms": "กำลังหาคีย์เวิร์ด",
   "video.stage.voice": "กำลังบันทึกเสียงบรรยาย",

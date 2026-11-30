@@ -325,7 +325,7 @@ const bn: Record<string, string> = {
   "video.done": "আপনার ভিডিও প্রস্তুত।",
   "video.failed": "ভিডিও তৈরি করা যায়নি।",
   "video.credits": "ফুটেজ",
-  "video.stage.queued": "শুরু হচ্ছে",
+  "video.style_short": "ছোট ভিডিও", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "ডকুমেন্টারি", "video.style_documentary_hint": "YouTube · ৩-২০ মিনিট", "video.minutes": "দৈর্ঘ্য (মিনিট)", "video.source.wikimedia": "Wikimedia Commons-এর ছবি (মুক্ত লাইসেন্স)", "video.stage.youtube": "YouTube প্যাক তৈরি হচ্ছে", "video.youtube_pack": "YouTube প্যাক", "video.youtube_text": "শিরোনাম ও বিবরণ", "video.youtube_thumb": "থাম্বনেইল", "video.subtitles_file": "সাবটাইটেল (.srt)", "video.documentary_hint": "Kanga অধ্যায় ধরে ডকুমেন্টারি লেখে, বর্ণনা করে, মুক্ত লাইসেন্সের ছবি খোঁজে এবং YouTube-এর জন্য শিরোনাম, বিবরণ, অধ্যায় ও থাম্বনেইল তৈরি করে।", "video.stage.queued": "শুরু হচ্ছে",
   "video.stage.script": "স্ক্রিপ্ট লেখা হচ্ছে",
   "video.stage.terms": "কীওয়ার্ড খোঁজা হচ্ছে",
   "video.stage.voice": "ভয়েস-ওভার রেকর্ড হচ্ছে",

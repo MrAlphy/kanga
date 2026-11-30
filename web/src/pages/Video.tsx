@@ -1,6 +1,6 @@
 import {
   ArrowDown, ArrowUp, Clapperboard, Download, Film, Images, Loader2, Music, Play, Plus, RefreshCw, Sparkles, Square,
-  Subtitles, Trash2, Type, Volume2, Wand2, X,
+  Subtitles, Trash2, Type, Volume2, Wand2, X, Youtube,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -12,8 +12,9 @@ import { BRIDGE_LANGUAGES, languageName } from "../i18n";
 import { useStore } from "../store";
 
 interface Media { gallery?: string; cache?: string; kind?: string; source?: string; credit?: string; term?: string }
-interface Scene { text: string; prompt: string; media: Media[]; duration?: number }
+interface Scene { text: string; prompt: string; media: Media[]; duration?: number; chapter?: string }
 interface Options {
+  style: string; minutes: number;
   subject: string; script: string; terms: string[]; language: string; paragraphs: number; aspect: string; source: string;
   concat: string; transition: string; clip_max: number; count: number; ai_style: string; voice: string; voice_rate: number;
   voice_volume: number; music: string; music_file: string; music_volume: number; subtitles: boolean; font: string;
@@ -21,7 +22,7 @@ interface Options {
   gallery_items: string[]; scenes: Scene[];
 }
 interface Info {
-  available: boolean; aspects: string[]; sources: string[]; concat: string[]; transitions: string[]; positions: string[];
+  available: boolean; styles?: string[]; aspects: string[]; sources: string[]; concat: string[]; transitions: string[]; positions: string[];
   fonts: string[]; voices: string[]; tts_engine: string; image_ready: boolean; pexels: boolean; pixabay: boolean; music: string[];
   defaults: Options; saved: Partial<Options>;
 }
@@ -84,7 +85,10 @@ export default function VideoPage() {
           toast(t("video.done"));
           if (next.script && opts && !opts.script) set("script", next.script);
           if (next.terms?.length && opts && !opts.terms.length) set("terms", next.terms);
-        } else if (next.status === "failed") toast(`${t("video.failed")} ${t(`error.${next.error?.split(":")[0]}`)}`, "error");
+        } else if (next.status === "failed") {
+          toast(`${t("video.failed")} ${t(`error.${next.error?.split(":")[0]}`)}`, "error");
+          if (next.script && opts && !opts.script) set("script", next.script); // keep the written script for the next try
+        }
       } catch { /* keep polling */ }
     }, 1000);
     return () => clearInterval(id);
@@ -104,13 +108,20 @@ export default function VideoPage() {
 
   const generateScript = () => run("script", async () => {
     if (!opts?.subject.trim()) { toast(t("video.need_subject"), "error"); return; }
-    const r = await api.post<{ script: string }>("/api/video/script", { subject: opts.subject, language: opts.language, paragraphs: opts.paragraphs });
+    const r = await api.post<{ script: string }>("/api/video/script", { subject: opts.subject, language: opts.language, paragraphs: opts.paragraphs, style: opts.style, minutes: opts.minutes });
     setOpts((o) => (o ? { ...o, script: r.script, scenes: [] } : o));
     if (info?.pexels || info?.pixabay) {
       const k = await api.post<{ terms: string[] }>("/api/video/terms", { subject: opts.subject, script: r.script });
       set("terms", k.terms);
     }
   });
+  // one click sets up a format: documentaries are landscape, calmer and longer
+  const chooseStyle = (style: string) => setOpts((o) => (o ? {
+    ...o, style, script: o.style === style ? o.script : "", scenes: o.style === style ? o.scenes : [],
+    ...(style === "documentary"
+      ? { aspect: "16:9", transition: "fade", clip_max: 7, music_volume: 0.12, size: 46, position: "bottom", concat: "sequential" }
+      : { aspect: "9:16", transition: "none", clip_max: 5, music_volume: 0.2, size: 60, concat: "random" }),
+  } : o));
   const generateTerms = () => run("terms", async () => {
     const k = await api.post<{ terms: string[] }>("/api/video/terms", { subject: opts?.subject, script: opts?.script });
     set("terms", k.terms);
@@ -177,6 +188,15 @@ export default function VideoPage() {
           {/* 1 - script */}
           <section className="card stack">
             <h3 className="card-title"><Type size={16} />{t("video.script_settings")}</h3>
+            <div className="grid-2">
+              {(["short", "documentary"] as const).map((style) => (
+                <button key={style} className={`option ${(opts.style || "short") === style ? "on" : ""}`} onClick={() => chooseStyle(style)}>
+                  {style === "short" ? <Film size={18} /> : <Clapperboard size={18} />}
+                  <b>{t(`video.style_${style}`)}</b><span className="faint">{t(`video.style_${style}_hint`)}</span>
+                </button>
+              ))}
+            </div>
+            {opts.style === "documentary" && <span className="faint">{t("video.documentary_hint")}</span>}
             <Field label={t("video.subject")}>
               <input className="input" value={opts.subject} placeholder={t("video.subject_placeholder")} onChange={(e) => set("subject", e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && opts.subject.trim()) generateScript(); }} />
@@ -187,11 +207,19 @@ export default function VideoPage() {
                   {BRIDGE_LANGUAGES.map((c) => <option key={c} value={c}>{languageName(c, lang)}</option>)}
                 </select>
               </Field>
-              <Field label={t("video.paragraphs")}>
-                <select className="select" value={opts.paragraphs} onChange={(e) => set("paragraphs", Number(e.target.value))}>
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}</option>)}
-                </select>
-              </Field>
+              {opts.style === "documentary" ? (
+                <Field label={t("video.minutes")}>
+                  <select className="select" value={opts.minutes || 5} onChange={(e) => set("minutes", Number(e.target.value))}>
+                    {[3, 5, 8, 10, 12, 15, 20].map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </Field>
+              ) : (
+                <Field label={t("video.paragraphs")}>
+                  <select className="select" value={opts.paragraphs} onChange={(e) => set("paragraphs", Number(e.target.value))}>
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </Field>
+              )}
             </div>
             <EnginePicker cap="video_script" compact><LocalChat /></EnginePicker>
             <button className="btn primary" disabled={!!busy || !opts.subject.trim()} onClick={generateScript}>
@@ -402,6 +430,9 @@ export default function VideoPage() {
                 <video src={`/api/gallery/${id}/file/video.mp4`} poster={`/api/gallery/${id}/file/thumb.jpg`} controls preload="metadata" />
                 <div className="row">
                   <a className="btn sm" href={`/api/gallery/${id}/file/video.mp4?download=1`}><Download size={14} />{t("common.download")}</a>
+                  <a className="btn sm ghost" href={`/api/gallery/${id}/file/youtube.txt?download=1`} title={t("video.youtube_pack")}><Youtube size={14} />{t("video.youtube_text")}</a>
+                  {opts.aspect !== "9:16" && <a className="btn sm ghost" href={`/api/gallery/${id}/file/youtube-thumbnail.jpg?download=1`}><Images size={14} />{t("video.youtube_thumb")}</a>}
+                  <a className="btn sm ghost" href={`/api/gallery/${id}/file/subtitles.srt?download=1`}><Subtitles size={14} />{t("video.subtitles_file")}</a>
                   <button className="btn sm ghost" onClick={() => go("video", id)}><Film size={14} />{t("video.edit_scenes")}</button>
                   <button className="btn sm ghost" onClick={() => go("gallery")}><Images size={14} />{t("nav.gallery")}</button>
                 </div>

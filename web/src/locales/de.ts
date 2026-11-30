@@ -325,7 +325,7 @@ const de: Record<string, string> = {
   "video.done": "Dein Video ist fertig.",
   "video.failed": "Das Video konnte nicht erstellt werden.",
   "video.credits": "Filmmaterial",
-  "video.stage.queued": "Startet",
+  "video.style_short": "Kurzvideo", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Dokumentation", "video.style_documentary_hint": "YouTube · 3-20 Min.", "video.minutes": "Länge (Minuten)", "video.source.wikimedia": "Fotos von Wikimedia Commons (freie Lizenzen)", "video.stage.youtube": "YouTube-Paket wird vorbereitet", "video.youtube_pack": "YouTube-Paket", "video.youtube_text": "Titel & Beschreibung", "video.youtube_thumb": "Vorschaubild", "video.subtitles_file": "Untertitel (.srt)", "video.documentary_hint": "Kanga schreibt die Doku Kapitel für Kapitel, spricht sie ein, findet frei lizenzierte Fotos und bereitet Titel, Beschreibung, Kapitel und Vorschaubild für YouTube vor.", "video.stage.queued": "Startet",
   "video.stage.script": "Skript wird geschrieben",
   "video.stage.terms": "Schlüsselwörter werden gesucht",
   "video.stage.voice": "Sprechertext wird aufgenommen",

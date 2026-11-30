@@ -17,6 +17,7 @@
 | [Poppins](https://fonts.google.com/specimen/Poppins), [Anton](https://fonts.google.com/specimen/Anton), [Bebas Neue](https://fonts.google.com/specimen/Bebas+Neue) | video subtitles | SIL Open Font License 1.1 (texts in `assets/fonts`) |
 | [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo) | inspiration for the video studio's feature set - no code is copied | MIT |
 | [Open-Meteo](https://open-meteo.com) | the agent's weather tool (free API, no key) | CC BY 4.0 data |
+| [Wikimedia Commons](https://commons.wikimedia.org) | documentary images, fetched on demand | each file under its own free licence (CC0, CC BY, CC BY-SA, public domain); Kanga keeps only licences that allow commercial use and lists author, licence and source with every video |
 | [React](https://react.dev), [Vite](https://vitejs.dev), [Lucide](https://lucide.dev), react-markdown, highlight.js | UI | MIT / ISC / BSD-3 |
 
 Language and image models are downloaded by the user from Hugging Face and remain under their authors' licenses (e.g. Qwen, Gemma, gpt-oss, Z-Image, FLUX.2 Klein, SDXL Turbo). Kanga does not ship model weights. Stock footage fetched from Pexels or Pixabay is subject to their licences; the creators are listed with every video in the gallery.

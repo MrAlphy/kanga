@@ -325,7 +325,7 @@ const fi: Record<string, string> = {
   "video.done": "Videosi on valmis.",
   "video.failed": "Videota ei voitu tehdä.",
   "video.credits": "Kuvamateriaali",
-  "video.stage.queued": "Käynnistyy",
+  "video.style_short": "Lyhyt video", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Dokumentti", "video.style_documentary_hint": "YouTube · 3-20 min", "video.minutes": "Pituus (minuuttia)", "video.source.wikimedia": "Wikimedia Commons -kuvat (vapaat lisenssit)", "video.stage.youtube": "Valmistellaan YouTube-pakettia", "video.youtube_pack": "YouTube-paketti", "video.youtube_text": "Otsikko ja kuvaus", "video.youtube_thumb": "Pikkukuva", "video.subtitles_file": "Tekstitys (.srt)", "video.documentary_hint": "Kanga kirjoittaa dokumentin luku kerrallaan, kertoo sen, etsii vapaasti lisensoituja kuvia ja valmistelee otsikon, kuvauksen, luvut ja pikkukuvan YouTubeen.", "video.stage.queued": "Käynnistyy",
   "video.stage.script": "Kirjoitetaan käsikirjoitusta",
   "video.stage.terms": "Etsitään avainsanoja",
   "video.stage.voice": "Nauhoitetaan selostusta",

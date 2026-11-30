@@ -325,7 +325,7 @@ const ar: Record<string, string> = {
   "video.done": "فيديوك جاهز.",
   "video.failed": "تعذّر إنشاء الفيديو.",
   "video.credits": "اللقطات",
-  "video.stage.queued": "جارٍ البدء",
+  "video.style_short": "فيديو قصير", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "فيلم وثائقي", "video.style_documentary_hint": "YouTube · 3-20 دقيقة", "video.minutes": "المدة (بالدقائق)", "video.source.wikimedia": "صور Wikimedia Commons (تراخيص حرة)", "video.stage.youtube": "جارٍ تجهيز حزمة YouTube", "video.youtube_pack": "حزمة YouTube", "video.youtube_text": "العنوان والوصف", "video.youtube_thumb": "الصورة المصغّرة", "video.subtitles_file": "الترجمة (.srt)", "video.documentary_hint": "يكتب Kanga الفيلم الوثائقي فصلًا بفصل، ويرويه، ويجد صورًا بتراخيص حرة، ويجهّز العنوان والوصف والفصول والصورة المصغّرة لـ YouTube.", "video.stage.queued": "جارٍ البدء",
   "video.stage.script": "جارٍ كتابة النص",
   "video.stage.terms": "جارٍ إيجاد الكلمات المفتاحية",
   "video.stage.voice": "جارٍ تسجيل التعليق الصوتي",

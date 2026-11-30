@@ -863,6 +863,12 @@ def video_script(payload: dict = Body(...)) -> dict:
     subject = str(payload.get("subject") or "").strip()[:500]
     if not subject:
         raise ApiError("video.no_subject")
+    if payload.get("style") == "documentary":
+        from . import documentary
+
+        parts = documentary.write_documentary(subject, str(payload.get("language") or ""),
+                                              max(1, min(int(payload.get("minutes") or 5), 20)))
+        return {"script": documentary.as_script(parts)}
     script = video.generate_script(subject, str(payload.get("language") or ""),
                                    max(1, min(int(payload.get("paragraphs") or 1), 10)))
     return {"script": script}
@@ -880,8 +886,9 @@ def video_terms(payload: dict = Body(...)) -> dict:
 @app.post("/api/video/split")
 def video_split(payload: dict = Body(...)) -> dict:
     """Script -> scenes, so the editor can show them before rendering."""
-    return {"scenes": [{"text": s, "prompt": "", "media": []} for s in
-                       video.split_sentences(str(payload.get("script") or "")[:20000])]}
+    from . import documentary
+
+    return {"scenes": documentary.scenes_from_script(str(payload.get("script") or "")[:60000])}
 
 
 @app.post("/api/video/generate")

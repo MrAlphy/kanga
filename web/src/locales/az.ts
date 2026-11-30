@@ -325,7 +325,7 @@ const az: Record<string, string> = {
   "video.done": "Videonuz hazırdır.",
   "video.failed": "Video yaradıla bilmədi.",
   "video.credits": "Kadrlar",
-  "video.stage.queued": "Başlayır",
+  "video.style_short": "Qısa video", "video.style_short_hint": "Reels · Shorts · TikTok", "video.style_documentary": "Sənədli film", "video.style_documentary_hint": "YouTube · 3-20 dəq", "video.minutes": "Müddət (dəqiqə)", "video.source.wikimedia": "Wikimedia Commons fotoları (sərbəst lisenziya)", "video.stage.youtube": "YouTube paketi hazırlanır", "video.youtube_pack": "YouTube paketi", "video.youtube_text": "Başlıq və təsvir", "video.youtube_thumb": "Örtük şəkli", "video.subtitles_file": "Altyazı (.srt)", "video.documentary_hint": "Kanga sənədli filmi fəsil-fəsil yazır, səsləndirir, sərbəst lisenziyalı fotolar tapır və YouTube üçün başlıq, təsvir, fəsillər və örtük şəklini hazırlayır.", "video.stage.queued": "Başlayır",
   "video.stage.script": "Ssenari yazılır",
   "video.stage.terms": "Açar sözlər tapılır",
   "video.stage.voice": "Səsləndirmə yazılır",

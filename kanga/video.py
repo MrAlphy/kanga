@@ -46,7 +46,8 @@ FPS = 30
 UA = {"User-Agent": "Kanga video studio"}
 
 ASPECTS = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}
-SOURCES = ("auto", "pexels", "pixabay", "ai", "gallery")
+SOURCES = ("auto", "pexels", "pixabay", "wikimedia", "ai", "gallery")
+STYLES = ("short", "documentary")
 CONCAT = ("random", "sequential")
 TRANSITIONS = {  # name shown in the UI -> ffmpeg xfade transition(s)
     "none": [], "shuffle": ["fade", "slideleft", "slideright", "slideup", "slidedown", "wipeleft", "circleopen",
@@ -71,6 +72,7 @@ SYSTEM_FONTS = [
 ]
 
 DEFAULTS: dict[str, Any] = {
+    "style": "short", "minutes": 5,
     "subject": "", "script": "", "terms": [], "language": "", "paragraphs": 1,
     "aspect": "9:16", "source": "auto", "concat": "random", "transition": "none", "clip_max": 5,
     "count": 1, "ai_style": "cinematic, photorealistic, highly detailed",
@@ -105,10 +107,12 @@ def clean_options(raw: dict[str, Any]) -> dict[str, Any]:
     """Merge with defaults and clamp every value into its allowed range."""
     opts = {**DEFAULTS, **{k: v for k, v in (raw or {}).items() if k in DEFAULTS}}
     opts["subject"] = str(opts["subject"])[:500].strip()
-    opts["script"] = str(opts["script"])[:20000].strip()
+    opts["script"] = str(opts["script"])[:60000].strip()
     opts["terms"] = [str(t)[:80].strip() for t in (opts["terms"] or []) if str(t).strip()][:20]
     opts["language"] = str(opts["language"] or settings.load()["user_language"] or "en")[:8]
     opts["paragraphs"] = max(1, min(int(opts["paragraphs"] or 1), 10))
+    opts["style"] = opts["style"] if opts["style"] in STYLES else "short"
+    opts["minutes"] = max(1, min(int(opts["minutes"] or 5), 20))
     opts["aspect"] = opts["aspect"] if opts["aspect"] in ASPECTS else "9:16"
     opts["source"] = opts["source"] if opts["source"] in SOURCES else "auto"
     opts["concat"] = opts["concat"] if opts["concat"] in CONCAT else "random"
@@ -139,6 +143,7 @@ def options_info() -> dict[str, Any]:
         if MUSIC_DIR.is_dir() else []
     return {
         "available": available(), "aspects": list(ASPECTS), "sources": list(SOURCES), "concat": list(CONCAT),
+        "styles": list(STYLES),
         "transitions": list(TRANSITIONS), "positions": list(POSITIONS), "fonts": list(FONTS),
         "voices": voice.installed()["voices"], "tts_engine": cloud.engine("video_voice")["mode"],
         "image_ready": providers.image_available("video_image"), "pexels": bool(keys.get("pexels_key")),
@@ -346,6 +351,10 @@ def _media_path(media: dict[str, Any], work: Path) -> Path:
         path = CACHE_DIR / Path(media["cache"]).name
         if path.is_file():
             return path
+        if media.get("url") and media.get("kind") == "image":
+            from . import documentary
+
+            return documentary.download_image({"id": Path(media["cache"]).stem, "url": media["url"]}, CACHE_DIR)
         if media.get("url"):
             return _download_clip({"id": Path(media["cache"]).stem, "url": media["url"]})
         raise VideoError("video.media_missing")
@@ -383,14 +392,29 @@ def gather_media(project: dict[str, Any], work: Path, check: Any, progress: Any 
     if not todo:
         return
     source = opts["source"]
+    is_online = online() if source in {"auto", "pexels", "pixabay", "wikimedia"} else False
+    painter = providers.image_available("video_image")
     if source == "auto":
-        stock = (keys.get("pexels_key") or keys.get("pixabay_key")) and online()
-        source = "stock" if stock else "ai"
+        if (keys.get("pexels_key") or keys.get("pixabay_key")) and is_online:
+            source = "stock"
+        elif opts.get("style") == "documentary" and is_online:
+            source = "wikimedia"  # real photos, maps and artworks suit a documentary best
+        else:
+            source = "ai" if painter or not is_online else "wikimedia"
     if source in {"pexels", "pixabay", "stock"}:
         _gather_stock(project, todo, source, check, progress)
         todo = [s for s in todo if not s.get("media")]
-        if todo and providers.image_available("video_image"):
-            source = "ai"  # whatever stock could not cover is painted
+        if todo:
+            source = "ai" if painter else "wikimedia"  # whatever stock could not cover
+    if source == "wikimedia" and todo:
+        from . import documentary
+
+        documentary.gather_commons(project, todo, CACHE_DIR, check, progress)
+        todo = [s for s in todo if not s.get("media")]
+        if todo and painter:
+            source = "ai"
+        elif todo:
+            raise VideoError("video.no_footage_source")
     if source == "gallery":
         pool = [i for i in store.list_items("image") + store.list_items("video") if not i.get("locked")]
         picks = [i for i in pool if i["id"] in set(opts.get("gallery_items") or [])] or pool
@@ -518,7 +542,7 @@ def _segment(source: Path, out: Path, seconds: float, start: float, width: int, 
         drift = ["iw/2-(iw/zoom/2)", f"(iw-iw/zoom)*on/{frames}", f"(iw-iw/zoom)*(1-on/{frames})"][index % 3]
         vf = (f"scale={big_w}:{big_h}:force_original_aspect_ratio=increase,crop={big_w}:{big_h},"
               f"zoompan=z='{z}':x='{drift}':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={FPS},"
-              "setsar=1,format=yuv420p")
+              "setsar=1,scale=out_range=tv,format=yuv420p")
         args = ["-i", str(source), "-vf", vf]  # one still frame in, zoompan makes `frames` out
     else:
         args = ["-ss", f"{max(start, 0):.3f}", "-stream_loop", "-1", "-t", f"{seconds:.3f}", "-i", str(source),
@@ -651,6 +675,17 @@ def write_subtitles(project: dict[str, Any], work: Path) -> Path:
     return out
 
 
+def thumbnail_font(project: dict[str, Any]) -> Path:
+    text = (project["options"].get("subject") or "") + " ".join(s["text"] for s in project["scenes"][:3])
+    for pattern, _family, files in SYSTEM_FONTS:
+        if pattern.search(text):
+            for name in files:
+                path = Path(r"C:\Windows\Fonts") / name
+                if path.is_file():
+                    return path
+    return FONTS_DIR / FONTS["Anton"]
+
+
 def pick_music(opts: dict[str, Any], work: Path) -> Path | None:
     if opts["music"] == "none":
         return None
@@ -677,6 +712,13 @@ def _mix_and_finish(project: dict[str, Any], joined: Path, voice: Path, total: f
                     out: Path) -> None:
     opts = project["options"]
     music = pick_music(opts, work)
+    if music is None and opts["music"] == "random":
+        from . import documentary
+
+        try:
+            music = documentary.ambient_music(work, ffmpeg, job_id)
+        except VideoError:
+            music = None
     args = ["-i", joined.name, "-i", voice.name]
     graph = [f"[1:a]volume={opts['voice_volume']:.2f},aresample=48000,asplit=2[v1][v2]"]
     if music is not None:
@@ -696,8 +738,8 @@ def _mix_and_finish(project: dict[str, Any], joined: Path, voice: Path, total: f
     graph.append(f"{video_chain}[v]")
     (work / "final.txt").write_text(";\n".join(graph), "utf-8")
     ffmpeg([*args, "-/filter_complex", "final.txt", "-map", "[v]", "-map", "[a]", "-t", f"{total + 0.3:.3f}",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(FPS),
-            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)], work, job_id, timeout=7200)
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-color_range", "tv",
+            "-r", str(FPS), "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-movflags", "+faststart", str(out)], work, job_id, timeout=7200)
 
 
 # ---------------------------------------------------------------------------
@@ -712,7 +754,8 @@ def build_project(opts: dict[str, Any]) -> dict[str, Any]:
             text = str(scene.get("text") or "").strip()
             if text:
                 project["scenes"].append({"text": text[:1000], "prompt": str(scene.get("prompt") or "")[:600],
-                                          "media": scene.get("media") or []})
+                                          "media": scene.get("media") or [],
+                                          **({"chapter": str(scene["chapter"])[:120]} if scene.get("chapter") else {})})
     return project
 
 
@@ -737,9 +780,17 @@ def _run(job: dict[str, Any], opts: dict[str, Any]) -> None:
             if not opts["script"]:
                 if not opts["subject"]:
                     raise VideoError("video.no_subject")
-                stage("script", 0, 6)
-                opts["script"] = generate_script(opts["subject"], opts["language"], opts["paragraphs"])
-            project["scenes"] = [{"text": s, "prompt": "", "media": []} for s in split_sentences(opts["script"])]
+                if opts["style"] == "documentary":
+                    from . import documentary
+
+                    opts["script"] = documentary.as_script(documentary.write_documentary(
+                        opts["subject"], opts["language"], opts["minutes"], stage("script", 0, 8)))
+                else:
+                    stage("script", 0, 6)
+                    opts["script"] = generate_script(opts["subject"], opts["language"], opts["paragraphs"])
+            from . import documentary
+
+            project["scenes"] = documentary.scenes_from_script(opts["script"])
         if not project["scenes"]:
             raise VideoError("video.no_script")
         if not opts["terms"] and opts["source"] in {"auto", "pexels", "pixabay"} and \
@@ -748,7 +799,12 @@ def _run(job: dict[str, Any], opts: dict[str, Any]) -> None:
             opts["terms"] = generate_terms(opts["subject"] or opts["script"][:120], opts["script"] or
                                            " ".join(s["text"] for s in project["scenes"]))
         check()
-        voice, total = speak_scenes(project["scenes"], opts, work, stage("voice", 8, 12))
+        if providers.is_local("video_voice"):
+            voice, total = speak_scenes(project["scenes"], opts, work, stage("voice", 8, 12))
+        else:  # cloud voices: whole paragraphs per request, waits out rate limits
+            from . import documentary
+
+            voice, total = documentary.speak_batched(project["scenes"], opts, work, stage("voice", 8, 12), check)
         check()
         gather_media(project, work, check, stage("footage", 20, 35))
         check()
@@ -771,10 +827,18 @@ def _run(job: dict[str, Any], opts: dict[str, Any]) -> None:
             saved_project = {"version": 1, "options": {k: v for k, v in opts.items() if k != "scenes"},
                              "scenes": project["scenes"], "duration": round(total, 2)}
             title = (opts["subject"] or project["scenes"][0]["text"])[:80]
-            credits = sorted({f"{m.get('credit')} ({m.get('source')})" for s in project["scenes"]
-                              for m in s.get("media", []) if m.get("credit")})
+            credits = sorted({f"{m.get('credit')} ({m.get('source')})" + (f" {m['page']}" if m.get("page") else "")
+                              for s in project["scenes"] for m in s.get("media", []) if m.get("credit")})
+            stage("youtube", base + span * 0.95, span * 0.05)
+            from . import documentary
+
+            pack = documentary.youtube_pack(project, final, total, work, ffmpeg, thumbnail_font(project), credits,
+                                            job_id, clean=joined)
+            if opts["aspect"] == "9:16":
+                pack.pop("youtube-thumbnail.jpg", None)  # Shorts use a frame of the video itself
             item = store.add_item("video", {"video.mp4": final.read_bytes(), "thumb.jpg": thumb.read_bytes(),
-                                            "project.json": json.dumps(saved_project, ensure_ascii=False).encode()},
+                                            "project.json": json.dumps(saved_project, ensure_ascii=False).encode(),
+                                            **pack},
                                   {"title": title, "subject": opts["subject"], "duration": round(total, 1),
                                    "aspect": opts["aspect"], "text": " ".join(s["text"] for s in project["scenes"]),
                                    "credits": credits[:40], "variant": variant + 1})
@@ -787,9 +851,10 @@ def _run(job: dict[str, Any], opts: dict[str, Any]) -> None:
         job.update(status="cancelled", finished=time.time())
     except (VideoError, providers.ProviderError, llm.Unavailable) as exc:
         key = getattr(exc, "reason", None) or str(exc)
-        job.update(status="failed", error=str(key)[:600], finished=time.time())
+        job.update(status="failed", error=str(key)[:600], finished=time.time(), script=opts.get("script", ""))
     except Exception as exc:  # noqa: BLE001
-        job.update(status="failed", error=f"{type(exc).__name__}: {exc}"[:600], finished=time.time())
+        job.update(status="failed", error=f"{type(exc).__name__}: {exc}"[:600], finished=time.time(),
+                   script=opts.get("script", ""))
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

@@ -1,4 +1,4 @@
-import { Clapperboard, Download, FileAudio, FileText, Heart, Images, Lock, Package, Search, Trash2, X } from "lucide-react";
+import { Clapperboard, Copy, Download, FileAudio, FileText, Heart, Images, Lock, Package, Search, Trash2, X, Youtube } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import type { GalleryItem } from "../api";
@@ -125,7 +125,19 @@ export default function GalleryPage() {
               <button className="btn sm danger" onClick={() => remove(open)}><Trash2 size={14} />{t("common.delete")}</button>
             </div>
             {open.kind === "video" && <button className="btn sm primary" style={{ width: "fit-content" }} onClick={() => go("video", open.id)}><Clapperboard size={14} />{t("video.edit_scenes")}</button>}
-            {open.kind === "video" && Array.isArray(open.credits) && open.credits.length > 0 && <span className="faint">{t("video.credits")}: {(open.credits as string[]).join(", ")}</span>}
+            {open.kind === "video" && open.files?.includes("youtube.txt") && (
+              <div className="stack" style={{ gap: 8 }}>
+                <span className="label row" style={{ gap: 6 }}><Youtube size={14} />{t("video.youtube_pack")}</span>
+                {open.files.includes("youtube-thumbnail.jpg") && <img src={`/api/gallery/${open.id}/file/youtube-thumbnail.jpg`} alt="" style={{ borderRadius: 8, width: "100%" }} />}
+                <textarea className="textarea" readOnly rows={8} value={text} style={{ fontSize: 12 }} />
+                <div className="row">
+                  <button className="btn sm" onClick={() => { navigator.clipboard.writeText(text); toast(t("common.copied")); }}><Copy size={14} />{t("common.copy")}</button>
+                  {open.files.includes("youtube-thumbnail.jpg") && <a className="btn sm ghost" href={`/api/gallery/${open.id}/file/youtube-thumbnail.jpg?download=true`}><Images size={14} />{t("video.youtube_thumb")}</a>}
+                  <a className="btn sm ghost" href={`/api/gallery/${open.id}/file/subtitles.srt?download=true`}><FileText size={14} />{t("video.subtitles_file")}</a>
+                </div>
+              </div>
+            )}
+            {open.kind === "video" && !open.files?.includes("youtube.txt") && Array.isArray(open.credits) && open.credits.length > 0 && <span className="faint">{t("video.credits")}: {(open.credits as string[]).join(", ")}</span>}
             {status?.vault.enabled && <span className="tag ok" style={{ width: "fit-content" }}><Lock size={11} />{t("gallery.encrypted")}</span>}
           </aside>
         </div>
