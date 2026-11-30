@@ -207,7 +207,8 @@ def _save_host(profile: dict[str, Any]) -> None:
     _host_file().write_text(json.dumps(profile, indent=2), "utf-8")
 
 
-def plan_for(model_id: str, profile: str | None = None, ctx_override: int | None = None) -> dict[str, Any]:
+def plan_for(model_id: str, profile: str | None = None, ctx_override: int | None = None,
+             live: bool = False) -> dict[str, Any]:
     path = model_path(model_id)
     if path is None:
         return {}
@@ -215,7 +216,7 @@ def plan_for(model_id: str, profile: str | None = None, ctx_override: int | None
     prefs = settings.load()
     p = optimizer.plan(meta, profile or prefs["llm_profile"], hardware.snapshot(),
                        ctx_override if ctx_override is not None else prefs["llm_context_override"],
-                       extend=bool(prefs["llm_context_extend"]))
+                       extend=bool(prefs["llm_context_extend"]), live=live)
     return {"meta": meta, "plan": p.to_dict(), "max_context": optimizer.max_context_table(meta),
             "measured": host_profile()["models"].get(model_id, {})}
 
@@ -254,7 +255,7 @@ def start(model_id: str = "", wait: float = 300) -> dict[str, Any]:
         from . import gpu
 
         gpu.make_room_for("llm")
-        info = plan_for(model_id)
+        info = plan_for(model_id, live=True)  # measured free VRAM, after the old model was unloaded
         plan = optimizer.Plan(**info["plan"])
         port = procs.free_port(8181)
         cmd = [str(exe), "-m", str(path), "--host", "127.0.0.1", "--port", str(port), "-np", "1",
@@ -317,31 +318,33 @@ class Unavailable(RuntimeError):
         self.reason, self.detail = reason, detail
 
 
-def endpoint() -> tuple[str, dict[str, str], str]:
-    """(base_url, headers, model) of the active backend, starting it if needed."""
-    prefs = settings.load()
-    backend = prefs["llm_backend"]
-    if backend == "local":
+def is_local(cap: str = "chat") -> bool:
+    from .. import cloud
+
+    return cloud.engine(cap)["mode"] == "local"
+
+
+def endpoint(cap: str = "chat") -> tuple[str, dict[str, str], str]:
+    """(base_url, headers, model) for a capability - the local llama.cpp server
+    (started if needed) or the cloud provider chosen for it."""
+    from .. import cloud
+
+    if is_local(cap):
         result = start()
         if not result.get("ok"):
             raise Unavailable(f"llm.{result.get('reason')}", str(result.get("detail", "")))
         return base_url(), {}, Path(_state["model"]).stem
-    url, headers = api_target()
-    model = prefs["remote_model"]
+    try:
+        url, headers, model, _ = cloud.target(cap)
+    except cloud.CloudError as exc:
+        key, _, detail = str(exc).partition(":")
+        raise Unavailable(key, detail) from exc
     if not model:
         listed = remote_models(url, headers)
         if not listed:
             raise Unavailable("llm.api_offline")
         model = listed[0]
     return url, headers, model
-
-
-def api_target() -> tuple[str, dict[str, str]]:
-    """Base URL and auth headers of the OpenAI-compatible chat API."""
-    from .. import keys
-
-    key = keys.get("openai_key")
-    return settings.load()["openai_url"], ({"Authorization": f"Bearer {key}"} if key else {})
 
 
 def remote_models(url: str, headers: dict[str, str] | None = None) -> list[str]:
@@ -364,8 +367,8 @@ def _payload(messages: list[dict[str, Any]], model: str, options: dict[str, Any]
     return body
 
 
-def complete(messages: list[dict[str, Any]], **options: Any) -> str:
-    url, headers, model = endpoint()
+def complete(messages: list[dict[str, Any]], cap: str = "chat", **options: Any) -> str:
+    url, headers, model = endpoint(cap)
     response = requests.post(url.rstrip("/") + "/chat/completions", headers=headers,
                              json=_payload(messages, model, options, False), timeout=600)
     if response.status_code >= 400:
@@ -375,9 +378,9 @@ def complete(messages: list[dict[str, Any]], **options: Any) -> str:
     return _strip_think(data["choices"][0]["message"].get("content") or "")
 
 
-def stream(messages: list[dict[str, Any]], **options: Any) -> Iterator[dict[str, Any]]:
+def stream(messages: list[dict[str, Any]], cap: str = "chat", **options: Any) -> Iterator[dict[str, Any]]:
     """Yield {"delta": str} chunks then {"done": True, "usage": ..., "tps": ...}."""
-    url, headers, model = endpoint()
+    url, headers, model = endpoint(cap)
     started = time.time()
     first = None
     tokens = 0
@@ -416,7 +419,7 @@ def stream(messages: list[dict[str, Any]], **options: Any) -> Iterator[dict[str,
 
 
 def _record_speed(tps: float, usage: dict[str, Any]) -> None:
-    if settings.load()["llm_backend"] != "local" or not _state["model"] or tps <= 0:
+    if not is_local("chat") or not _state["model"] or tps <= 0:
         return
     profile = host_profile()
     entry = profile["models"].setdefault(_state["model"], {})
@@ -444,10 +447,11 @@ def tokenize_count(text: str) -> int:
 downloads.register_handler("llama-runtime", _on_runtime)
 
 
-def chat_tools(messages: list[dict[str, Any]], tools: list[dict[str, Any]], **options: Any) -> dict[str, Any]:
+def chat_tools(messages: list[dict[str, Any]], tools: list[dict[str, Any]], cap: str = "chat",
+               **options: Any) -> dict[str, Any]:
     """One non-streaming turn with OpenAI-style tool calling. Returns the
     assistant message (``content`` and/or ``tool_calls``)."""
-    url, headers, model = endpoint()
+    url, headers, model = endpoint(cap)
     body = _payload(messages, model, options, False)
     body["tools"] = tools
     body["tool_choice"] = options.get("tool_choice") or "auto"

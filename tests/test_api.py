@@ -29,24 +29,45 @@ def test_host_and_origin_guards(client):
 
 
 def test_api_keys_never_leave_the_server(client):
-    client.post("/api/settings", json={"openai_key": "sk-test-1234567890", "pexels_key": "px-abcdef"})
-    assert "openai_key" not in client.get("/api/settings").json()
+    client.post("/api/settings", json={"provider:anthropic": "sk-ant-1234567890", "pexels_key": "px-abcdef",
+                                       "openai_key": "sk-legacy-9999"})
+    assert not any("key" in k for k in client.get("/api/settings").json())
     masked = client.get("/api/keys").json()
-    assert masked["openai_key"] == "••••7890" and masked["pexels_key"] == "••••cdef"
-    from kanga import keys
+    assert masked["provider:anthropic"] == "••••7890" and masked["pexels_key"] == "••••cdef"
+    assert masked["provider:openai"] == "••••9999"  # the old name maps to the provider key
+    from kanga import cloud, keys
 
-    assert keys.get("openai_key") == "sk-test-1234567890"
-    client.post("/api/settings", json={"openai_key": "••••7890"})  # a masked value never overwrites
-    assert keys.get("openai_key") == "sk-test-1234567890"
-    client.post("/api/settings", json={"openai_key": "", "pexels_key": ""})
-    assert client.get("/api/keys").json()["openai_key"] == ""
+    assert keys.get("provider:anthropic") == "sk-ant-1234567890"
+    assert cloud.headers("anthropic")["x-api-key"] == "sk-ant-1234567890"
+    client.post("/api/settings", json={"provider:anthropic": "••••7890"})  # a masked value never overwrites
+    assert keys.get("provider:anthropic") == "sk-ant-1234567890"
+    assert client.get("/api/cloud").json()["providers"]["anthropic"]["has_key"] is True
+    client.post("/api/settings", json={"provider:anthropic": "", "pexels_key": "", "provider:openai": ""})
+    assert "provider:anthropic" not in client.get("/api/keys").json()
+
+
+def test_engines_are_validated_per_capability(client):
+    saved = client.post("/api/settings", json={"engines": {
+        "chat": {"mode": "api", "provider": "groq", "model": "llama-3.3-70b-versatile"},
+        "image": {"mode": "api", "provider": "anthropic"},          # Claude makes no images -> fallback
+        "video_voice": {"mode": "api", "provider": "elevenlabs", "voice": "abc"},
+        "tts": {"mode": "weird"}, "nonsense": {"mode": "api"}}}).json()["engines"]
+    assert saved["chat"] == {**saved["chat"], "mode": "api", "provider": "groq", "model": "llama-3.3-70b-versatile"}
+    assert saved["image"]["provider"] == "openai" and saved["tts"]["mode"] == "local" and "nonsense" not in saved
+    assert saved["video_script"]["mode"] == "inherit" and saved["video_voice"]["provider"] == "elevenlabs"
+    from kanga import cloud
+
+    assert cloud.engine("video_script")["provider"] == "groq"  # inherits the chat engine
+    assert cloud.base_url(cloud.engine("chat")) == "https://api.groq.com/openai/v1"
+    client.post("/api/settings", json={"engines": {cap: {"mode": "local"} for cap in ("chat", "image", "tts")}})
+    client.post("/api/settings", json={"engines": {"video_voice": {"mode": "inherit"}}})
 
 
 def test_settings_reject_invalid_values(client):
     before = client.get("/api/settings").json()
-    after = client.post("/api/settings", json={"llm_backend": "ollama", "tts_engine": "nope", "theme": 5}).json()
-    assert after["llm_backend"] == before["llm_backend"] and after["tts_engine"] == before["tts_engine"]
-    assert client.get("/api/settings").json()["ui_language"] == "en" or before["ui_language"]
+    after = client.post("/api/settings", json={"llm_profile": "huge", "theme": 5, "ui_language": 7}).json()
+    assert after["llm_profile"] == before["llm_profile"] and after["theme"] == before["theme"]
+    assert after["ui_language"] == before["ui_language"]
 
 
 def test_chat_crud_and_export(client):
@@ -59,7 +80,7 @@ def test_chat_crud_and_export(client):
 
 def test_send_without_model_keeps_the_message(client, monkeypatch):
     chat = client.post("/api/chats", json={}).json()
-    monkeypatch.setattr(llm, "endpoint", lambda: (_ for _ in ()).throw(llm.Unavailable("llm.no_model")))
+    monkeypatch.setattr(llm, "endpoint", lambda cap="chat": (_ for _ in ()).throw(llm.Unavailable("llm.no_model")))
     with client.stream("POST", f"/api/chats/{chat['id']}/send", json={"content": "merhaba", "translate": False}) as r:
         body = "".join(r.iter_text())
     assert "error.llm.no_model" in body
@@ -166,7 +187,7 @@ def test_streamed_answers_are_utf8_even_without_charset(monkeypatch):
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setattr(llm, "endpoint", lambda: (f"http://127.0.0.1:{server.server_port}/v1", {}, "m"))
+    monkeypatch.setattr(llm, "endpoint", lambda cap="chat": (f"http://127.0.0.1:{server.server_port}/v1", {}, "m"))
     text = "".join(c.get("delta", "") for c in llm.stream([{"role": "user", "content": "x"}]))
     server.shutdown()
     assert text == "Karaköy'de çay içtik ☕"

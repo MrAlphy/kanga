@@ -105,6 +105,16 @@ def gpu_weight_share(meta: dict[str, Any]) -> float:
     return 1.0
 
 
+def embeddings_on_cpu_gb(meta: dict[str, Any], weights_gb: float) -> float:
+    """llama.cpp keeps the token-embedding table in system RAM (it is only a
+    lookup), so that part of the file never takes VRAM. Large vocabularies
+    (Qwen3.5, Gemma: 250K tokens) make this half a gigabyte or more."""
+    vocab, embd = meta.get("vocab") or 0, meta.get("embedding") or 0
+    if not vocab or not embd:
+        return 0.0
+    return min(vocab * embd * 0.6 / GB, weights_gb * 0.15)
+
+
 def compute_overhead_gb(meta: dict[str, Any], ctx: int) -> float:
     """Compute buffers: graph scratch (grows with width and ctx) plus the
     logits buffer (vocabulary x micro-batch of 512 x fp32)."""
@@ -114,12 +124,20 @@ def compute_overhead_gb(meta: dict[str, Any], ctx: int) -> float:
     return 0.3 + embd / 4096 * 0.25 + ctx / 131072 * 0.35 + logits
 
 
-def budget(hw: hardware.Hardware | None = None) -> dict[str, Any]:
+def budget(hw: hardware.Hardware | None = None, live: bool = False) -> dict[str, Any]:
+    """Memory the model may use. ``live`` also subtracts what other programs
+    hold on the GPU right now (browsers, games, the desktop) - used just before
+    loading, so the model never spills out of VRAM (that costs 10-30x speed)."""
     hw = hw or hardware.snapshot()
     gpu = hw.best_gpu
     if gpu and gpu.vram_gb >= 2.5:
         # Leave room for the desktop/compositor and other apps.
         usable = max(gpu.vram_gb - max(0.6, gpu.vram_gb * 0.08), 1.0)
+        if live:
+            now = (hardware.live() or {}).get("gpu") or {}
+            if now.get("total_gb"):
+                free = float(now["total_gb"]) - float(now.get("used_gb") or 0)
+                usable = max(min(usable, free - 0.45), 1.0)
         return {"device": "gpu", "gpu": gpu.name, "vram_gb": gpu.vram_gb, "limit_gb": round(usable, 2),
                 "ram_gb": hw.ram_total_gb}
     return {"device": "cpu", "gpu": gpu.name if gpu else "", "vram_gb": 0.0,
@@ -133,10 +151,10 @@ def _round_ctx(ctx: float) -> int:
 
 
 def plan(meta: dict[str, Any], profile: str = "smart", hw: hardware.Hardware | None = None,
-         ctx_override: int = 0, size_bytes: int | None = None, extend: bool = False) -> Plan:
+         ctx_override: int = 0, size_bytes: int | None = None, extend: bool = False, live: bool = False) -> Plan:
     """Best plan for this model on this machine. ``extend`` (only with the
     ``context`` profile) allows up to 4x the trained context through YaRN."""
-    p = _plan(meta, profile, hw, ctx_override, size_bytes, extend and profile == "context")
+    p = _plan(meta, profile, hw, ctx_override, size_bytes, extend and profile == "context", live)
     trained = meta.get("context_length") or 8192
     if p.ctx > trained:
         p.rope_scale = round(p.ctx / trained, 3)
@@ -146,11 +164,12 @@ def plan(meta: dict[str, Any], profile: str = "smart", hw: hardware.Hardware | N
 
 
 def _plan(meta: dict[str, Any], profile: str, hw: hardware.Hardware | None, ctx_override: int,
-          size_bytes: int | None, extend: bool) -> Plan:
+          size_bytes: int | None, extend: bool, live: bool = False) -> Plan:
     rules = PROFILES.get(profile, PROFILES["smart"])
-    info = budget(hw)
+    info = budget(hw, live)
     limit = info["limit_gb"]
     weights = (size_bytes if size_bytes is not None else meta.get("size_bytes", 0)) / GB
+    gpu_weights = weights - embeddings_on_cpu_gb(meta, weights)
     trained = meta.get("context_length") or 8192
     ceiling = min(trained * 4, 1 << 20) if extend and not meta.get("hybrid") else trained
     cap = min(ceiling, rules["target"])
@@ -165,6 +184,7 @@ def _plan(meta: dict[str, Any], profile: str, hw: hardware.Hardware | None, ctx_
         def need(ctx: int) -> float:
             return ctx * per / GB + compute_overhead_gb(meta, ctx) + kv_fixed_gb(meta, cache)
 
+        room_gb -= max(0.25, room_gb * 0.05)  # headroom: estimates are never exact
         if need(cap) <= room_gb:
             return _round_ctx(cap)
         low, high = 0, cap  # memory grows with ctx: binary search the largest that fits
@@ -187,7 +207,7 @@ def _plan(meta: dict[str, Any], profile: str, hw: hardware.Hardware | None, ctx_
             return Plan(ctx, cache, True, -1, "moe_offload", round(weights, 2), round(kv, 2),
                         round(weights + kv + compute_overhead_gb(meta, ctx), 2), limit, True, "moe_experts_in_ram")
 
-    room = limit - weights
+    room = limit - gpu_weights
     if room > 0.3:
         fits_by = {cache: fit(cache, room) for cache in ("f16", "q8_0", "q4_0")}
         floor = min(rules["floor"], cap)
@@ -205,7 +225,7 @@ def _plan(meta: dict[str, Any], profile: str, hw: hardware.Hardware | None, ctx_
         ctx = fits_by[cache]
         if ctx >= 2048:
             kv = kv_bytes_per_token(meta, cache) * ctx / GB + kv_fixed_gb(meta, cache)
-            total = weights + kv + compute_overhead_gb(meta, ctx)
+            total = gpu_weights + kv + compute_overhead_gb(meta, ctx)
             device = info["device"]
             note = "full_gpu" if device == "gpu" else "cpu_ram"
             if ctx < min(rules["floor"], cap):

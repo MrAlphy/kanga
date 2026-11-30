@@ -19,29 +19,31 @@ from typing import Any
 
 import requests
 
-from . import browser, settings, store
+from . import browser, settings, store, webread
 from .engines import llm
 
 MAX_STEPS = 10
 RESULT_LIMIT = 7000
 
 SYSTEM = (
-    "You are Kanga Agent, a capable assistant running on the user's own computer from a USB drive. You work "
-    "by calling tools: pick the tool that gets you closer to the goal, read its result, repeat, then answer.\n"
-    "- Facts from the web: web_search, then open_page on a URL from the results (never invent URLs; if a site "
-    "fails, try another result). Only state facts that appear in tool results and cite the URLs you used.\n"
-    "- Weather: the weather tool. Maths: calculator. Date/time: current_time.\n"
-    "- Images: generate_image with a detailed English prompt. Videos: make_video. Spoken audio: speak.\n"
-    "- The user's own files: search_gallery. This computer and the AI models: system_info.\n"
-    "- When a request is missing details that really matter (e.g. a video without a topic), you MUST call the "
-    "ask_user tool with up to 4 short questions, each with 2-5 concrete options - never ask questions in plain "
-    "text. If the user said to decide yourself, or gave enough to go on (a topic is enough for a video), choose "
-    "sensible defaults and act without asking.\n"
-    "Answer in Markdown, in the language the user wrote in. The final message is only the answer for the user "
-    "- no notes about your process. Keep links to created images, videos and audio exactly as the tools return "
-    "them so they display inline.\n"
-    "Safety: never enter passwords, payment or personal data; never buy, sign up, post or send anything - tell "
-    "the user to do those steps in the browser themselves. Current date: {date}."
+    "You are Kanga Agent, an assistant on the user's own computer that gets things done with tools.\n"
+    "HOW TO PICK A TOOL:\n"
+    "- Facts, news, prices, people, how-tos, anything you are not sure of -> research (one call usually "
+    "answers it; call it again only with a different, more specific question).\n"
+    "- The user gives a web address, or you need one page from the research sources -> read_url.\n"
+    "- Only for clicking, typing into a site or pages that need JavaScript -> browser.\n"
+    "- Weather -> weather. Maths -> calculator. Date/time -> current_time.\n"
+    "- Pictures -> generate_image (English prompt). Videos -> make_video. Read something aloud -> speak.\n"
+    "- The user's files -> search_gallery. This computer / AI models -> system_info. Keep text -> save_note.\n"
+    "- Greetings, opinions, writing, translation, explanations you already know -> answer directly, no tool.\n"
+    "- Important details missing (e.g. a video without a topic) -> ask_user with short multiple-choice "
+    "questions. Never ask questions in plain text. If the user said to decide, choose sensible defaults.\n"
+    "RULES: one tool call at a time; read each result before the next step; never repeat an identical call; "
+    "never invent URLs, numbers or dates - only state what the tools returned and cite the source URLs. "
+    "Never say you will do something later - either call a tool now or give the final answer. "
+    "When you have the answer, reply in Markdown, briefly, with no notes about your process. Keep links to created images, videos and audio exactly as the tools return them.\n"
+    "SAFETY: never enter passwords, payment or personal data; never buy, sign up, post or send anything - "
+    "tell the user to do those steps in the browser themselves. Current date: {date}."
 )
 
 
@@ -52,55 +54,51 @@ def _tool(name: str, description: str, properties: dict[str, Any], required: lis
 
 
 TOOLS = [
-    _tool("web_search", "Search the web. Returns titles, URLs and snippets.",
-          {"query": {"type": "string", "description": "search terms"}}, ["query"]),
-    _tool("open_page", "Open a URL in the shared browser and return its readable text and links.",
-          {"url": {"type": "string"}}, ["url"]),
-    _tool("read_page", "Read the text of the page currently open in the browser.", {}, []),
-    _tool("click", "Click a link or button on the current page by its visible text.",
-          {"text": {"type": "string", "description": "visible text of the link/button"}}, ["text"]),
-    _tool("type_text", "Type into a field on the current page (search boxes, forms). Never for passwords.",
-          {"field": {"type": "string", "description": "label, placeholder or name of the field"},
-           "text": {"type": "string"}, "submit": {"type": "boolean", "description": "press Enter afterwards"}},
-          ["field", "text"]),
-    _tool("go_back", "Go back to the previous page in the browser.", {}, []),
-    _tool("generate_image", "Create an image from an English description; it is saved to the gallery.",
-          {"prompt": {"type": "string"}}, ["prompt"]),
-    _tool("save_note", "Save a Markdown note/document to the user's gallery.",
-          {"title": {"type": "string"}, "text": {"type": "string"}}, ["title", "text"]),
-    _tool("weather", "Current weather and a 3-day forecast for a city (reliable; use this for any weather question).",
+    _tool("research", "Search the web and read the best pages. Returns the relevant passages with their source "
+                      "URLs. Use for any question about facts, news, prices, people, products or how-tos.",
+          {"question": {"type": "string", "description": "the question, as specific as possible"},
+           "english": {"type": "string", "description": "the same question in English (improves results)"}},
+          ["question"]),
+    _tool("read_url", "Read one web page (text and links) from its URL.",
+          {"url": {"type": "string", "description": "full https:// address"}}, ["url"]),
+    _tool("browser", "Drive the shared browser window for sites that need clicking or typing. "
+                     "action: open (url), read, click (target = visible text of a link/button), "
+                     "type (target = field label, text, submit), back.",
+          {"action": {"type": "string", "enum": ["open", "read", "click", "type", "back"]},
+           "url": {"type": "string"}, "target": {"type": "string"}, "text": {"type": "string"},
+           "submit": {"type": "boolean"}}, ["action"]),
+    _tool("weather", "Current weather and a 3-day forecast for a city.",
           {"city": {"type": "string", "description": "city name, e.g. Istanbul"}}, ["city"]),
-    _tool("calculator", "Evaluate an arithmetic expression exactly, e.g. (1250*0.18)+99.",
-          {"expression": {"type": "string"}}, ["expression"]),
-    _tool("current_time", "Get the current local date and time.", {}, []),
-    _tool("make_video", "Make a narrated short video with subtitles (script, voice, footage, music) and save it "
-                        "to the gallery. Takes a few minutes.",
+    _tool("calculator", "Exact arithmetic, e.g. (1250*0.18)+99.", {"expression": {"type": "string"}}, ["expression"]),
+    _tool("current_time", "The current local date and time.", {}, []),
+    _tool("generate_image", "Create an image and save it to the gallery.",
+          {"prompt": {"type": "string", "description": "detailed English description of the picture"}}, ["prompt"]),
+    _tool("make_video", "Make a narrated short video with subtitles and save it to the gallery (takes minutes).",
           {"subject": {"type": "string", "description": "what the video is about"},
-           "script": {"type": "string", "description": "exact narration, if the user gave one"},
+           "script": {"type": "string", "description": "exact narration, only if the user gave one"},
            "aspect": {"type": "string", "enum": ["9:16", "16:9", "1:1"],
-                      "description": "9:16 for Reels/TikTok/Shorts, 16:9 for YouTube"},
-           "length": {"type": "string", "enum": ["short", "medium", "long"],
-                      "description": "about 20 s, 45 s or 90 s"},
-           "source": {"type": "string", "enum": ["auto", "ai", "pexels", "pixabay", "gallery"],
-                      "description": "footage: auto = stock video when available, else AI images"},
-           "language": {"type": "string", "description": "narration language code, e.g. en, tr, de"}},
+                      "description": "9:16 Reels/TikTok/Shorts, 16:9 YouTube"},
+           "length": {"type": "string", "enum": ["short", "medium", "long"], "description": "~20 s, ~45 s, ~90 s"},
+           "source": {"type": "string", "enum": ["auto", "ai", "pexels", "pixabay", "gallery"]},
+           "language": {"type": "string", "description": "narration language code, e.g. en, tr"}},
           ["subject"]),
-    _tool("ask_user", "Ask the user a few multiple-choice questions when important details are missing. "
-                      "Ends your turn; the answers arrive as the next message.",
-          {"intro": {"type": "string", "description": "one short sentence shown above the questions"},
-           "questions": {"type": "array", "maxItems": 4, "items": {
-               "type": "object", "properties": {
-                   "id": {"type": "string"}, "question": {"type": "string"},
-                   "options": {"type": "array", "items": {"type": "string"}, "maxItems": 6}},
-               "required": ["question", "options"]}}},
-          ["questions"]),
-    _tool("speak", "Read a text aloud with the local voice and save the audio to the gallery.",
-          {"text": {"type": "string"}}, ["text"]),
-    _tool("search_gallery", "Search the user's gallery (images, videos, audio, documents, transcripts).",
+    _tool("speak", "Read a text aloud and save the audio to the gallery.", {"text": {"type": "string"}}, ["text"]),
+    _tool("save_note", "Save a Markdown note to the gallery.",
+          {"title": {"type": "string"}, "text": {"type": "string"}}, ["title", "text"]),
+    _tool("search_gallery", "Find the user's images, videos, audio, documents and transcripts.",
           {"query": {"type": "string"},
            "kind": {"type": "string", "enum": ["", "image", "video", "audio", "document", "transcript"]}},
           ["query"]),
     _tool("system_info", "This computer's hardware, the AI model in use and the installed models.", {}, []),
+    _tool("ask_user", "Ask the user up to 4 short multiple-choice questions when important details are "
+                      "missing. Ends your turn.",
+          {"intro": {"type": "string", "description": "one short sentence above the questions"},
+           "questions": {"type": "array", "maxItems": 4, "items": {
+               "type": "object", "properties": {
+                   "question": {"type": "string"},
+                   "options": {"type": "array", "items": {"type": "string"}, "maxItems": 6}},
+               "required": ["question", "options"]}}},
+          ["questions"]),
 ]
 SPECIAL = {"make_video", "ask_user"}  # handled inside run(), they stream progress / end the turn
 
@@ -157,17 +155,83 @@ def _bing(query: str) -> list[tuple[str, str, str]]:
     return found
 
 
-def web_search(query: str) -> str:
-    """DuckDuckGo, then DuckDuckGo Lite, then Bing - whichever answers first."""
-    for engine in (_ddg_html, _ddg_lite, _bing):
+_STOP = {"what", "when", "where", "which", "who", "how", "the", "and", "for", "with", "from", "that", "this", "are",
+         "was", "nedir", "nerede", "nasıl", "neden", "hangi", "kimdir", "ne", "kaç", "ile", "için", "bir", "ve", "mi",
+         "mı", "mu", "mü", "de", "da", "ist", "der", "die", "das", "und", "wie", "wer", "les", "des", "est",
+         "que", "qui", "los", "las", "del", "por", "para", "hangisi", "midir", "olan", "olarak", "dır", "dir",
+         "is", "in", "of", "on", "a", "an", "to", "does", "did", "do"}
+
+
+def _stems(text: str) -> set[str]:
+    """Rough multilingual stems: lower-case (Turkish-aware), first 5 letters of each content word."""
+    text = text.replace("İ", "i").replace("I", "ı").lower()
+    return {w[:5] for w in re.findall(r"\w+", text) if len(w) > 2 and w not in _STOP}
+
+
+def _wikipedia(query: str, lang: str) -> list[tuple[str, str, str]]:
+    lang = (lang or "en").split("-")[0].lower()
+    lang = {"nb": "no", "zh": "zh"}.get(lang, lang)
+    response = requests.get(f"https://{lang}.wikipedia.org/w/api.php", timeout=15,
+                            headers={"User-Agent": "Kanga/1.0 (portable AI studio; https://github.com/kanga-ai/kanga)"},
+                            params={"action": "query", "list": "search", "srsearch": query, "format": "json",
+                                    "srlimit": 4, "utf8": 1})
+    hits = response.json().get("query", {}).get("search", []) if response.ok else []
+    return [(f"https://{lang}.wikipedia.org/wiki/" + urllib.parse.quote(h["title"].replace(" ", "_")),
+             h["title"] + " - Wikipedia", _strip(h.get("snippet", ""))) for h in hits]
+
+
+def _brave(query: str) -> list[tuple[str, str, str]]:
+    from . import keys
+
+    key = keys.get("brave_key")
+    if not key:
+        return []
+    response = requests.get("https://api.search.brave.com/res/v1/web/search", params={"q": query, "count": 10},
+                            headers={"X-Subscription-Token": key, "Accept": "application/json"}, timeout=20)
+    if not response.ok:
+        return []
+    return [(r.get("url", ""), r.get("title", ""), _strip(r.get("description", "")))
+            for r in response.json().get("web", {}).get("results", [])]
+
+
+SEARCH_LANGUAGE = {"value": "en"}  # set per agent run: Wikipedia is searched in the user's language too
+
+
+def web_search(query: str, english: str = "") -> str:
+    """Brave (with a key) or DuckDuckGo / Bing, merged with Wikipedia and ranked by relevance."""
+    hits: list[tuple[str, str, str]] = []
+    for engine in (_brave, _ddg_html, _ddg_lite, _bing):
         try:
-            hits = engine(query)
+            found = engine(query)
         except requests.RequestException:
             continue
-        results = [f"- {_strip(title)}\n  {_unwrap(href)}\n  {_strip(snippet)}" for href, title, snippet in hits[:8]]
-        if results:
-            return "\n".join(results)
-    return "Search is unavailable right now. Open a site you know from earlier results, or try again later."
+        if found:
+            hits += [(_unwrap(href), _strip(title), _strip(snippet)) for href, title, snippet in found[:10]] \
+                if engine is not _brave else found[:10]
+            break
+    for lang, text in dict.fromkeys([(SEARCH_LANGUAGE["value"], query), ("en", english or query)]):
+        try:
+            hits += _wikipedia(" ".join(w for w in re.findall(r"\w+", text) if w.lower() not in _STOP) or text, lang)
+        except (requests.RequestException, ValueError):
+            continue
+    queries = [q for q in (_stems(query), _stems(english)) if q]
+    seen: set[str] = set()
+    scored = []
+    for position, (url, title, snippet) in enumerate(hits):
+        if not url.startswith("http") or url in seen:
+            continue
+        seen.add(url)
+        words = _stems(f"{title} {snippet} {urllib.parse.unquote(url)}")
+        share, overlap = max(((len(q & words) / len(q), len(q & words)) for q in queries), default=(0.0, 0))
+        title_hit = max((len(q & _stems(title)) / len(q) for q in queries), default=0.0)
+        score = share + 0.5 * title_hit + (0.15 if "wikipedia.org" in url else 0) - position * 0.01
+        scored.append((score, overlap, url, title, snippet))
+    scored.sort(key=lambda r: r[0], reverse=True)
+    best = scored[0][1] if scored else 0
+    keep = [r for r in scored if r[1] >= max(1, best // 2)][:8]
+    if not keep:
+        return "No results."
+    return "\n".join(f"- {title}\n  {url}\n  {snippet}" for _, _, url, title, snippet in keep)
 
 
 WEATHER_CODES = {0: "clear", 1: "mainly clear", 2: "partly cloudy", 3: "overcast", 45: "fog", 48: "fog",
@@ -280,13 +344,41 @@ def save_note(title: str, text: str) -> str:
     return f"Saved to the gallery as '{title}' (id {item['id']})."
 
 
+def read_url(url: str) -> str:
+    """Plain HTTPS first (fast, no window); the browser only for pages that need JavaScript."""
+    try:
+        page = webread.fetch(url)
+        if len(page["text"]) >= 400 or not browser.available():
+            return _page({**page, "text": page["text"][:9000]})
+    except Exception as exc:  # noqa: BLE001
+        if not browser.available():
+            return f"Could not read {url}: {exc}"
+    return _page(browser.goto(url))
+
+
+def use_browser(action: str = "read", url: str = "", target: str = "", text: str = "", submit: bool = False) -> str:
+    if not browser.available():
+        return "The browser is not installed on this drive - use research or read_url instead."
+    if action == "open":
+        if not url:
+            return "Missing url: call browser with action 'open' and a url."
+        return _page(browser.goto(url))
+    if action == "click":
+        return _page(browser.click(target or text))
+    if action == "type":
+        if not (target and text):
+            return "Missing target or text: give the field label as target and what to type as text."
+        return _page(browser.type_text(target, text, bool(submit)))
+    if action == "back":
+        return _page(browser.back())
+    return _page(browser.read())
+
+
 HANDLERS: dict[str, Callable[..., str]] = {
-    "web_search": lambda query: web_search(query),
-    "open_page": lambda url: _page(browser.goto(url)),
-    "read_page": lambda: _page(browser.read()),
-    "click": lambda text: _page(browser.click(text)),
-    "type_text": lambda field, text, submit=False: _page(browser.type_text(field, text, bool(submit))),
-    "go_back": lambda: _page(browser.back()),
+    "research": lambda question, english="": webread.research(
+        question, lambda q: web_search(q, english if english and english.strip().lower() != q.strip().lower() else "")),
+    "read_url": lambda url: read_url(url),
+    "browser": lambda action="read", url="", target="", text="", submit=False: use_browser(action, url, target, text, submit),
     "generate_image": lambda prompt: generate_image(prompt),
     "save_note": lambda title, text: save_note(title, text),
     "weather": lambda city: weather(city),
@@ -296,15 +388,55 @@ HANDLERS: dict[str, Callable[..., str]] = {
     "search_gallery": lambda query, kind="": search_gallery(query, kind),
     "system_info": lambda: system_info(),
 }
-NEEDS_BROWSER = {"open_page", "read_page", "click", "type_text", "go_back"}
+REQUIRED = {t["function"]["name"]: t["function"]["parameters"].get("required", []) for t in TOOLS}
+ALIASES = {  # what small models often call things
+    "web_search": "research", "search": "research", "google": "research", "search_web": "research",
+    "open_page": "read_url", "open_url": "read_url", "fetch": "read_url", "read_page": "read_url",
+    "browse": "browser", "click": "browser", "type_text": "browser", "image": "generate_image",
+    "create_image": "generate_image", "video": "make_video", "create_video": "make_video", "tts": "speak",
+    "time": "current_time", "calc": "calculator", "math": "calculator", "ask": "ask_user",
+}
+
+
+def repair_call(name: str, raw: Any) -> tuple[str, dict[str, Any], str]:
+    """Fix the usual small-model mistakes: aliases, JSON in strings, a bare value
+    instead of an object, ``{"arguments": {...}}`` wrappers. Returns (name, args, problem)."""
+    name = ALIASES.get(name, name)
+    args: Any = raw
+    if isinstance(args, str):
+        text = args.strip()
+        try:
+            args = json.loads(text) if text else {}
+        except ValueError:
+            match = re.search(r"\{.*\}", text, re.S)
+            try:
+                args = json.loads(match.group(0)) if match else text
+            except ValueError:
+                args = text
+    if isinstance(args, dict) and set(args) == {"arguments"} and isinstance(args["arguments"], (dict, str)):
+        return repair_call(name, args["arguments"])
+    required = REQUIRED.get(name, [])
+    if not isinstance(args, dict):
+        args = {required[0]: str(args)} if required else {}
+    if name == "research" and "question" not in args:
+        for alt in ("query", "q", "search", "text", "topic"):
+            if args.get(alt):
+                args = {"question": str(args[alt])}
+                break
+    if name == "read_url" and "url" not in args and args.get("link"):
+        args = {"url": args["link"]}
+    missing = [r for r in required if r not in args or args[r] in (None, "", [])]
+    problem = (f"Missing {', '.join(missing)}. Call {name} again with "
+               + json.dumps({r: "..." for r in required}) + ".") if missing else ""
+    return name, args, problem
 
 
 def execute(name: str, arguments: dict[str, Any]) -> str:
     handler = HANDLERS.get(name)
     if handler is None:
-        return f"Unknown tool '{name}'."
-    if name in NEEDS_BROWSER and not browser.available():
-        return "The browser is not installed on this drive."
+        return f"Unknown tool '{name}'. Available: {', '.join(t['function']['name'] for t in TOOLS)}."
+    arguments = {k: v for k, v in arguments.items()
+                 if k in TOOLS[[t["function"]["name"] for t in TOOLS].index(name)]["function"]["parameters"]["properties"]}
     try:
         return str(handler(**arguments))[:RESULT_LIMIT]
     except TypeError as exc:
@@ -318,20 +450,18 @@ def execute(name: str, arguments: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 def _summary(name: str, args: dict[str, Any]) -> str:
-    if name == "web_search":
-        return args.get("query", "")
-    if name == "open_page":
-        return args.get("url", "")
-    if name in {"click"}:
-        return args.get("text", "")
-    if name == "type_text":
-        return f"{args.get('field', '')}: {args.get('text', '')}"
-    if name in {"generate_image"}:
-        return args.get("prompt", "")[:80]
+    if name == "research":
+        return str(args.get("question", ""))[:100]
+    if name == "read_url":
+        return str(args.get("url", ""))
+    if name == "browser":
+        return f"{args.get('url') or args.get('target') or ''}{': ' + str(args.get('text')) if args.get('text') else ''}"[:100]
+    if name == "generate_image":
+        return str(args.get("prompt", ""))[:80]
     if name == "calculator":
-        return args.get("expression", "")
+        return str(args.get("expression", ""))
     if name == "weather":
-        return args.get("city", "")
+        return str(args.get("city", ""))
     if name in {"make_video", "search_gallery"}:
         return str(args.get("subject") or args.get("query") or "")[:80]
     if name == "speak":
@@ -402,15 +532,23 @@ def _compact(convo: list[dict[str, Any]], keep: int = 3, limit: int = 700) -> No
 def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -> Iterator[dict[str, Any]]:
     """Yield {"step"}, {"result"}, {"progress"} events and finally {"answer", "steps"[, "form"]}."""
     options = options or {}
-    convo = [{"role": "system", "content": SYSTEM.format(date=time.strftime("%Y-%m-%d"))}]
+    system = SYSTEM.format(date=time.strftime("%Y-%m-%d"))
+    if options.get("language"):
+        from . import translate
+
+        system += (f"\nALWAYS write your final answer in {translate.name(str(options['language']))}, "
+                   "even when the sources are in another language.")
+    convo = [{"role": "system", "content": system}]
     convo += [m for m in messages if m["role"] != "system"]
     enabled = set(options.get("tools") or [t["function"]["name"] for t in TOOLS])
     tools = [t for t in TOOLS if t["function"]["name"] in enabled]
     language = str(options.get("language") or "")
+    SEARCH_LANGUAGE["value"] = language or "en"
     steps: list[dict[str, Any]] = []
     known: set[str] = {"wikipedia.org", "en.wikipedia.org", "tr.wikipedia.org", "github.com", "bing.com",
                        "duckduckgo.com"}
     done_calls: set[tuple[str, str]] = set()
+    asked: list[set[str]] = []  # stems of earlier research questions (near-duplicate guard)
     for m in messages:
         if m["role"] == "user":
             known |= _hosts_in(m["content"] if isinstance(m["content"], str) else json.dumps(m["content"]))
@@ -419,7 +557,9 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
         reply = llm.chat_tools(convo, tools, temperature=options.get("temperature", 0.3),
                                frequency_penalty=0.4, max_tokens=3000)
         calls = reply.get("tool_calls") or []
-        if not calls and not steps and "ask_user" in enabled and _asks_questions(reply.get("content") or ""):
+        last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user" and isinstance(m["content"], str)), "")
+        if not calls and not steps and "ask_user" in enabled and (
+                _asks_questions(reply.get("content") or "") or _wants_details(last_user, reply.get("content") or "")):
             # Small models often ask in prose; turn the questions into a proper form.
             forced = llm.chat_tools(convo + [{"role": "assistant", "content": reply.get("content") or ""},
                                              {"role": "user", "content": "Put exactly these questions into the "
@@ -432,13 +572,11 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
             return
         convo.append({"role": "assistant", "content": reply.get("content") or "", "tool_calls": calls})
         for call in calls:
-            name = call.get("function", {}).get("name", "")
-            try:
-                args = json.loads(call.get("function", {}).get("arguments") or "{}")
-            except ValueError:
-                args = {}
-            args = args if isinstance(args, dict) else {}
+            name, args, problem = repair_call(call.get("function", {}).get("name", ""),
+                                              call.get("function", {}).get("arguments") or "{}")
             step = {"tool": name, "detail": _summary(name, args)}
+            if name == "browser":
+                step["action"] = str(args.get("action") or "read")
             yield {"step": step}
             if name == "ask_user" and name in enabled:
                 form = _form(args)
@@ -449,11 +587,17 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
             signature = (name, json.dumps(args, sort_keys=True))
             if name not in enabled:
                 result = f"Unknown tool '{name}'."
-            elif signature in done_calls and name not in {"read_page", "current_time"}:
+            elif name == "research" and _repeated(str(args.get("question", "")), asked):
+                result = ("You already researched almost the same question. Read one of the URLs from the earlier "
+                          "results with read_url, or answer with what you have - do not search the same thing again.")
+            elif signature in done_calls and name != "current_time" and not (name == "browser" and args.get("action") == "read"):
                 result = "You already did exactly this. Use the results you have, or try something different."
-            elif name == "open_page" and _host(str(args.get("url", ""))) not in known:
-                result = ("Refused: that address did not appear in any search result or page. Use web_search "
-                          "and open one of the URLs it returns.")
+            elif problem:
+                result = problem
+            elif (name == "read_url" or (name == "browser" and args.get("action") == "open")) \
+                    and _host(str(args.get("url", ""))) not in known:
+                result = ("Refused: that address did not appear in any result or page. Use research first, "
+                          "then read one of the URLs it returns.")
             elif name == "make_video":
                 result = "Video failed."
                 for event in _video(args, language):
@@ -464,9 +608,11 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
             else:
                 result = execute(name, args)
                 known |= _hosts_in(result)
+                if name == "research":
+                    asked.append(_stems(str(args.get("question", ""))))
             done_calls.add(signature)
             step["ok"] = not result.startswith(("Unknown tool", "Bad arguments", "The browser is not", "Refused",
-                                                "Video failed", "Video is not"))
+                                                "Video failed", "Video is not", "Missing", "Could not read"))
             steps.append(step)
             yield {"result": {"tool": name, "preview": result[:240]}}
             convo.append({"role": "tool", "tool_call_id": call.get("id", name), "content": result})
@@ -474,6 +620,21 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
     convo.append({"role": "user", "content": "Stop using tools now and give your best final answer."})
     final = llm.complete(convo, temperature=0.3, frequency_penalty=0.4, max_tokens=3000)
     yield {"answer": final, "steps": steps}
+
+
+CREATE_WORDS = re.compile(r"video|reel|short|tiktok|görsel|resim|fotoğraf|çiz|image|picture|photo|draw|bild|imagen|"
+                          r"vidéo|vídeo|видео|изображ|画像|動画|图片|视频", re.I)
+
+
+def _repeated(question: str, asked: list[set[str]]) -> bool:
+    stems = _stems(question)
+    return bool(stems) and any(len(stems & earlier) >= 0.7 * len(stems) for earlier in asked)
+
+
+def _wants_details(user_text: str, reply: str) -> bool:
+    """The user asked to create something and the model answered with a question instead of acting."""
+    return bool(CREATE_WORDS.search(user_text)) and ("?" in reply or "؟" in reply or "？" in reply
+                                                    or re.search(r"belirt|söyle|please (tell|specify|let me know)", reply, re.I))
 
 
 def _asks_questions(text: str) -> bool:

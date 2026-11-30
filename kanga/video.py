@@ -35,7 +35,7 @@ from typing import Any
 
 import requests
 
-from . import keys, paths, providers, settings, store, translate
+from . import cloud, keys, paths, providers, settings, store, translate
 from .engines import llm, procs
 
 FFMPEG = paths.BIN_DIR / "ffmpeg" / "ffmpeg.exe"
@@ -140,8 +140,8 @@ def options_info() -> dict[str, Any]:
     return {
         "available": available(), "aspects": list(ASPECTS), "sources": list(SOURCES), "concat": list(CONCAT),
         "transitions": list(TRANSITIONS), "positions": list(POSITIONS), "fonts": list(FONTS),
-        "voices": voice.installed()["voices"], "tts_engine": settings.load()["tts_engine"],
-        "image_ready": providers.image_available(), "pexels": bool(keys.get("pexels_key")),
+        "voices": voice.installed()["voices"], "tts_engine": cloud.engine("video_voice")["mode"],
+        "image_ready": providers.image_available("video_image"), "pexels": bool(keys.get("pexels_key")),
         "pixabay": bool(keys.get("pixabay_key")), "music": music, "defaults": DEFAULTS,
         "saved": settings.load().get("video_defaults") or {},
     }
@@ -167,7 +167,7 @@ def generate_script(subject: str, language: str = "", paragraphs: int = 1) -> st
         "- Start with a strong hook. Spoken, vivid, factual. No title, no headings, no markdown, no emojis,\n"
         "  no stage directions, no 'narrator:' labels - only the words that will be spoken.")
     text = llm.complete([{"role": "system", "content": "You are an award-winning short-form video scriptwriter."},
-                         {"role": "user", "content": prompt}], temperature=0.8, max_tokens=1500)
+                         {"role": "user", "content": prompt}], cap="video_script", temperature=0.8, max_tokens=1500)
     return _clean_script(text)
 
 
@@ -186,7 +186,7 @@ def generate_terms(subject: str, script: str, amount: int = 5) -> list[str]:
     prompt = (f"Video subject: {subject}\nScript:\n{script[:3000]}\n\n"
               f"Give {amount} short English search terms (1-3 words each) for finding matching stock video "
               "footage. Concrete, visual nouns. Answer only with a JSON array of strings.")
-    text = llm.complete([{"role": "user", "content": prompt}], temperature=0.4, max_tokens=300)
+    text = llm.complete([{"role": "user", "content": prompt}], cap="video_script", temperature=0.4, max_tokens=300)
     return _json_list(text)[:amount] or [subject[:40]]
 
 
@@ -197,7 +197,8 @@ def visual_prompts(subject: str, lines: list[str], style: str) -> list[str]:
               f"For each scene write one English image-generation prompt that shows it visually "
               f"(subject, setting, lighting, camera). No text or letters in the image. Style: {style}. "
               f"Answer only with a JSON array of exactly {len(lines)} strings.")
-    text = llm.complete([{"role": "user", "content": prompt}], temperature=0.6, max_tokens=200 + 120 * len(lines))
+    text = llm.complete([{"role": "user", "content": prompt}], cap="video_script", temperature=0.6,
+                        max_tokens=200 + 120 * len(lines))
     prompts = _json_list(text)
     if len(prompts) < len(lines):
         prompts += [f"{subject}, {style}"] * (len(lines) - len(prompts))
@@ -249,7 +250,8 @@ def speak_scenes(scenes: list[dict[str, Any]], opts: dict[str, Any], work: Path,
     for index, scene in enumerate(scenes):
         if progress:
             progress(index / max(len(scenes), 1))
-        wav = providers.tts(scene["text"], opts["voice"], opts["voice_rate"], 0, opts["language"])
+        voice_id = opts["voice"] if providers.is_local("video_voice") else ""  # cloud voices come from the engine
+        wav = providers.tts(scene["text"], voice_id, opts["voice_rate"], 0, opts["language"], cap="video_voice")
         rate, channels, width, frames = wav_info(wav)
         if fmt is None:
             fmt = (rate, channels, width)
@@ -387,7 +389,7 @@ def gather_media(project: dict[str, Any], work: Path, check: Any, progress: Any 
     if source in {"pexels", "pixabay", "stock"}:
         _gather_stock(project, todo, source, check, progress)
         todo = [s for s in todo if not s.get("media")]
-        if todo and providers.image_available():
+        if todo and providers.image_available("video_image"):
             source = "ai"  # whatever stock could not cover is painted
     if source == "gallery":
         pool = [i for i in store.list_items("image") + store.list_items("video") if not i.get("locked")]
@@ -399,7 +401,7 @@ def gather_media(project: dict[str, Any], work: Path, check: Any, progress: Any 
             scene["media"] = [{"gallery": item["id"], "kind": item["kind"]}]
         return
     if source == "ai" and todo:
-        if not providers.image_available():
+        if not providers.image_available("video_image"):
             raise VideoError("video.no_footage_source")
         width, height = ASPECTS[opts["aspect"]]
         scale = 1344 / max(width, height)
@@ -413,7 +415,7 @@ def gather_media(project: dict[str, Any], work: Path, check: Any, progress: Any 
             check()
             if progress:
                 progress(index / len(todo), scene["prompt"])
-            png = providers.image(scene["prompt"], w, h)[0]
+            png = providers.image(scene["prompt"], w, h, cap="video_image")[0]
             item = providers.save_image(png, scene["prompt"], by="video", extra={"video": project["id"]})
             scene["media"] = [{"gallery": item["id"], "kind": "image"}]
 

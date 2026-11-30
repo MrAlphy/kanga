@@ -23,6 +23,7 @@ from . import (
     __version__,
     browser,
     chat,
+    cloud,
     documents,
     downloads,
     hardware,
@@ -153,7 +154,7 @@ def get_settings() -> dict:
 
 @app.post("/api/settings")
 def set_settings(payload: dict = Body(...)) -> dict:
-    secret = {k: payload.pop(k) for k in list(payload) if k in keys.NAMES}
+    secret = {k: payload.pop(k) for k in list(payload) if keys.valid(keys.LEGACY.get(k, k))}
     if secret:
         try:
             keys.set_many(secret)
@@ -161,9 +162,24 @@ def set_settings(payload: dict = Body(...)) -> dict:
             raise ApiError("vault.locked", 423) from exc
     before = settings.load()
     saved = settings.save(payload)
-    if before["llm_backend"] != saved["llm_backend"] and saved["llm_backend"] != "local":
-        llm.stop()
+    if before.get("engines", {}).get("chat") != saved.get("engines", {}).get("chat") and not llm.is_local("chat"):
+        llm.stop()  # the chat moved to the cloud: free the GPU
     return settings.public()
+
+
+@app.get("/api/cloud")
+def cloud_catalog() -> dict:
+    """Cloud providers per capability (no secrets: only whether a key is stored)."""
+    return {"providers": cloud.catalog(), "engines": cloud.clean_engines(settings.load().get("engines"))}
+
+
+@app.get("/api/cloud/models")
+def cloud_models(provider: str = Query(...), url: str = Query("")) -> dict:
+    if provider not in cloud.PROVIDERS:
+        raise ApiError("provider.unknown", 404)
+    if url and not url.startswith(("http://", "https://")):
+        raise ApiError("provider.bad_url")
+    return {"models": cloud.list_models(provider, url)}
 
 
 @app.get("/api/keys")
@@ -343,10 +359,8 @@ async def document_extract(request: Request, name: str = Query(...)) -> dict:
 
 @app.get("/api/llm")
 def llm_state() -> dict:
-    prefs = settings.load()
-    data = {**llm.state(), "backend": prefs["llm_backend"], "model_id": llm.default_model()}
-    if prefs["llm_backend"] != "local":
-        data["remote_models"] = llm.remote_models(*llm.api_target())
+    chat_engine = cloud.engine("chat")
+    data = {**llm.state(), "backend": chat_engine["mode"], "engine": chat_engine, "model_id": llm.default_model()}
     return data
 
 
@@ -367,7 +381,7 @@ def llm_plan(model: str = Query(""), profile: str = Query(""), ctx: int = Query(
 def llm_start(payload: dict = Body(default={})) -> dict:
     model_id = str(payload.get("model") or "")
     if model_id:
-        settings.save({"llm_model": model_id, "llm_backend": "local"})
+        settings.save({"llm_model": model_id, "engines": {"chat": {"mode": "local"}}})
         if llm.state()["model"] and llm.state()["model"] != model_id:
             llm.stop()
     result = llm.start(model_id)
@@ -532,6 +546,8 @@ def image_generate(payload: dict = Body(...)) -> dict:
     if payload.get("init_image"):
         request["init_image"] = str(payload["init_image"]).split(",", 1)[-1]
         request["strength"] = float(payload.get("strength") or 0.6)
+    if not providers.is_local("image"):
+        return _cloud_image(prompt, final, negative, request)
     pack_id = payload.get("pack")
     if pack_id:
         pack = next((p for p in hub.image_pack_status() if p["id"] == pack_id), None)
@@ -551,8 +567,37 @@ def image_generate(payload: dict = Body(...)) -> dict:
     return {"job_id": job_id, "final_prompt": final}
 
 
+_cloud_jobs: dict[str, dict[str, Any]] = {}
+
+
+def _cloud_image(prompt: str, final: str, negative: str, request: dict[str, Any]) -> dict:
+    """Images from the cloud provider chosen in Settings, shaped like an sd-server job."""
+    job_id = "api-" + store.new_id()[-6:]
+    job: dict[str, Any] = {"id": job_id, "status": "generating", "progress": None, "queue_position": 0,
+                           "error": None, "items": []}
+    _cloud_jobs[job_id] = job
+
+    def run() -> None:
+        try:
+            for index in range(request["batch_count"]):
+                for png in providers.image(final, request["width"], request["height"], request["seed"]):
+                    record = providers.save_image(png, prompt, extra={
+                        "final_prompt": final, "negative": negative, "index": index,
+                        "params": {k: request[k] for k in ("width", "height", "seed")},
+                        "pack": "api:" + cloud.engine("image")["provider"]})
+                    job["items"].append(record["id"])
+            job["status"] = "completed"
+        except Exception as exc:  # noqa: BLE001
+            job.update(status="failed", error={"message": str(exc)[:300]})
+
+    threading.Thread(target=run, name="cloud-image", daemon=True).start()
+    return {"job_id": job_id, "final_prompt": final}
+
+
 @app.get("/api/image/jobs/{job_id}")
 def image_job(job_id: str) -> dict:
+    if job_id in _cloud_jobs:
+        return dict(_cloud_jobs[job_id])
     data = image.job(job_id)
     info = _image_jobs.get(job_id, {})
     out = {k: data.get(k) for k in ("id", "status", "progress", "queue_position", "error")}
@@ -612,8 +657,9 @@ def voice_tts(payload: dict = Body(...)) -> Response:
         text = translate.translate(text, str(payload["translate_to"]))
     voice_id = str(payload.get("voice") or "")
     try:
+        cap = payload.get("cap") if payload.get("cap") in {"tts", "video_voice"} else "tts"
         wav = providers.tts(text[:20000], voice_id, float(payload.get("speed") or 1.0),
-                            int(payload.get("speaker") or 0), language)
+                            int(payload.get("speaker") or 0), language, cap=cap)
     except FileNotFoundError as exc:
         raise ApiError("voice.not_installed", 404) from exc
     except providers.ProviderError as exc:
@@ -622,7 +668,7 @@ def voice_tts(payload: dict = Body(...)) -> Response:
         raise ApiError(str(exc) if str(exc).startswith("voice.") else "voice.failed", 500) from exc
     if payload.get("save"):
         store.add_item("audio", {"speech.wav": wav}, {"title": text[:80], "text": text,
-                                                      "voice": voice_id or settings.load()["tts_engine"]})
+                                                      "voice": voice_id or cloud.engine("tts")["provider"]})
     return Response(wav, media_type="audio/wav")
 
 

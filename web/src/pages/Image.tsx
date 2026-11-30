@@ -1,6 +1,7 @@
 import { Dice5, Download, ImagePlus, Loader2, Lock, Sparkles, Square, Unlock, Wand2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, fileToDataUrl } from "../api";
+import { EnginePicker } from "../components/engines";
 import { Callout, DownloadsPanel, Field, Progress, Switch } from "../components/ui";
 import { useStore } from "../store";
 
@@ -78,6 +79,7 @@ export default function ImagePage() {
     }, 700);
   };
 
+  const imageLocal = prefs?.engines?.image.mode !== "api";
   const generate = async () => {
     if (!prompt.trim()) return;
     const [, width, height] = RATIOS.find((r) => r[0] === ratio) || RATIOS[0];
@@ -113,6 +115,7 @@ export default function ImagePage() {
       <div className="split" style={{ gridTemplateColumns: "400px minmax(0,1fr)" }}>
         <aside className="stack">
           <section className="card stack">
+            <EnginePicker cap="image" compact>
             <Field label={t("image.model")}>
               <select className="select" value={pack} onChange={(e) => setPack(e.target.value)}>
                 {packs.map((p) => <option key={p.id} value={p.id}>{p.title} {p.installed ? "" : `· ${t("image.not_installed")}`}</option>)}
@@ -126,6 +129,7 @@ export default function ImagePage() {
                 </div>
               </Callout>
             )}
+            </EnginePicker>
             <Field label={t("image.prompt")}>
               <textarea className="textarea" rows={4} value={prompt} placeholder={t("image.prompt_placeholder")} onChange={(e) => setPrompt(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) generate(); }} />
@@ -165,7 +169,7 @@ export default function ImagePage() {
                 </Field>
               </div>
             </details>
-            <button className="btn primary lg" disabled={busy || !prompt.trim() || !current?.installed} onClick={generate}>
+            <button className="btn primary lg" disabled={busy || !prompt.trim() || (imageLocal && !current?.installed)} onClick={generate}>
               {busy ? <Loader2 size={18} className="spin" /> : <Sparkles size={18} />}{t("image.generate")}
             </button>
             <span className="faint" style={{ textAlign: "center" }}><span className="kbd">Ctrl</span> + <span className="kbd">Enter</span></span>

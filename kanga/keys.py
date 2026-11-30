@@ -12,7 +12,17 @@ import threading
 
 from . import paths, settings, store, vault
 
-NAMES = ("openai_key", "image_api_key", "tts_api_key", "stt_api_key", "pexels_key", "pixabay_key")
+STATIC = ("pexels_key", "pixabay_key", "brave_key")
+LEGACY = {"openai_key": "provider:openai"}  # older builds
+
+
+def valid(name: str) -> bool:
+    """Stock-footage keys, or one key per cloud provider (``provider:<id>``)."""
+    if name in STATIC:
+        return True
+    from .cloud import PROVIDERS
+
+    return name.startswith("provider:") and name.split(":", 1)[1] in PROVIDERS
 FILE = paths.DATA_DIR / "keys.json"
 _lock = threading.RLock()
 
@@ -26,7 +36,8 @@ def _load() -> dict[str, str]:
         return {}
     except (OSError, ValueError):
         data = {}
-    return {k: str(v) for k, v in (data or {}).items() if k in NAMES and v}
+    out = {LEGACY.get(k, k): str(v) for k, v in (data or {}).items() if v}
+    return {k: v for k, v in out.items() if valid(k)}
 
 
 def get(name: str) -> str:
@@ -41,7 +52,8 @@ def set_many(values: dict[str, str]) -> None:
             raise vault.Locked
         data = _load()
         for name, value in (values or {}).items():
-            if name not in NAMES or value is None or str(value).startswith("••"):
+            name = LEGACY.get(name, name)
+            if not valid(name) or value is None or str(value).startswith("••"):
                 continue
             value = str(value).strip()
             if value:
@@ -52,8 +64,9 @@ def set_many(values: dict[str, str]) -> None:
 
 
 def masked() -> dict[str, str]:
-    return {name: ("••••" + value[-4:]) if value else "" for name, value in
-            ((n, get(n)) for n in NAMES)}
+    stored = _load()
+    names = list(STATIC) + [n for n in stored if n not in STATIC]
+    return {name: ("••••" + stored[name][-4:]) if stored.get(name) else "" for name in names}
 
 
 def migrate_from_settings() -> None:

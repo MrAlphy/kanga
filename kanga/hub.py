@@ -25,32 +25,68 @@ QUANT_RE = re.compile(r"(?:^|[-_.])(?:UD-)?(IQ\d_[A-Z]+|Q\d_K_[A-Z]+|Q\d_K|Q\d_\
 # curated catalogues
 # ---------------------------------------------------------------------------
 
-LLM_CATALOG: list[dict[str, Any]] = [
-    {"id": "qwen3.5-2b", "repo": "unsloth/Qwen3.5-2B-GGUF", "title": "Qwen3.5 2B", "params": 2,
-     "vision": True, "tags": ["fast", "multilingual"], "iq": 2},
-    {"id": "qwen3.5-4b", "repo": "unsloth/Qwen3.5-4B-GGUF", "title": "Qwen3.5 4B", "params": 4,
-     "vision": True, "tags": ["fast", "multilingual"], "iq": 3},
-    {"id": "gemma-4-e4b", "repo": "unsloth/gemma-4-E4B-it-GGUF", "title": "Gemma 4 E4B", "params": 8,
-     "active": 4, "vision": True, "tags": ["multilingual", "writing"], "iq": 3},
-    {"id": "qwen3.5-9b", "repo": "unsloth/Qwen3.5-9B-GGUF", "title": "Qwen3.5 9B", "params": 9,
-     "vision": True, "tags": ["reasoning", "multilingual", "coding"], "iq": 4},
-    {"id": "gemma-4-12b", "repo": "unsloth/gemma-4-12b-it-GGUF", "title": "Gemma 4 12B", "params": 12,
-     "vision": True, "tags": ["writing", "multilingual"], "iq": 4},
-    {"id": "gpt-oss-20b", "repo": "unsloth/gpt-oss-20b-GGUF", "title": "gpt-oss 20B", "params": 21,
-     "active": 3.6, "vision": False, "tags": ["reasoning", "coding"], "iq": 5, "moe": True},
-    {"id": "gemma-4-26b-a4b", "repo": "unsloth/gemma-4-26B-A4B-it-GGUF", "title": "Gemma 4 26B-A4B",
-     "params": 26, "active": 4, "vision": True, "tags": ["writing", "multilingual"], "iq": 5, "moe": True},
-    {"id": "qwen3.6-35b-a3b", "repo": "unsloth/Qwen3.6-35B-A3B-GGUF", "title": "Qwen3.6 35B-A3B",
-     "params": 35, "active": 3, "vision": True, "tags": ["reasoning", "coding", "multilingual"], "iq": 5,
-     "moe": True},
-    {"id": "qwen3.8-27b", "repo": "unsloth/Qwen3.8-27B-GGUF", "title": "Qwen3.8 27B", "params": 27,
-     "vision": True, "tags": ["reasoning", "coding", "multilingual"], "iq": 5},
-    {"id": "qwen3-coder-30b", "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF", "title": "Qwen3 Coder 30B-A3B",
-     "params": 30, "active": 3, "vision": False, "tags": ["coding"], "iq": 5, "moe": True},
-    {"id": "hy-mt3-1.8b", "repo": "tencent/Hy-MT3-1.8B-GGUF", "title": "Hunyuan-MT3 1.8B (translator)",
-     "params": 1.8, "vision": False, "tags": ["translation"], "iq": 2},
-    {"id": "hy-mt3-7b", "repo": "tencent/Hy-MT3-7B-GGUF", "title": "Hunyuan-MT3 7B (translator)",
-     "params": 7, "vision": False, "tags": ["translation"], "iq": 4},
+LLM_CATALOG: list[dict[str, Any]] = [  # verified Hugging Face repos; sizes and architectures are read live
+    {'id': 'qwen3.5-2b', 'repo': 'unsloth/Qwen3.5-2B-GGUF', 'title': 'Qwen3.5 2B', 'params': 2, 'vision': True, 'tags': ['fast', 'multilingual'], 'iq': 2},
+    {'id': 'qwen3.5-4b', 'repo': 'unsloth/Qwen3.5-4B-GGUF', 'title': 'Qwen3.5 4B', 'params': 4, 'vision': True, 'tags': ['fast', 'multilingual'], 'iq': 3},
+    {'id': 'qwen3.5-9b', 'repo': 'unsloth/Qwen3.5-9B-GGUF', 'title': 'Qwen3.5 9B', 'params': 9, 'vision': True, 'tags': ['reasoning', 'multilingual', 'coding'], 'iq': 4},
+    {'id': 'qwen3.5-27b', 'repo': 'unsloth/Qwen3.5-27B-GGUF', 'title': 'Qwen3.5 27B', 'params': 27, 'vision': True, 'tags': ['reasoning', 'coding', 'multilingual'], 'iq': 5},
+    {'id': 'qwen3.5-35b-a3b', 'repo': 'unsloth/Qwen3.5-35B-A3B-GGUF', 'title': 'Qwen3.5 35B-A3B', 'params': 35, 'vision': True, 'tags': ['reasoning', 'multilingual'], 'iq': 5, 'active': 3, 'moe': True},
+    {'id': 'qwen3.5-122b-a10b', 'repo': 'unsloth/Qwen3.5-122B-A10B-GGUF', 'title': 'Qwen3.5 122B-A10B', 'params': 122, 'vision': True, 'tags': ['reasoning', 'coding'], 'iq': 5, 'active': 10, 'moe': True},
+    {'id': 'qwen3.6-35b-a3b', 'repo': 'unsloth/Qwen3.6-35B-A3B-GGUF', 'title': 'Qwen3.6 35B-A3B', 'params': 35, 'vision': True, 'tags': ['reasoning', 'coding', 'multilingual'], 'iq': 5, 'active': 3, 'moe': True},
+    {'id': 'qwen3.8-27b', 'repo': 'unsloth/Qwen3.8-27B-GGUF', 'title': 'Qwen3.8 27B', 'params': 27, 'vision': True, 'tags': ['reasoning', 'coding', 'multilingual'], 'iq': 5},
+    {'id': 'gemma-4-e2b', 'repo': 'unsloth/gemma-4-E2B-it-GGUF', 'title': 'Gemma 4 E2B', 'params': 5, 'vision': True, 'tags': ['fast', 'multilingual'], 'iq': 2, 'active': 2},
+    {'id': 'gemma-4-e4b', 'repo': 'unsloth/gemma-4-E4B-it-GGUF', 'title': 'Gemma 4 E4B', 'params': 8, 'vision': True, 'tags': ['multilingual', 'writing'], 'iq': 3, 'active': 4},
+    {'id': 'gemma-4-12b', 'repo': 'unsloth/gemma-4-12b-it-GGUF', 'title': 'Gemma 4 12B', 'params': 12, 'vision': True, 'tags': ['writing', 'multilingual'], 'iq': 4},
+    {'id': 'gemma-4-26b-a4b', 'repo': 'unsloth/gemma-4-26B-A4B-it-GGUF', 'title': 'Gemma 4 26B-A4B', 'params': 26, 'vision': True, 'tags': ['writing', 'multilingual'], 'iq': 5, 'active': 4, 'moe': True},
+    {'id': 'gemma-4-31b', 'repo': 'unsloth/gemma-4-31B-it-GGUF', 'title': 'Gemma 4 31B', 'params': 31, 'vision': True, 'tags': ['writing', 'multilingual', 'reasoning'], 'iq': 5},
+    {'id': 'gpt-oss-20b', 'repo': 'unsloth/gpt-oss-20b-GGUF', 'title': 'gpt-oss 20B', 'params': 21, 'vision': False, 'tags': ['reasoning', 'coding'], 'iq': 5, 'active': 3.6, 'moe': True},
+    {'id': 'gpt-oss-120b', 'repo': 'unsloth/gpt-oss-120b-GGUF', 'title': 'gpt-oss 120B', 'params': 117, 'vision': False, 'tags': ['reasoning', 'coding'], 'iq': 5, 'active': 5.1, 'moe': True},
+    {'id': 'qwen3-0.6b', 'repo': 'unsloth/Qwen3-0.6B-GGUF', 'title': 'Qwen3 0.6B', 'params': 0.6, 'vision': False, 'tags': ['fast', 'tiny'], 'iq': 1},
+    {'id': 'qwen3-1.7b', 'repo': 'unsloth/Qwen3-1.7B-GGUF', 'title': 'Qwen3 1.7B', 'params': 1.7, 'vision': False, 'tags': ['fast'], 'iq': 2},
+    {'id': 'qwen3-4b-2507', 'repo': 'unsloth/Qwen3-4B-Instruct-2507-GGUF', 'title': 'Qwen3 4B Instruct 2507', 'params': 4, 'vision': False, 'tags': ['fast', 'multilingual'], 'iq': 3},
+    {'id': 'qwen3-8b', 'repo': 'unsloth/Qwen3-8B-GGUF', 'title': 'Qwen3 8B', 'params': 8, 'vision': False, 'tags': ['reasoning', 'multilingual'], 'iq': 3},
+    {'id': 'qwen3-14b', 'repo': 'unsloth/Qwen3-14B-GGUF', 'title': 'Qwen3 14B', 'params': 14, 'vision': False, 'tags': ['reasoning', 'multilingual'], 'iq': 4},
+    {'id': 'qwen3-30b-a3b-2507', 'repo': 'unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF', 'title': 'Qwen3 30B-A3B Instruct 2507', 'params': 30, 'vision': False, 'tags': ['multilingual', 'writing'], 'iq': 4, 'active': 3, 'moe': True},
+    {'id': 'qwen3-32b', 'repo': 'unsloth/Qwen3-32B-GGUF', 'title': 'Qwen3 32B', 'params': 32, 'vision': False, 'tags': ['reasoning', 'coding'], 'iq': 4},
+    {'id': 'qwen3-coder-30b', 'repo': 'unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF', 'title': 'Qwen3 Coder 30B-A3B', 'params': 30, 'vision': False, 'tags': ['coding'], 'iq': 5, 'active': 3, 'moe': True},
+    {'id': 'qwen3-next-80b-a3b', 'repo': 'unsloth/Qwen3-Next-80B-A3B-Instruct-GGUF', 'title': 'Qwen3 Next 80B-A3B', 'params': 80, 'vision': False, 'tags': ['reasoning', 'multilingual'], 'iq': 5, 'active': 3, 'moe': True},
+    {'id': 'qwen3-vl-8b', 'repo': 'unsloth/Qwen3-VL-8B-Instruct-GGUF', 'title': 'Qwen3-VL 8B', 'params': 8, 'vision': True, 'tags': ['vision', 'multilingual'], 'iq': 3},
+    {'id': 'qwen3-vl-30b-a3b', 'repo': 'unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF', 'title': 'Qwen3-VL 30B-A3B', 'params': 30, 'vision': True, 'tags': ['vision'], 'iq': 4, 'active': 3, 'moe': True},
+    {'id': 'qwen2.5-vl-7b', 'repo': 'unsloth/Qwen2.5-VL-7B-Instruct-GGUF', 'title': 'Qwen2.5-VL 7B', 'params': 7, 'vision': True, 'tags': ['vision'], 'iq': 3},
+    {'id': 'gemma-3-270m', 'repo': 'unsloth/gemma-3-270m-it-GGUF', 'title': 'Gemma 3 270M', 'params': 0.27, 'vision': False, 'tags': ['tiny', 'fast'], 'iq': 1},
+    {'id': 'gemma-3-1b', 'repo': 'unsloth/gemma-3-1b-it-GGUF', 'title': 'Gemma 3 1B', 'params': 1, 'vision': False, 'tags': ['tiny', 'fast'], 'iq': 1},
+    {'id': 'gemma-3-4b', 'repo': 'unsloth/gemma-3-4b-it-GGUF', 'title': 'Gemma 3 4B', 'params': 4, 'vision': True, 'tags': ['multilingual'], 'iq': 2},
+    {'id': 'gemma-3-12b', 'repo': 'unsloth/gemma-3-12b-it-GGUF', 'title': 'Gemma 3 12B', 'params': 12, 'vision': True, 'tags': ['writing', 'multilingual'], 'iq': 3},
+    {'id': 'gemma-3-27b', 'repo': 'unsloth/gemma-3-27b-it-GGUF', 'title': 'Gemma 3 27B', 'params': 27, 'vision': True, 'tags': ['writing', 'multilingual'], 'iq': 4},
+    {'id': 'llama-3.2-1b', 'repo': 'unsloth/Llama-3.2-1B-Instruct-GGUF', 'title': 'Llama 3.2 1B', 'params': 1.2, 'vision': False, 'tags': ['tiny', 'fast'], 'iq': 1},
+    {'id': 'llama-3.2-3b', 'repo': 'unsloth/Llama-3.2-3B-Instruct-GGUF', 'title': 'Llama 3.2 3B', 'params': 3.2, 'vision': False, 'tags': ['fast'], 'iq': 2},
+    {'id': 'llama-3.1-8b', 'repo': 'unsloth/Llama-3.1-8B-Instruct-GGUF', 'title': 'Llama 3.1 8B', 'params': 8, 'vision': False, 'tags': ['writing'], 'iq': 3},
+    {'id': 'llama-3.3-70b', 'repo': 'unsloth/Llama-3.3-70B-Instruct-GGUF', 'title': 'Llama 3.3 70B', 'params': 70, 'vision': False, 'tags': ['writing', 'reasoning'], 'iq': 4},
+    {'id': 'llama-4-scout', 'repo': 'unsloth/Llama-4-Scout-17B-16E-Instruct-GGUF', 'title': 'Llama 4 Scout 109B-A17B', 'params': 109, 'vision': True, 'tags': ['multilingual'], 'iq': 4, 'active': 17, 'moe': True},
+    {'id': 'ministral-3-3b', 'repo': 'unsloth/Ministral-3-3B-Instruct-2512-GGUF', 'title': 'Ministral 3 3B', 'params': 3, 'vision': False, 'tags': ['fast', 'multilingual'], 'iq': 2},
+    {'id': 'ministral-3-8b', 'repo': 'unsloth/Ministral-3-8B-Instruct-2512-GGUF', 'title': 'Ministral 3 8B', 'params': 8, 'vision': False, 'tags': ['multilingual'], 'iq': 3},
+    {'id': 'ministral-3-14b', 'repo': 'unsloth/Ministral-3-14B-Instruct-2512-GGUF', 'title': 'Ministral 3 14B', 'params': 14, 'vision': False, 'tags': ['multilingual', 'writing'], 'iq': 4},
+    {'id': 'mistral-small-3.2', 'repo': 'unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF', 'title': 'Mistral Small 3.2 24B', 'params': 24, 'vision': True, 'tags': ['writing', 'multilingual'], 'iq': 4},
+    {'id': 'magistral-small', 'repo': 'unsloth/Magistral-Small-2509-GGUF', 'title': 'Magistral Small 24B', 'params': 24, 'vision': True, 'tags': ['reasoning'], 'iq': 4},
+    {'id': 'devstral-small', 'repo': 'unsloth/Devstral-Small-2507-GGUF', 'title': 'Devstral Small 24B', 'params': 24, 'vision': False, 'tags': ['coding'], 'iq': 4},
+    {'id': 'phi-4-mini', 'repo': 'unsloth/Phi-4-mini-instruct-GGUF', 'title': 'Phi-4 mini 3.8B', 'params': 3.8, 'vision': False, 'tags': ['fast', 'reasoning'], 'iq': 2},
+    {'id': 'phi-4', 'repo': 'unsloth/phi-4-GGUF', 'title': 'Phi-4 14B', 'params': 14, 'vision': False, 'tags': ['reasoning', 'coding'], 'iq': 4},
+    {'id': 'phi-4-reasoning-plus', 'repo': 'unsloth/Phi-4-reasoning-plus-GGUF', 'title': 'Phi-4 reasoning plus 14B', 'params': 14, 'vision': False, 'tags': ['reasoning'], 'iq': 4},
+    {'id': 'deepseek-r1-qwen3-8b', 'repo': 'unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF', 'title': 'DeepSeek-R1 0528 (Qwen3 8B)', 'params': 8, 'vision': False, 'tags': ['reasoning'], 'iq': 4},
+    {'id': 'glm-z1-9b', 'repo': 'unsloth/GLM-Z1-9B-0414-GGUF', 'title': 'GLM-Z1 9B', 'params': 9, 'vision': False, 'tags': ['reasoning'], 'iq': 3},
+    {'id': 'glm-4-32b', 'repo': 'unsloth/GLM-4-32B-0414-GGUF', 'title': 'GLM-4 32B', 'params': 32, 'vision': False, 'tags': ['coding', 'writing'], 'iq': 4},
+    {'id': 'glm-4.5-air', 'repo': 'unsloth/GLM-4.5-Air-GGUF', 'title': 'GLM-4.5 Air 106B-A12B', 'params': 106, 'vision': False, 'tags': ['coding', 'reasoning'], 'iq': 5, 'active': 12, 'moe': True},
+    {'id': 'seed-oss-36b', 'repo': 'unsloth/Seed-OSS-36B-Instruct-GGUF', 'title': 'Seed-OSS 36B', 'params': 36, 'vision': False, 'tags': ['reasoning', 'long-context'], 'iq': 4},
+    {'id': 'nemotron-3-nano-30b', 'repo': 'unsloth/Nemotron-3-Nano-30B-A3B-GGUF', 'title': 'Nemotron 3 Nano 30B-A3B', 'params': 30, 'vision': False, 'tags': ['reasoning'], 'iq': 4, 'active': 3, 'moe': True},
+    {'id': 'granite-4-micro', 'repo': 'unsloth/granite-4.0-micro-GGUF', 'title': 'Granite 4.0 Micro 3B', 'params': 3, 'vision': False, 'tags': ['fast'], 'iq': 2},
+    {'id': 'granite-4-h-tiny', 'repo': 'unsloth/granite-4.0-h-tiny-GGUF', 'title': 'Granite 4.0 H Tiny 7B-A1B', 'params': 7, 'vision': False, 'tags': ['fast', 'long-context'], 'iq': 2, 'active': 1, 'moe': True},
+    {'id': 'granite-4-h-small', 'repo': 'unsloth/granite-4.0-h-small-GGUF', 'title': 'Granite 4.0 H Small 32B-A9B', 'params': 32, 'vision': False, 'tags': ['long-context'], 'iq': 4, 'active': 9, 'moe': True},
+    {'id': 'smollm3-3b', 'repo': 'unsloth/SmolLM3-3B-GGUF', 'title': 'SmolLM3 3B', 'params': 3, 'vision': False, 'tags': ['fast', 'multilingual'], 'iq': 2},
+    {'id': 'lfm2-8b-a1b', 'repo': 'unsloth/LFM2-8B-A1B-GGUF', 'title': 'LFM2 8B-A1B', 'params': 8, 'vision': False, 'tags': ['fast'], 'iq': 2, 'active': 1, 'moe': True},
+    {'id': 'olmo-2-32b', 'repo': 'unsloth/OLMo-2-0325-32B-Instruct-GGUF', 'title': 'OLMo 2 32B (fully open)', 'params': 32, 'vision': False, 'tags': ['open-data'], 'iq': 4},
+    {'id': 'aya-expanse-8b', 'repo': 'bartowski/aya-expanse-8b-GGUF', 'title': 'Aya Expanse 8B (23 languages)', 'params': 8, 'vision': False, 'tags': ['multilingual'], 'iq': 3},
+    {'id': 'hy-mt3-1.8b', 'repo': 'tencent/Hy-MT3-1.8B-GGUF', 'title': 'Hunyuan-MT3 1.8B (translator)', 'params': 1.8, 'vision': False, 'tags': ['translation'], 'iq': 2},
+    {'id': 'hy-mt3-7b', 'repo': 'tencent/Hy-MT3-7B-GGUF', 'title': 'Hunyuan-MT3 7B (translator)', 'params': 7, 'vision': False, 'tags': ['translation'], 'iq': 4},
 ]
 
 IMAGE_PACKS: list[dict[str, Any]] = [
@@ -109,6 +145,9 @@ def repo_tree(repo: str) -> list[dict[str, Any]]:
     return files
 
 
+SHARD_RE = re.compile(r"-\d{5}-of-\d{5}\.gguf$")
+
+
 def gguf_files(repo: str) -> list[dict[str, Any]]:
     out = []
     for f in repo_tree(repo):
@@ -119,8 +158,21 @@ def gguf_files(repo: str) -> list[dict[str, Any]]:
         out.append({**f, "name": name, "quant": quant_of(name), "size_gb": round(f["size_bytes"] / optimizer.GB, 2),
                     "projector": "mmproj" in lowered,
                     "auxiliary": "mmproj" not in lowered and gguf.is_auxiliary_name(name),
-                    "sharded": bool(re.search(r"-\d{5}-of-\d{5}\.gguf$", name))})
-    return sorted(out, key=lambda f: f["size_bytes"])
+                    "sharded": bool(SHARD_RE.search(name)), "parts": [f["path"]]})
+    # Split models (name-00001-of-00003.gguf ...) become one entry: first part, summed size.
+    singles = [f for f in out if not f["sharded"]]
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for f in out:
+        if f["sharded"]:
+            groups.setdefault(SHARD_RE.sub("", f["path"]), []).append(f)
+    for parts in groups.values():
+        parts.sort(key=lambda f: f["name"])
+        if not parts[0]["name"].endswith(f"-00001-of-{len(parts):05d}.gguf"):
+            continue  # incomplete listing
+        total = sum(p["size_bytes"] for p in parts)
+        singles.append({**parts[0], "size_bytes": total, "size_gb": round(total / optimizer.GB, 2),
+                        "sharded": False, "split": len(parts), "parts": [p["path"] for p in parts]})
+    return sorted(singles, key=lambda f: f["size_bytes"])
 
 
 def search(query: str, kind: str = "llm", limit: int = 30, sort: str = "downloads") -> list[dict[str, Any]]:
@@ -153,7 +205,7 @@ def remote_meta(repo: str, path: str) -> dict[str, Any]:
     except (OSError, ValueError):
         pass
     meta: dict[str, Any] = {}
-    for size in (16, 64):
+    for size in (6, 24, 64):
         response = HTTP.get(f"{HF}/{repo}/resolve/main/{path}", timeout=60,
                             headers={"Range": f"bytes=0-{size * 1024 * 1024 - 1}"})
         if response.status_code not in (200, 206):
@@ -207,8 +259,10 @@ def warm_catalog() -> None:
 
     def worker() -> None:
         try:
-            for entry in LLM_CATALOG:
-                if _repo_info(entry["repo"]):
+            budget = optimizer.budget()
+            reach_gb = budget["limit_gb"] + budget["ram_gb"] * 0.7
+            for entry in sorted(LLM_CATALOG, key=lambda e: e["params"]):
+                if _repo_info(entry["repo"]) or entry["params"] * 0.6 > reach_gb:
                     continue
                 try:
                     files = [f for f in gguf_files(entry["repo"]) if not f["projector"] and not f["auxiliary"] and not f["sharded"]]
@@ -283,8 +337,11 @@ def install_llm(repo: str, file: str = "", profile: str = "smart", with_vision: 
     if choice is None:
         raise FileNotFoundError("no usable GGUF file")
     folder = paths.LLM_DIR / repo.replace("/", "__")
-    jobs = [_download(repo, choice["path"], folder / choice["name"], "llm",
-                      f"{repo.split('/')[-1]} · {choice['quant'] or choice['name']}", {"repo": repo})]
+    label = f"{repo.split('/')[-1]} · {choice['quant'] or choice['name']}"
+    parts = choice.get("parts") or [choice["path"]]
+    jobs = [_download(repo, part, folder / part.rsplit("/", 1)[-1], "llm",
+                      label + (f" ({i + 1}/{len(parts)})" if len(parts) > 1 else ""), {"repo": repo})
+            for i, part in enumerate(parts)]
     if with_vision and ranking["projectors"]:
         preferred = sorted(ranking["projectors"], key=lambda f: ("F16" not in f["name"].upper(), f["size_bytes"]))
         proj = preferred[0]

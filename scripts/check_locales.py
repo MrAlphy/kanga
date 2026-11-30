@@ -2,6 +2,7 @@
 
     python scripts/check_locales.py            # all languages
     python scripts/check_locales.py de fr      # some languages
+    python scripts/check_locales.py --prune    # also drop keys that English no longer has
 
 For each locale file: same keys as en.ts (no missing, no extra), the same
 ``{placeholders}``, no empty strings, and a file that parses as the expected
@@ -17,7 +18,7 @@ import sys
 from pathlib import Path
 
 LOCALES = Path(__file__).resolve().parent.parent / "web" / "src" / "locales"
-PAIR = re.compile(r'^\s*("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*")\s*,?\s*$')
+ENTRY = re.compile(r'("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*")')
 PLACEHOLDER = re.compile(r"\{[a-z_0-9]+\}")
 
 
@@ -25,8 +26,7 @@ def load(path: Path) -> dict[str, str]:
     text = path.read_text("utf-8")
     body = text[text.index("{") + 1:text.rindex("}")]
     out: dict[str, str] = {}
-    # entries may share a line: split on '", "' boundaries safely by scanning tokens
-    for match in re.finditer(r'("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*")', body):
+    for match in ENTRY.finditer(body):
         key, value = json.loads(match.group(1)), json.loads(match.group(2))
         if key in out:
             raise ValueError(f"duplicate key {key}")
@@ -36,12 +36,33 @@ def load(path: Path) -> dict[str, str]:
     return out
 
 
-def main(codes: list[str]) -> int:
+def prune(path: Path, keep: set[str]) -> int:
+    """Remove entries whose key is not in ``keep``; returns how many were removed."""
+    text = path.read_text("utf-8")
+    removed = 0
+
+    def drop(match: re.Match[str]) -> str:
+        nonlocal removed
+        if json.loads(match.group(1)) in keep:
+            return match.group(0)
+        removed += 1
+        return ""
+
+    text = re.sub(r'[ \t]*("(?:[^"\\]|\\.)*")\s*:\s*"(?:[^"\\]|\\.)*",[ \t]*\n?', drop, text)
+    path.write_text(text, "utf-8", newline="\n")
+    return removed
+
+
+def main(args: list[str]) -> int:
+    do_prune = "--prune" in args
+    codes = [a for a in args if not a.startswith("--")]
     source = load(LOCALES / "en.ts")
     files = [LOCALES / f"{c.replace('-', '_')}.ts" for c in codes] if codes else \
         sorted(p for p in LOCALES.glob("*.ts") if p.name != "en.ts")
     failed = False
     for path in files:
+        if do_prune:
+            prune(path, set(source))
         problems: list[str] = []
         try:
             data = load(path)

@@ -1,16 +1,16 @@
-import { Check, Cloud, Cpu, Download, Eye, HardDrive, Loader2, Play, Power, Search, Sparkles, Star, Terminal, Trash2, Zap } from "lucide-react";
+import { Check, Download, MessageSquare, Eye, HardDrive, Loader2, Play, Power, Search, Sparkles, Star, Terminal, Trash2, Zap } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, fmtCtx } from "../api";
-import type { LocalModel, Plan, Prefs } from "../api";
-import { KeyField } from "../components/engines";
-import { Callout, DownloadsPanel, Field, Switch } from "../components/ui";
+import type { LocalModel, Plan } from "../api";
+import { EnginePicker } from "../components/engines";
+import { LocalChat } from "../components/localChoices";
+import { Callout, DownloadsPanel, Switch } from "../components/ui";
 import { useStore } from "../store";
 
 interface Rec { id: string; repo: string; title: string; params: number; active?: number; moe?: boolean; vision: boolean; tags: string[]; iq: number; est_size_gb: number; fit: string; plan: Plan; recommended: boolean; exact: boolean }
 interface RepoFile { path: string; name: string; size_gb: number; quant: string; plan: Plan; score: number; quality: number; best?: boolean }
 interface PlanInfo { meta: Record<string, number | string>; plan: Plan; max_context: Record<string, number>; measured: { tps?: number } }
 
-const BACKENDS: [Prefs["llm_backend"], typeof Cpu][] = [["local", Cpu], ["openai", Cloud]];
 const PROFILES = ["smart", "context", "speed"] as const;
 
 export function PlanBadges({ plan }: { plan: Plan }) {
@@ -34,7 +34,6 @@ export default function ModelsPage() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<{ id: string; downloads: number; likes: number; updated: string }[]>([]);
   const [repo, setRepo] = useState<{ repo: string; files: RepoFile[]; architecture: Record<string, unknown> } | null>(null);
-  const [remote, setRemote] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
   const [logs, setLogs] = useState<string[] | null>(null);
   const profile = prefs?.llm_profile || "smart";
@@ -55,10 +54,9 @@ export default function ModelsPage() {
   const done = live.downloads.filter((d) => d.status === "done").length;
   useEffect(() => { load(); }, [load, done]);
   useEffect(() => {
-    if (prefs?.llm_backend === "openai") api.get<{ remote_models?: string[] }>("/api/llm").then((r) => setRemote(r.remote_models || [])).catch(() => {});
     const id = setTimeout(load, 8000); // catalogue warms up in the background
     return () => clearTimeout(id);
-  }, [load, prefs?.llm_backend, prefs?.openai_url]);
+  }, [load]);
 
   const act = async (key: string, fn: () => Promise<unknown>, ok?: string) => {
     setBusy(key);
@@ -82,29 +80,11 @@ export default function ModelsPage() {
         </div>
       </div>
 
-      <div className="grid-2" style={{ marginBottom: 16 }}>
-        {BACKENDS.map(([id, Icon]) => (
-          <button key={id} className={`option ${prefs?.llm_backend === id ? "on" : ""}`} onClick={() => save({ llm_backend: id }).then(refresh)}>
-            <h4><Icon size={16} />{t(`backend.${id}`)}</h4>
-            <p>{t(`backend.${id}_desc`)}</p>
-            {id === "local" && <span className="tag" style={{ width: "fit-content" }}>{t("models.on_drive", { n: models.length })}</span>}
-          </button>
-        ))}
-      </div>
-
-      {prefs && prefs.llm_backend !== "local" && (
-        <section className="card grid-3" style={{ marginBottom: 16 }}>
-          <Field label={t("models.server_url")} hint={t("models.server_url_hint")}>
-            <input className="input" defaultValue={prefs.openai_url} onBlur={(e) => e.target.value.trim() && save({ openai_url: e.target.value.trim() })} />
-          </Field>
-          <Field label={t("models.model")}>
-            <input className="input" list="remote-models" defaultValue={prefs.remote_model} placeholder={t("models.first_available")}
-              onBlur={(e) => save({ remote_model: e.target.value.trim() })} />
-            <datalist id="remote-models">{remote.map((m) => <option key={m} value={m} />)}</datalist>
-          </Field>
-          <KeyField name="openai_key" />
-        </section>
-      )}
+      <section className="card stack" style={{ marginBottom: 16 }}>
+        <h3 className="card-title"><MessageSquare size={16} />{t("engines.chat")}<span className="spacer" />
+          <span className="tag">{t("models.on_drive", { n: models.length })}</span></h3>
+        <EnginePicker cap="chat" localHint={t("models.local_hint")}><LocalChat /></EnginePicker>
+      </section>
 
       <div className="split">
         <div>
@@ -115,7 +95,7 @@ export default function ModelsPage() {
               <div className="list">
                 {models.map((m) => {
                   const info = plans[m.id];
-                  const isActive = m.id === active && prefs?.llm_backend === "local";
+                  const isActive = m.id === active && prefs?.engines.chat.mode === "local";
                   const running = isActive && llm?.running;
                   return (
                     <div key={m.id} className="list-item" style={{ alignItems: "flex-start" }}>

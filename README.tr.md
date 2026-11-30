@@ -24,14 +24,14 @@ Her şey varsayılan olarak bu bilgisayarda çalışır. Her motor tek tek isted
 | | |
 |---|---|
 | 💬 **Sohbet** | Hugging Face'teki her GGUF modeli. Akışlı cevaplar, kod, belgeye soru sorma (PDF, DOCX, PPTX, XLSX…), görüntü anlayan modeller, kişilikler, sesle yazma, sesli okuma, eller serbest sesli mod, sohbet içinde `/resim`. Uzun sohbetler otomatik özetlenir, uzun belgelerde kesmek yerine en ilgili bölümler bulunur (BM25). |
-| 🤖 **Ajan** | Araçlarını kendisi seçen yerel ajan: web araması, gerçek bir tarayıcı (aç, oku, tıkla, yaz), hava durumu, görsel, **video**, seslendirme, not, galerin, bilgisayarın donanımı, hesap makinesi. Her adım canlı görünür. Eksik bilgi varsa kısa bir formla sorar; "sen karar ver" her zaman tek tık. Asla şifre ya da ödeme bilgisi yazmaz; satın alma, üyelik, paylaşım ve gönderim yapmaz. |
+| 🤖 **Ajan** | Küçük modellerle bile iyi çalışacak şekilde tasarlandı: tek adımda araştırma (ara + en iyi sayfaları oku + ilgili bölümleri ayıkla), pencere açmadan sayfa okuma, tıklama ve yazma için gerçek tarayıcı. Araçlarını kendisi seçen yerel ajan: web araması, gerçek bir tarayıcı (aç, oku, tıkla, yaz), hava durumu, görsel, **video**, seslendirme, not, galerin, bilgisayarın donanımı, hesap makinesi. Her adım canlı görünür. Eksik bilgi varsa kısa bir formla sorar; "sen karar ver" her zaman tek tık. Asla şifre ya da ödeme bilgisi yazmaz; satın alma, üyelik, paylaşım ve gönderim yapmaz. |
 | 🎬 **Video stüdyosu** | Konu → senaryo → seslendirme → görüntü → müzik → stilli altyazı → MP4. MoneyPrinterTurbo'daki tüm akış ve seçenekler (senaryo ve anahtar kelime üretme, Pexels / Pixabay / kendi medyan, klip sırası, geçişler, klip süresi, birden çok varyasyon, ses, ses düzeyi, hız, arka plan müziği, yazı tipi, renk, kontur, konum) — **artı** yapay zekâ görselleri ve kamera hareketiyle tamamen çevrimdışı mod, sesin kendisinden zamanlanan altyazılar ve sahne düzenleyici: galeriden bir videoyu aç, bir cümleyi değiştir, bir sahneyi değiştir, yeniden oluştur. |
 | 🎨 **Görsel** | Ekran kartında stable-diffusion.cpp: Z-Image Turbo, FLUX.2 Klein, SDXL Turbo ve 100+ tarif. Kendi dilinde istem, istem iyileştirme, stiller, oranlar, img2img, canlı önizleme. |
 | 🗣️ **Ses** | Çevrimdışı sinirsel sesler (Piper, Kokoro) ve 99 dilde Whisper Turbo konuşma tanıma. |
 | 🌍 **Çeviri köprüsü** | Küçük yerel modeller en iyi İngilizce düşünür. Tek anahtarla mesajın modele çevrilir, cevap senin dilinde akar — kod, bağlantı ve biçim bozulmaz. Görsel ve video istemlerinde de çalışır. |
 | 🌐 **Tarayıcı** | Seninle ajanın birlikte kullandığı, bellekte duran gerçek bir Chromium. Yer imleri ve oturumlar bellekte kalır; ajanın ekranını canlı izlersin. |
-| 🧠 **Model merkezi** | Tüm Hugging Face'te ara, tek tıkla kur. Kanga her dosyanın gerçek mimarisini *indirmeden önce* okur ve *bu bilgisayarda* nasıl çalışacağını, alacağın bağlam uzunluğuyla birlikte gösterir. |
-| ☁️ **Her motor için yerel ya da bulut** | Sohbet (OpenAI uyumlu her API: OpenAI, OpenRouter, Groq, kendi sunucun…), görsel, ses (OpenAI, ElevenLabs), konuşma tanıma, stok video (Pexels, Pixabay). Anahtarlar arayüze geri gönderilmez ve kasa ile şifrelenir. |
+| 🧠 **Model merkezi** | İlk açılışta bu bilgisayara göre sıralanan 61 seçkin model (Qwen, Gemma, gpt-oss, Llama, Mistral, Phi, DeepSeek, GLM, Granite…) ya da tüm Hugging Face'te arama ve tek tıkla kurulum - çok parçalı modeller dahil. Kanga her dosyanın mimarisini *indirmeden önce* okur. |
+| ☁️ **Her motor için yerel ya da bulut** | Her yetenekte önce yerel motor, hemen altında bulut seçeneği: sohbet, görsel, ses, konuşma tanıma ve video stüdyosunun senaryo, ses ve görüntü kısmı ayrı ayrı. 23 hazır sağlayıcı (OpenAI, Claude, Gemini, yüzlerce modelle OpenRouter, Groq, Mistral, DeepSeek, xAI, Hugging Face, Together, Perplexity, Qwen, Kimi, GLM, Cohere, ElevenLabs… ya da OpenAI uyumlu her adres), model listeleri canlı çekilir. Anahtarlar arayüze geri gönderilmez ve kasa ile şifrelenir. |
 | 🔐 **Şifreli kasa** | AES-256-GCM, scrypt ile türetilen anahtar. Sohbetler, galeri, belgeler ve API anahtarları. Otomatik kilit, arka kapı yok. |
 | 🌐 **34 dil** | Arayüz 34 dilde, sağdan sola yazılan diller dahil. İlk açılışta İngilizce; Ayarlar'dan değiştirilir. |
 
@@ -41,7 +41,7 @@ Her şey varsayılan olarak bu bilgisayarda çalışır. Her motor tek tek isted
 - VRAM ağırlık + KV önbelleği + hesap tamponları + logit tamponu için hesaplanır, sığan en uzun bağlam ikili aramayla bulunur;
 - **Akıllı**: modelin eğitildiği tam bağlam, kayıpsız ya da kayıpsıza yakın KV önbelleğiyle (F16 → Q8);
 - **En uzun bağlam**: en çok token veren önbellek tipi, istersen **YaRN ile eğitim uzunluğunun ötesine** (4 kata kadar);
-- kayan pencereli katmanlar sadece pencerelerini tutar — Gemma 4 E4B 8 GB ekran kartında tam **128K** alır (YaRN ile ≈208K);
+- kayan pencereli katmanlar sadece pencerelerini tutar — Gemma 4 E4B 8 GB ekran kartında **110K+** alır (YaRN ile ≈200K);
 - VRAM'den büyük MoE modellerde uzmanlar sistem belleğine gider; 20B+ modeller 8 GB kartta çalışır;
 - istem önbelleği yeniden kullanımı, otomatik sohbet özetleri ve belgelerde ilgili bölüm seçimi uzun oturumları hızlı tutar.
 

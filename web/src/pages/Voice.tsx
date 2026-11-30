@@ -2,6 +2,7 @@ import { Check, Download, FileAudio, Loader2, Mic, Play, Save, Square } from "lu
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { fileToWav, Recorder } from "../audio";
+import { EnginePicker } from "../components/engines";
 import { Callout, DownloadsPanel, Field } from "../components/ui";
 import { BRIDGE_LANGUAGES, languageName } from "../i18n";
 import { useStore } from "../store";
@@ -10,6 +11,8 @@ interface VoiceEntry { id: string; lang?: string; label: string; size_mb: number
 
 export default function VoicePage() {
   const { t, fail, toast, prefs, save, lang } = useStore();
+  const ttsLocal = prefs?.engines?.tts.mode !== "api";
+  const sttLocal = prefs?.engines?.stt.mode !== "api";
   const [tab, setTab] = useState<"speak" | "listen" | "voices">("speak");
   const [catalog, setCatalog] = useState<{ voices: VoiceEntry[]; stt: VoiceEntry[] }>({ voices: [], stt: [] });
   const [text, setText] = useState("");
@@ -37,7 +40,7 @@ export default function VoicePage() {
     if (!text.trim() || !voice) return;
     setBusy(store ? "save" : "speak");
     try {
-      const blob = await api.blob("/api/voice/tts", { text, voice, speed, speaker, translate_to: translateTo || undefined, save: store });
+      const blob = await api.blob("/api/voice/tts", { text, voice: ttsLocal ? voice : "", speed, speaker, translate_to: translateTo || undefined, save: store });
       const url = URL.createObjectURL(blob);
       setAudioUrl(url);
       if (!store) new Audio(url).play();
@@ -79,28 +82,26 @@ export default function VoicePage() {
             <span className="faint">{t("voice.chars", { n: text.length })}</span>
           </section>
           <aside className="card stack">
-            {!voices.length ? <Callout kind="accent"><div className="stack" style={{ gap: 8 }}>{t("voice.no_voices")}<button className="btn sm primary" onClick={() => setTab("voices")}>{t("voice.get_voices")}</button></div></Callout> : (
-              <>
-                <Field label={t("voice.voice")}>
-                  <select className="select" value={voice} onChange={(e) => save({ tts_voice: e.target.value })}>
-                    {voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
-                  </select>
-                </Field>
-                {voice.startsWith("kokoro") && <Field label={`${t("voice.speaker")} · ${speaker}`}><input type="range" min={0} max={102} value={speaker} onChange={(e) => setSpeaker(Number(e.target.value))} /></Field>}
-                <Field label={`${t("voice.speed")} · ${speed.toFixed(2)}×`}><input type="range" min={0.6} max={1.6} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /></Field>
-                <Field label={t("voice.translate_first")}>
-                  <select className="select" value={translateTo} onChange={(e) => setTranslateTo(e.target.value)}>
-                    <option value="">{t("voice.no_translation")}</option>
-                    {BRIDGE_LANGUAGES.map((c) => <option key={c} value={c}>{languageName(c, lang)}</option>)}
-                  </select>
-                </Field>
-                <div className="row">
-                  <button className="btn primary" disabled={!!busy || !text.trim()} onClick={() => speak(false)}>{busy === "speak" ? <Loader2 size={15} className="spin" /> : <Play size={15} />}{t("voice.speak")}</button>
-                  <button className="btn" disabled={!!busy || !text.trim()} onClick={() => speak(true)}><Save size={15} />{t("voice.save")}</button>
-                </div>
-                {audioUrl && <><audio src={audioUrl} controls style={{ width: "100%" }} /><a className="btn sm" href={audioUrl} download="kanga-speech.wav"><Download size={14} />WAV</a></>}
-              </>
-            )}
+            <EnginePicker cap="tts" compact>
+              {!voices.length ? <Callout kind="accent"><div className="stack" style={{ gap: 8 }}>{t("voice.no_voices")}<button className="btn sm primary" onClick={() => setTab("voices")}>{t("voice.get_voices")}</button></div></Callout> : (
+                <select className="select" value={voice} onChange={(e) => save({ tts_voice: e.target.value })}>
+                  {voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+                </select>
+              )}
+            </EnginePicker>
+            {ttsLocal && voice.startsWith("kokoro") && <Field label={`${t("voice.speaker")} · ${speaker}`}><input type="range" min={0} max={102} value={speaker} onChange={(e) => setSpeaker(Number(e.target.value))} /></Field>}
+            <Field label={`${t("voice.speed")} · ${speed.toFixed(2)}×`}><input type="range" min={0.6} max={1.6} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /></Field>
+            <Field label={t("voice.translate_first")}>
+              <select className="select" value={translateTo} onChange={(e) => setTranslateTo(e.target.value)}>
+                <option value="">{t("voice.no_translation")}</option>
+                {BRIDGE_LANGUAGES.map((c) => <option key={c} value={c}>{languageName(c, lang)}</option>)}
+              </select>
+            </Field>
+            <div className="row">
+              <button className="btn primary" disabled={!!busy || !text.trim() || (ttsLocal && !voices.length)} onClick={() => speak(false)}>{busy === "speak" ? <Loader2 size={15} className="spin" /> : <Play size={15} />}{t("voice.speak")}</button>
+              <button className="btn" disabled={!!busy || !text.trim() || (ttsLocal && !voices.length)} onClick={() => speak(true)}><Save size={15} />{t("voice.save")}</button>
+            </div>
+            {audioUrl && <><audio src={audioUrl} controls style={{ width: "100%" }} /><a className="btn sm" href={audioUrl} download="kanga-speech.wav"><Download size={14} />WAV</a></>}
           </aside>
         </div>
       )}
@@ -108,13 +109,13 @@ export default function VoicePage() {
       {tab === "listen" && (
         <div className="split">
           <section className="card stack">
-            {!sttModels.length && <Callout kind="accent"><div className="stack" style={{ gap: 8 }}>{t("voice.no_stt")}<button className="btn sm primary" onClick={() => setTab("voices")}>{t("voice.get_voices")}</button></div></Callout>}
+            {sttLocal && !sttModels.length && <Callout kind="accent"><div className="stack" style={{ gap: 8 }}>{t("voice.no_stt")}<button className="btn sm primary" onClick={() => setTab("voices")}>{t("voice.get_voices")}</button></div></Callout>}
             <div className="row" style={{ justifyContent: "center", padding: "24px 0" }}>
-              <button className={`btn lg ${recording ? "primary" : ""}`} disabled={!sttModels.length || busy === "stt"} onClick={toggleRecord}
+              <button className={`btn lg ${recording ? "primary" : ""}`} disabled={(sttLocal && !sttModels.length) || busy === "stt"} onClick={toggleRecord}
                 style={recording ? { boxShadow: `0 0 0 ${3 + level * 16}px rgba(139,124,255,.3)` } : undefined}>
                 {recording ? <Square size={18} /> : <Mic size={18} />}{recording ? t("voice.stop_record") : t("voice.record")}
               </button>
-              <button className="btn lg" disabled={!sttModels.length || busy === "stt"} onClick={() => fileInput.current?.click()}><FileAudio size={18} />{t("voice.from_file")}</button>
+              <button className="btn lg" disabled={(sttLocal && !sttModels.length) || busy === "stt"} onClick={() => fileInput.current?.click()}><FileAudio size={18} />{t("voice.from_file")}</button>
               <input ref={fileInput} type="file" accept="audio/*,video/*" hidden onChange={async (e) => {
                 const f = e.target.files?.[0]; e.target.value = "";
                 if (!f) return;
@@ -135,11 +136,11 @@ export default function VoicePage() {
             )}
           </section>
           <aside className="card stack">
-            <Field label={t("voice.stt_model")}>
+            <EnginePicker cap="stt" compact>
               <select className="select" value={prefs?.stt_model || sttModels[0]?.id || ""} onChange={(e) => save({ stt_model: e.target.value })}>
                 {sttModels.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
               </select>
-            </Field>
+            </EnginePicker>
             <Field label={t("voice.spoken_language")}>
               <select className="select" value={sttLang} onChange={(e) => setSttLang(e.target.value)}>
                 <option value="">{t("common.auto")}</option>

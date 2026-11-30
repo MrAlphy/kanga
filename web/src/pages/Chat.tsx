@@ -57,9 +57,10 @@ export default function ChatPage() {
     setCurrent({ ...chat, messages: [...chat.messages, { id: `tmp-${Date.now()}`, role: "user", content: command, created: Date.now() / 1000 }] });
     try {
       await api.patch(`/api/chats/${chat.id}`, { append: { role: "user", content: command } });
-      const packs = (await api.get<{ items: { id: string; installed: boolean }[] }>("/api/hub/image-packs")).items.filter((p) => p.installed);
-      if (!packs.length) { toast(t("chat.no_image_model"), "error"); return; }
-      const job = await api.post<{ job_id: string; final_prompt: string }>("/api/image/generate", { prompt, pack: packs[0].id, translate: true });
+      const cloudImages = prefs?.engines?.image.mode === "api";
+      const packs = cloudImages ? [] : (await api.get<{ items: { id: string; installed: boolean }[] }>("/api/hub/image-packs")).items.filter((p) => p.installed);
+      if (!cloudImages && !packs.length) { toast(t("chat.no_image_model"), "error"); return; }
+      const job = await api.post<{ job_id: string; final_prompt: string }>("/api/image/generate", { prompt, pack: packs[0]?.id, translate: true });
       for (;;) {
         await new Promise((r) => setTimeout(r, 900));
         const s = await api.get<{ status: string; items?: string[]; error?: { message?: string } | null; preview?: string }>(`/api/image/jobs/${job.job_id}`);
@@ -232,7 +233,8 @@ export default function ChatPage() {
   const visible = useMemo(() => chats.filter((c) => !filter || (c.title || "").toLowerCase().includes(filter.toLowerCase())), [chats, filter]);
   const ctx = llm?.plan?.ctx;
   const lastAssistant = current?.messages.map((m) => m.role).lastIndexOf("assistant") ?? -1;
-  const noBrain = prefs?.llm_backend === "local" && (status?.models ?? 0) === 0;
+  const chatEngine = prefs?.engines?.chat;
+  const noBrain = chatEngine?.mode === "local" && (status?.models ?? 0) === 0;
 
   return (
     <div className="chat">
@@ -272,7 +274,7 @@ export default function ChatPage() {
           <BridgeToggle value={bridge} onChange={(v) => save({ translate_chat: v })} />
           <button className="chip" onClick={() => go("models")} title={t("chat.brain")}>
             <span className={`dot ${llm?.loading ? "warn pulse" : llm?.running ? "ok" : ""}`} />
-            {prefs?.llm_backend !== "local" ? t(`backend.${prefs?.llm_backend}`) : llm?.model ? llm.model.split("/").pop()?.replace(/\.gguf$/i, "") : t("brain.idle")}
+            {chatEngine && chatEngine.mode !== "local" ? `☁ ${chatEngine.model || chatEngine.provider}` : llm?.model ? llm.model.split("/").pop()?.replace(/\.gguf$/i, "") : t("brain.idle")}
             {ctx ? <span className="faint">{fmtCtx(ctx)}</span> : null}
           </button>
           {current && (
@@ -413,7 +415,7 @@ export default function ChatPage() {
                 <label key={tool} className="row nowrap" style={{ gap: 8, cursor: "pointer" }}>
                   <input type="checkbox" checked={!disabledTools.includes(tool)}
                     onChange={(e) => setDisabledTools((d) => (e.target.checked ? d.filter((x) => x !== tool) : [...d, tool]))} />
-                  <span>{TOOL_ICON[tool]} {t(`agent.tool.${tool}`)}</span>
+                  <span>{TOOL_ICON[tool]} {t(toolKey(tool))}</span>
                 </label>
               ))}
             </div>
@@ -425,8 +427,12 @@ export default function ChatPage() {
   );
 }
 
-const AGENT_TOOLS = ["web_search", "open_page", "read_page", "click", "type_text", "go_back", "weather", "generate_image",
-  "make_video", "speak", "save_note", "search_gallery", "system_info", "calculator", "current_time", "ask_user"];
+const AGENT_TOOLS = ["research", "read_url", "browser", "weather", "generate_image", "make_video", "speak", "save_note",
+  "search_gallery", "system_info", "calculator", "current_time", "ask_user"];
+/** Translation key for a tool (or a browser action) in the step list and the tools dialog. */
+const TOOL_KEY: Record<string, string> = { research: "agent.tool.web_search", read_url: "agent.tool.open_page", browser: "nav.browser",
+  open: "agent.tool.open_page", read: "agent.tool.read_page", click: "agent.tool.click", type: "agent.tool.type_text", back: "agent.tool.go_back" };
+const toolKey = (tool: string, action?: string) => (action && TOOL_KEY[action]) || TOOL_KEY[tool] || `agent.tool.${tool}`;
 
 /** Multiple-choice questions the agent asks when a request is missing details. */
 function FormCard({ form, t, onSubmit }: { form: AgentForm; t: (key: string, vars?: Record<string, string | number>) => string; onSubmit: (text: string) => void }) {
@@ -458,7 +464,7 @@ function FormCard({ form, t, onSubmit }: { form: AgentForm; t: (key: string, var
   );
 }
 
-const TOOL_ICON: Record<string, string> = { web_search: "🔎", open_page: "🌐", read_page: "📄", click: "👆", type_text: "⌨️",
+const TOOL_ICON: Record<string, string> = { research: "🔎", read_url: "🌐", browser: "🧭", open: "🌐", read: "📄", type: "⌨️", back: "↩️", web_search: "🔎", open_page: "🌐", read_page: "📄", click: "👆", type_text: "⌨️",
   go_back: "↩️", generate_image: "🎨", save_note: "📝", calculator: "🧮", weather: "🌤️", make_video: "🎬", ask_user: "❓", speak: "🔊", search_gallery: "🗂️", system_info: "💻", current_time: "🕒" };
 
 function StepList({ steps, t, live }: { steps: AgentStep[]; t: (key: string, vars?: Record<string, string | number>) => string; live?: boolean }) {
@@ -466,8 +472,8 @@ function StepList({ steps, t, live }: { steps: AgentStep[]; t: (key: string, var
     <div className="agent-steps">
       {steps.map((s, i) => (
         <div key={i} className={`agent-step ${s.ok === false ? "bad" : ""}`}>
-          <span>{TOOL_ICON[s.tool] || "🔧"}</span>
-          <b>{t(`agent.tool.${s.tool}`)}</b>
+          <span>{TOOL_ICON[s.action || s.tool] || TOOL_ICON[s.tool] || "🔧"}</span>
+          <b>{t(toolKey(s.tool, s.action))}</b>
           <span className="ellipsis faint">{s.detail}</span>
           {live && i === steps.length - 1 && s.ok === undefined && <Loader2 size={12} className="spin" />}
         </div>

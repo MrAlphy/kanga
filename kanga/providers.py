@@ -1,9 +1,10 @@
-"""Local-or-cloud switch for every engine except chat (which lives in
-:mod:`engines.llm`).
+"""Local-or-cloud switch for images, voice and speech recognition (chat lives
+in :mod:`engines.llm`).
 
-Each capability has a ``*_engine`` setting. ``local`` (the default) runs on this
-computer from the drive; the cloud options take an API key from :mod:`keys`.
-Everything returns plain bytes so callers never care which one answered.
+Every function takes the capability it serves (``image`` / ``video_image``,
+``tts`` / ``video_voice``, ``stt``); :func:`cloud.engine` says whether that
+capability runs here on the drive or at a cloud provider, and with which model.
+Everything returns plain bytes, so callers never care which one answered.
 """
 
 from __future__ import annotations
@@ -16,20 +17,13 @@ from typing import Any
 
 import requests
 
-from . import keys, settings, store
+from . import cloud, settings, store
 
 TIMEOUT = 180
 
 
 class ProviderError(RuntimeError):
     """A provider is not configured or the service refused the request."""
-
-
-def _bearer(name: str) -> dict[str, str]:
-    key = keys.get(name)
-    if not key:
-        raise ProviderError(f"provider.{name}_missing")
-    return {"Authorization": f"Bearer {key}"}
 
 
 def _check(response: requests.Response) -> requests.Response:
@@ -43,6 +37,13 @@ def _check(response: requests.Response) -> requests.Response:
     return response
 
 
+def _cloud(cap: str) -> tuple[str, dict[str, str], str, dict[str, Any]]:
+    try:
+        return cloud.target(cap)
+    except cloud.CloudError as exc:
+        raise ProviderError(str(exc)) from exc
+
+
 def pcm16_to_wav(pcm: bytes, rate: int, channels: int = 1) -> bytes:
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as out:
@@ -53,38 +54,34 @@ def pcm16_to_wav(pcm: bytes, rate: int, channels: int = 1) -> bytes:
     return buffer.getvalue()
 
 
+def is_local(cap: str) -> bool:
+    return cloud.engine(cap)["mode"] == "local"
+
+
 # ---------------------------------------------------------------------------
 # text to speech
 # ---------------------------------------------------------------------------
 
-def tts_engine() -> str:
-    return settings.load()["tts_engine"]
-
-
-def tts(text: str, voice_id: str = "", speed: float = 1.0, speaker: int = 0, language: str = "") -> bytes:
+def tts(text: str, voice_id: str = "", speed: float = 1.0, speaker: int = 0, language: str = "",
+        cap: str = "tts") -> bytes:
     """Speech as WAV bytes."""
-    prefs = settings.load()
-    engine = prefs["tts_engine"]
-    if engine == "openai":
-        body = {"model": prefs["tts_api_model"] or "gpt-4o-mini-tts", "input": text[:4096],
-                "voice": voice_id or prefs["tts_api_voice"] or "alloy", "response_format": "wav",
+    if not is_local(cap):
+        url, headers, model, entry = _cloud(cap)
+        voice = voice_id or entry["voice"]
+        if entry["provider"] == "elevenlabs":
+            response = requests.post(
+                f"{url}/text-to-speech/{voice or '21m00Tcm4TlvDq8ikWAM'}", params={"output_format": "pcm_24000"},
+                headers=headers, timeout=TIMEOUT,
+                json={"text": text[:5000], "model_id": model or "eleven_multilingual_v2",
+                      "voice_settings": {"speed": max(0.7, min(float(speed), 1.2))}})
+            return pcm16_to_wav(_check(response).content, 24000)
+        voices = cloud.PROVIDERS[entry["provider"]].get("voices") or ["alloy"]
+        body = {"model": model, "input": text[:4096], "voice": voice or voices[0], "response_format": "wav",
                 "speed": max(0.25, min(float(speed), 4.0))}
-        response = requests.post(prefs["tts_api_url"].rstrip("/") + "/audio/speech", json=body,
-                                 headers=_bearer("tts_api_key"), timeout=TIMEOUT)
-        return _check(response).content
-    if engine == "elevenlabs":
-        key = keys.get("tts_api_key")
-        if not key:
-            raise ProviderError("provider.tts_api_key_missing")
-        voice = voice_id or prefs["tts_api_voice"] or "21m00Tcm4TlvDq8ikWAM"
-        response = requests.post(
-            f"https://api.elevenlabs.io/v1/text-to-speech/{voice}", params={"output_format": "pcm_24000"},
-            headers={"xi-api-key": key}, timeout=TIMEOUT,
-            json={"text": text[:5000], "model_id": prefs["tts_api_model"] or "eleven_multilingual_v2",
-                  "voice_settings": {"speed": max(0.7, min(float(speed), 1.2))}})
-        return pcm16_to_wav(_check(response).content, 24000)
+        return _check(requests.post(f"{url}/audio/speech", json=body, headers=headers, timeout=TIMEOUT)).content
     from .engines import voice  # local
 
+    prefs = settings.load()
     available = voice.installed()["voices"]
     chosen = next((v for v in (voice_id, prefs["tts_voice"]) if v and v in available), "") \
         or voice.default_voice(language or prefs["user_language"])
@@ -97,20 +94,19 @@ def tts(text: str, voice_id: str = "", speed: float = 1.0, speaker: int = 0, lan
 # speech to text
 # ---------------------------------------------------------------------------
 
-def stt(wav: bytes, language: str = "", model_id: str = "") -> dict[str, Any]:
-    prefs = settings.load()
-    if prefs["stt_engine"] == "api":
-        files = {"file": ("audio.wav", wav, "audio/wav")}
-        data = {"model": prefs["stt_api_model"] or "whisper-1"}
+def stt(wav: bytes, language: str = "", model_id: str = "", cap: str = "stt") -> dict[str, Any]:
+    if not is_local(cap):
+        url, headers, model, _ = _cloud(cap)
+        data = {"model": model}
         if language:
             data["language"] = language
-        response = requests.post(prefs["stt_api_url"].rstrip("/") + "/audio/transcriptions", files=files,
-                                 data=data, headers=_bearer("stt_api_key"), timeout=TIMEOUT)
+        response = requests.post(f"{url}/audio/transcriptions", files={"file": ("audio.wav", wav, "audio/wav")},
+                                 data=data, headers=headers, timeout=TIMEOUT)
         payload = _check(response).json()
-        return {"text": payload.get("text", ""), "language": payload.get("language", language)}
+        return {"text": payload.get("text", ""), "language": payload.get("language", language), "seconds": 0}
     from .engines import voice
 
-    model = model_id or prefs["stt_model"] or next(iter(voice.installed()["stt"]), "")
+    model = model_id or settings.load()["stt_model"] or next(iter(voice.installed()["stt"]), "")
     if not model:
         raise ProviderError("voice.stt_missing")
     return voice.transcribe(wav, model, language)
@@ -120,9 +116,10 @@ def stt(wav: bytes, language: str = "", model_id: str = "") -> dict[str, Any]:
 # images
 # ---------------------------------------------------------------------------
 
-def image_available() -> bool:
-    if settings.load()["image_engine"] == "api":
-        return bool(keys.get("image_api_key"))
+def image_available(cap: str = "image") -> bool:
+    if not is_local(cap):
+        entry = cloud.engine(cap)
+        return entry["provider"] == "custom" or bool(cloud.keys.get(cloud.key_name(entry["provider"])))
     from . import hub
 
     return any(p["installed"] for p in hub.image_pack_status())
@@ -135,14 +132,12 @@ def _api_size(width: int, height: int) -> str:
 
 
 def image(prompt: str, width: int = 1024, height: int = 1024, seed: int = -1,
-          timeout: float = 900) -> list[bytes]:
+          timeout: float = 900, cap: str = "image") -> list[bytes]:
     """PNG/JPEG bytes for ``prompt`` (English works best for local models)."""
-    prefs = settings.load()
-    if prefs["image_engine"] == "api":
-        body = {"model": prefs["image_api_model"] or "gpt-image-1", "prompt": prompt[:4000], "n": 1,
-                "size": _api_size(width, height)}
-        response = requests.post(prefs["image_api_url"].rstrip("/") + "/images/generations", json=body,
-                                 headers=_bearer("image_api_key"), timeout=TIMEOUT)
+    if not is_local(cap):
+        url, headers, model, _ = _cloud(cap)
+        body = {"model": model, "prompt": prompt[:4000], "n": 1, "size": _api_size(width, height)}
+        response = requests.post(f"{url}/images/generations", json=body, headers=headers, timeout=TIMEOUT)
         out = []
         for item in _check(response).json().get("data", []):
             if item.get("b64_json"):
@@ -160,7 +155,7 @@ def image(prompt: str, width: int = 1024, height: int = 1024, seed: int = -1,
     packs = [p for p in hub.image_pack_status() if p["installed"]]
     if not packs:
         raise ProviderError("image.pack_missing")
-    preferred = prefs.get("image_pack") or ""
+    preferred = settings.load().get("image_pack") or ""
     pack = next((p for p in packs if p["id"] == preferred), packs[0])
     gpu.make_room_for("image")
     width, height = (max(256, int(width) // 16 * 16), max(256, int(height) // 16 * 16))

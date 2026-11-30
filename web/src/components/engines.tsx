@@ -1,33 +1,52 @@
-import { Check, Cloud, Cpu, ExternalLink, KeyRound } from "lucide-react";
+import { Check, Cloud, Cpu, ExternalLink, KeyRound, Link2, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "../api";
+import type { EngineCap, EngineConfig } from "../api";
 import { useStore } from "../store";
 
-export type KeyName = "openai_key" | "image_api_key" | "tts_api_key" | "stt_api_key" | "pexels_key" | "pixabay_key";
+export interface Provider { name: string; url: string; caps: string[]; key_url: string; suggest: Record<string, string[]>; voices: string[]; has_key: boolean }
 
-let cache: Record<string, string> | null = null;
-const listeners = new Set<(k: Record<string, string>) => void>();
+let keyCache: Record<string, string> | null = null;
+let providerCache: Record<string, Provider> | null = null;
+const keyListeners = new Set<(k: Record<string, string>) => void>();
+const providerListeners = new Set<(p: Record<string, Provider>) => void>();
 
-/** Masked API keys ("••••1234" or ""), shared by every component that shows one. */
+/** Masked API keys ("••••1234"), shared by every component that shows one. */
 export function useKeys() {
-  const [keys, setKeys] = useState<Record<string, string>>(cache || {});
+  const [keys, setKeys] = useState<Record<string, string>>(keyCache || {});
   const reload = useCallback(async () => {
     try {
-      cache = await api.get<Record<string, string>>("/api/keys");
-      listeners.forEach((fn) => fn(cache!));
+      keyCache = await api.get<Record<string, string>>("/api/keys");
+      keyListeners.forEach((fn) => fn(keyCache!));
+      providerCache = (await api.get<{ providers: Record<string, Provider> }>("/api/cloud")).providers;
+      providerListeners.forEach((fn) => fn(providerCache!));
     } catch { /* vault locked */ }
   }, []);
   useEffect(() => {
-    listeners.add(setKeys);
-    if (!cache) reload();
-    return () => { listeners.delete(setKeys); };
+    keyListeners.add(setKeys);
+    if (!keyCache) reload();
+    return () => { keyListeners.delete(setKeys); };
   }, [reload]);
   return { keys, reload };
 }
 
+/** The cloud provider catalogue (names, capabilities, key links, model suggestions). */
+export function useProviders() {
+  const [providers, setProviders] = useState<Record<string, Provider>>(providerCache || {});
+  useEffect(() => {
+    providerListeners.add(setProviders);
+    if (!providerCache) api.get<{ providers: Record<string, Provider> }>("/api/cloud").then((r) => {
+      providerCache = r.providers;
+      providerListeners.forEach((fn) => fn(r.providers));
+    }).catch(() => {});
+    return () => { providerListeners.delete(setProviders); };
+  }, []);
+  return providers;
+}
+
 /** A write-only key field: the stored key is never sent back to the browser. */
-export function KeyField({ name, label, link }: { name: KeyName; label?: ReactNode; link?: string }) {
+export function KeyField({ name, label, link }: { name: string; label?: ReactNode; link?: string }) {
   const { t, fail, toast } = useStore();
   const { keys, reload } = useKeys();
   const [value, setValue] = useState("");
@@ -44,7 +63,7 @@ export function KeyField({ name, label, link }: { name: KeyName; label?: ReactNo
     <div className="field">
       <label className="row between nowrap">
         <span className="row nowrap" style={{ gap: 6 }}><KeyRound size={13} />{label ?? t("keys.api_key")}</span>
-        {link && <a className="faint row nowrap" style={{ gap: 4 }} href={link} target="_blank" rel="noreferrer">{t("keys.get_key")}<ExternalLink size={12} /></a>}
+        {link && <a className="faint row nowrap" style={{ gap: 4 }} href={link} target="_blank" rel="noreferrer noopener">{t("keys.get_key")}<ExternalLink size={12} /></a>}
       </label>
       <div className="row nowrap">
         <input className="input" type="password" autoComplete="off" spellCheck={false} value={value}
@@ -57,18 +76,104 @@ export function KeyField({ name, label, link }: { name: KeyName; label?: ReactNo
   );
 }
 
-/** Local-or-cloud switch used by every engine. */
-export function EngineSwitch<T extends string>({ value, options, onChange }: {
-  value: T; options: { id: T; label: string; desc?: string; cloud?: boolean }[]; onChange: (v: T) => void;
-}) {
+const BASE: Record<EngineCap, "chat" | "image" | "tts" | "stt"> = {
+  chat: "chat", image: "image", tts: "tts", stt: "stt", video_script: "chat", video_voice: "tts", video_image: "image",
+};
+
+/** Model field with live suggestions from the provider's /models endpoint. */
+function ModelField({ provider, cap, url, value, onSave }: { provider: string; cap: string; url: string; value: string; onSave: (v: string) => void }) {
+  const { t } = useStore();
+  const providers = useProviders();
+  const [models, setModels] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const hasKey = providers[provider]?.has_key;
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    api.get<{ models: string[] }>(`/api/cloud/models?provider=${provider}${url ? `&url=${encodeURIComponent(url)}` : ""}`)
+      .then((r) => { if (alive) setModels(r.models); }).catch(() => { if (alive) setModels([]); }).finally(() => alive && setLoading(false));
+    return () => { alive = false; };
+  }, [provider, url, hasKey]);
+  const suggest = providers[provider]?.suggest?.[cap] || [];
+  const options = [...new Set([...suggest, ...models])];
+  const id = `models-${provider}-${cap}`;
   return (
-    <div className={`grid-${Math.min(options.length, 3)}`}>
-      {options.map((o) => (
-        <button key={o.id} type="button" className={`option ${value === o.id ? "on" : ""}`} onClick={() => onChange(o.id)}>
-          <h4>{o.cloud ? <Cloud size={15} /> : <Cpu size={15} />}{o.label}{value === o.id && <Check size={14} style={{ marginInlineStart: "auto", color: "var(--accent)" }} />}</h4>
-          {o.desc && <p>{o.desc}</p>}
-        </button>
-      ))}
+    <div className="field">
+      <label className="row between nowrap"><span>{t("models.model")}</span>{loading ? <Loader2 size={12} className="spin" /> : models.length ? <span className="faint">{t("engines.models_found", { n: models.length })}</span> : null}</label>
+      <input className="input" list={id} value={draft} placeholder={suggest[0] || t("engines.model_placeholder")} spellCheck={false}
+        onChange={(e) => setDraft(e.target.value)} onBlur={() => draft.trim() !== value && onSave(draft.trim())}
+        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
+      <datalist id={id}>{options.map((m) => <option key={m} value={m} />)}</datalist>
+    </div>
+  );
+}
+
+/**
+ * Local-or-cloud picker for one capability. The local choice comes first
+ * (its controls are passed as children), the cloud option right beneath it.
+ */
+export function EnginePicker({ cap, children, localLabel, localHint, compact }: {
+  cap: EngineCap; children?: ReactNode; localLabel?: string; localHint?: string; compact?: boolean;
+}) {
+  const { t, prefs, save, fail } = useStore();
+  const providers = useProviders();
+  const base = BASE[cap];
+  const entry: EngineConfig | undefined = prefs?.engines?.[cap];
+  if (!prefs || !entry) return null;
+  const isVideo = cap.startsWith("video_");
+  const update = (changes: Partial<EngineConfig>) => save({ engines: { [cap]: { ...changes } } } as never).catch(fail);
+  const available = Object.entries(providers).filter(([, p]) => p.caps.includes(base));
+  const provider = providers[entry.provider];
+  const baseEntry = prefs.engines[base];
+
+  // a plain function (not a component) so the fields inside keep their state between renders
+  const option = ({ mode, icon, title, hint, body }: { mode: EngineConfig["mode"]; icon: ReactNode; title: string; hint?: string; body?: ReactNode }) => (
+    <div key={mode} className={`engine-opt ${entry.mode === mode ? "on" : ""}`}>
+      <button type="button" className="engine-head" onClick={() => entry.mode !== mode && update({ mode })}>
+        <span className="engine-radio" />{icon}<b>{title}</b>{hint && <span className="faint">{hint}</span>}
+      </button>
+      {entry.mode === mode && body && <div className="engine-body">{body}</div>}
+    </div>
+  );
+
+  return (
+    <div className={`engine-picker ${compact ? "compact" : ""}`}>
+      {isVideo && (
+        option({ mode: "inherit", icon: <Link2 size={14} />, title: t(`engines.same_as.${base}`),
+          hint: baseEntry.mode === "local" ? t("engines.local") : providers[baseEntry.provider]?.name })
+      )}
+      {option({ mode: "local", icon: <Cpu size={14} />, title: localLabel || t("engines.local"), hint: localHint || t(`engines.${base}_local`), body: children })}
+      {option({ mode: "api", icon: <Cloud size={14} />, title: t("engines.api"), hint: entry.mode === "api" && provider ? provider.name : t("engines.api_hint"), body: (
+        <div className="stack" style={{ gap: 10 }}>
+          <div className="grid-2">
+            <div className="field">
+              <label>{t("engines.provider")}</label>
+              <select className="select" value={entry.provider} onChange={(e) => update({ provider: e.target.value, model: "", voice: "" })}>
+                {available.map(([id, p]) => <option key={id} value={id}>{p.name}{p.has_key ? " ✓" : ""}</option>)}
+              </select>
+            </div>
+            <ModelField provider={entry.provider} cap={base} url={entry.url} value={entry.model} onSave={(model) => update({ model })} />
+          </div>
+          {entry.provider === "custom" && (
+            <div className="field">
+              <label>{t("models.server_url")}</label>
+              <input className="input" defaultValue={entry.url} placeholder="http://192.168.1.20:8080/v1" spellCheck={false}
+                onBlur={(e) => e.target.value.trim() !== entry.url && update({ url: e.target.value.trim() })} />
+            </div>
+          )}
+          {base === "tts" && (
+            <div className="field">
+              <label>{entry.provider === "elevenlabs" ? t("engines.voice_id") : t("engines.voice")}</label>
+              <input className="input" list={`voices-${cap}`} defaultValue={entry.voice} placeholder={provider?.voices?.[0] || ""}
+                onBlur={(e) => e.target.value.trim() !== entry.voice && update({ voice: e.target.value.trim() })} />
+              <datalist id={`voices-${cap}`}>{(provider?.voices || []).map((v) => <option key={v} value={v} />)}</datalist>
+            </div>
+          )}
+          <KeyField name={`provider:${entry.provider}`} label={`${t("keys.api_key")} · ${provider?.name || ""}`} link={provider?.key_url || undefined} />
+        </div>
+      ) })}
     </div>
   );
 }

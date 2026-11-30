@@ -266,3 +266,15 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .video-thumb { position: relative; width: 100%; height: 100%; display: block; }
 .video-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .video-thumb svg { position: absolute; right: 8px; bottom: 8px; color: #fff; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); }
+
+/* ---------- local-or-cloud engine picker ---------- */
+.engine-picker { display: flex; flex-direction: column; gap: 8px; }
+.engine-opt { border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); transition: .15s; }
+.engine-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.engine-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; background: none; border: 0; color: inherit; cursor: pointer; text-align: start; font: inherit; }
+.engine-head b { font-size: 13.5px; } .engine-head .faint { margin-inline-start: auto; font-size: 12px; text-align: end; }
+.engine-radio { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid var(--line-2); }
+.engine-opt.on .engine-radio { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
+.engine-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.engine-picker.compact .engine-head { padding: 8px 10px; } .engine-picker.compact .engine-body { padding: 0 10px 10px; }
+.shell.boot { display: grid; place-items: center; } .shell.boot .logo { width: 56px; height: 56px; animation: pulse 1.2s ease-in-out infinite; }

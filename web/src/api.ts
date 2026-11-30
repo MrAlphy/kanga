@@ -78,34 +78,25 @@ export interface StreamEvent {
   stats?: { tps?: number; ttft?: number; model?: string };
 }
 
+export type EngineCap = "chat" | "image" | "tts" | "stt" | "video_script" | "video_voice" | "video_image";
+export interface EngineConfig { mode: "local" | "api" | "inherit"; provider: string; model: string; url: string; voice: string }
+
 export interface Prefs {
   ui_language: string;
   theme: string;
   onboarded: boolean;
-  llm_backend: "local" | "openai";
   llm_model: string;
   llm_profile: "smart" | "context" | "speed";
   llm_context_override: number;
   llm_context_extend: boolean;
-  openai_url: string;
-  remote_model: string;
+  engines: Record<EngineCap, EngineConfig>;
   translate_chat: boolean;
   translate_image: boolean;
   user_language: string;
   model_language: string;
-  image_engine: "local" | "api";
   image_pack: string;
-  image_api_url: string;
-  image_api_model: string;
-  tts_engine: "local" | "openai" | "elevenlabs";
   tts_voice: string;
-  tts_api_url: string;
-  tts_api_model: string;
-  tts_api_voice: string;
-  stt_engine: "local" | "api";
   stt_model: string;
-  stt_api_url: string;
-  stt_api_model: string;
   video_defaults: Record<string, unknown>;
   vault_auto_lock_minutes: number;
 }
@@ -162,7 +153,7 @@ export interface Job {
 
 export interface AgentForm { intro: string; questions: { id: string; question: string; options: string[] }[] }
 
-export interface AgentStep { tool: string; detail: string; ok?: boolean }
+export interface AgentStep { tool: string; detail: string; ok?: boolean; action?: string }
 
 export interface Message {
   id: string;

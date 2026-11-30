@@ -5,6 +5,7 @@ Reads only the key/value metadata (a few KB to a few MB), never tensors.
 
 from __future__ import annotations
 
+import re
 import struct
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -128,10 +129,21 @@ def read_metadata(path: Path | str) -> dict[str, Any]:
     meta = normalise(read_raw(path))
     if meta:
         try:
-            meta["size_bytes"] = Path(path).stat().st_size
+            meta["size_bytes"] = total_size(Path(path))
         except OSError:
             meta["size_bytes"] = 0
     return meta
+
+
+def total_size(path: Path) -> int:
+    """Size of a model on disk; for split models (name-00001-of-00003.gguf)
+    the sum of every part, since llama.cpp loads them together."""
+    match = re.search(r"-00001-of-(\d{5})\.gguf$", path.name)
+    if not match:
+        return path.stat().st_size
+    stem = path.name[: match.start()]
+    parts = [path.with_name(f"{stem}-{i:05d}-of-{match.group(1)}.gguf") for i in range(1, int(match.group(1)) + 1)]
+    return sum(p.stat().st_size for p in parts if p.exists())
 
 
 # Architectures whose sliding-window layers interleave with full-attention

@@ -5,6 +5,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { api } from "../api";
+import { EnginePicker } from "../components/engines";
+import { LocalChat, LocalImage } from "../components/localChoices";
 import { Callout, Field, Modal, Progress, Switch } from "../components/ui";
 import { BRIDGE_LANGUAGES, languageName } from "../i18n";
 import { useStore } from "../store";
@@ -118,10 +120,12 @@ export default function VideoPage() {
     set("scenes", r.scenes);
     setTab("scenes");
   });
+  const videoVoice = prefs?.engines?.video_voice;
+  const voiceLocal = (videoVoice?.mode === "inherit" ? prefs?.engines?.tts.mode : videoVoice?.mode) !== "api";
   const previewVoice = () => run("voice", async () => {
     const sample = opts?.script.split(/(?<=[.!?])\s/)[0] || t("video.voice_sample");
     const response = await fetch("/api/voice/tts", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: sample.slice(0, 300), voice: opts?.voice, speed: opts?.voice_rate }) });
+      body: JSON.stringify({ text: sample.slice(0, 300), voice: voiceLocal ? opts?.voice : "", speed: opts?.voice_rate, cap: "video_voice" }) });
     if (!response.ok) throw new Error(t("error.voice.missing"));
     const url = URL.createObjectURL(await response.blob());
     voiceAudio.current?.pause();
@@ -189,6 +193,7 @@ export default function VideoPage() {
                 </select>
               </Field>
             </div>
+            <EnginePicker cap="video_script" compact><LocalChat /></EnginePicker>
             <button className="btn primary" disabled={!!busy || !opts.subject.trim()} onClick={generateScript}>
               {busy === "script" ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}{t("video.generate_script")}</button>
             <Field label={t("video.script")} hint={t("video.script_hint")}>
@@ -218,7 +223,11 @@ export default function VideoPage() {
               {aiMissing && <Callout kind="warn">{t("video.image_missing")} <a href="#/models">{t("nav.models")}</a></Callout>}
               {opts.source === "auto" && <span className="faint">{t(info.pexels || info.pixabay ? "video.auto_stock" : "video.auto_ai")}</span>}
               {(opts.source === "ai" || opts.source === "auto") && (
-                <Field label={t("video.ai_style")}><input className="input" value={opts.ai_style} onChange={(e) => set("ai_style", e.target.value)} /></Field>
+                <>
+                  <span className="label">{t("video.ai_footage")}</span>
+                  <EnginePicker cap="video_image" compact><LocalImage /></EnginePicker>
+                  <Field label={t("video.ai_style")}><input className="input" value={opts.ai_style} onChange={(e) => set("ai_style", e.target.value)} /></Field>
+                </>
               )}
               {opts.source === "gallery" && (
                 <div className="pick-grid">
@@ -263,21 +272,18 @@ export default function VideoPage() {
             </section>
 
             <section className="card stack">
-              <h3 className="card-title"><Volume2 size={16} />{t("video.audio_settings")}<span className="spacer" />
-                <span className="tag">{t(`video.tts.${info.tts_engine}`)}</span></h3>
-              <div className="row nowrap">
-                {info.tts_engine === "local" ? (
+              <h3 className="card-title"><Volume2 size={16} />{t("video.audio_settings")}</h3>
+              <EnginePicker cap="video_voice" compact>
+                <div className="row nowrap">
                   <select className="select" value={opts.voice} onChange={(e) => set("voice", e.target.value)}>
                     <option value="">{t("video.voice_auto")}</option>
                     {info.voices.map((v) => <option key={v} value={v}>{v.replace(/^vits-piper-|^kokoro-/, "")}</option>)}
                   </select>
-                ) : (
-                  <input className="input" value={opts.voice} placeholder={t("video.voice_api")} onChange={(e) => set("voice", e.target.value)} />
-                )}
-                <button className="btn sm" disabled={!!busy} onClick={previewVoice} title={t("video.preview_voice")}>
-                  {busy === "voice" ? <Loader2 size={14} className="spin" /> : <Play size={14} />}</button>
-              </div>
-              {info.tts_engine === "local" && !info.voices.length && <Callout kind="warn">{t("video.no_voice")} <a href="#/voice">{t("nav.voice")}</a></Callout>}
+                  <button className="btn sm" disabled={!!busy} onClick={previewVoice} title={t("video.preview_voice")}>
+                    {busy === "voice" ? <Loader2 size={14} className="spin" /> : <Play size={14} />}</button>
+                </div>
+                {!info.voices.length && <Callout kind="warn">{t("video.no_voice")} <a href="#/voice">{t("nav.voice")}</a></Callout>}
+              </EnginePicker>
               <div className="grid-2">
                 <Field label={`${t("video.voice_volume")} · ${opts.voice_volume.toFixed(1)}`}>
                   <input type="range" min={0.6} max={5} step={0.1} value={opts.voice_volume} onChange={(e) => set("voice_volume", Number(e.target.value))} />

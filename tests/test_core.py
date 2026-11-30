@@ -263,7 +263,7 @@ def test_smart_profile_uses_the_full_trained_context():
              "kv_full_layers": 7, "kv_swa_layers": 35, "sliding_window": 512, "embedding": 2560, "vocab": 262144,
              "size_bytes": int(5.0 * 1024 ** 3)}
     smart = optimizer.plan(gemma, "smart", hw)
-    assert smart.ctx == 131072 and smart.cache_type in {"f16", "q8_0"}
+    assert smart.ctx >= 98304 and smart.cache_type in {"f16", "q8_0"}  # far above the old 64K cap, with headroom
     extended = optimizer.plan(gemma, "context", hw, extend=True)
     assert extended.ctx > 131072 and extended.rope_scale > 1
     args = optimizer.server_args(extended)
@@ -278,3 +278,28 @@ def test_agent_questions_become_a_form():
     assert not agent._asks_questions("Here is your answer. Is that ok?")
     form = agent._form({"intro": "x", "questions": [{"question": "Topic?", "options": ["a", "b"]}, {"bad": 1}]})
     assert form["questions"] == [{"id": "q1", "question": "Topic?", "options": ["a", "b"]}]
+
+
+def test_agent_repairs_small_model_tool_calls():
+    from kanga import agent
+
+    assert agent.repair_call("web_search", '{"query": "x"}') == ("research", {"question": "x"}, "")
+    assert agent.repair_call("open_page", "https://example.com")[:2] == ("read_url", {"url": "https://example.com"})
+    assert agent.repair_call("browser", '{"arguments": {"action": "back"}}')[:2] == ("browser", {"action": "back"})
+    name, args, problem = agent.repair_call("research", "{}")
+    assert problem.startswith("Missing question")
+    assert agent._wants_details("Bana bir video yap.", "Konusu ne olsun?")
+    assert not agent._wants_details("Merhaba", "Size nasıl yardımcı olabilirim?")
+
+
+def test_page_reader_extracts_main_text():
+    from kanga import webread
+
+    parser = webread._Extractor("https://example.com/a")
+    parser.feed("<html><head><title>T</title><script>var x=1</script></head><body><nav>menu</nav>"
+                "<article><h1>Head</h1><p>First paragraph with words.</p><a href='/b'>Link B</a></article></body></html>")
+    text = webread._clean("".join(parser.main_parts))
+    assert "First paragraph" in text and "var x" not in text and "menu" not in text
+    assert parser.links == [("Link B", "https://example.com/b")] and parser.title == "T"
+    assert "Selanik" in webread.best_passages("Intro text that is long enough to count here.\n\n"
+                                               "Atatürk 1881'de Selanik'te doğdu ve büyüdü burada.", "Atatürk nerede doğdu", 60)

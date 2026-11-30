@@ -23,10 +23,12 @@ const NAV: [Page, typeof Cpu][] = [
 ];
 
 export default function App() {
-  const { page, go, t, status, live, prefs, refresh } = useStore();
+  const { page, go, t, status, live, prefs, refresh, langReady } = useStore();
   const vault = live.vault ?? status?.vault;
   const downloading = live.downloads.filter((d) => ["running", "verifying", "queued"].includes(d.status)).length;
   const llm = live.llm ?? status?.llm;
+
+  if (!langReady) return <div className="shell boot"><img className="logo" src="/icon.svg" alt="Kanga" /></div>;
 
   return (
     <div className="shell">

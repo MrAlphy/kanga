@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from "react";
 import { api, ApiError } from "./api";
 import type { Job, LlmState, Prefs, Status, VaultState } from "./api";
-import { isRtl, loadLanguage, translate } from "./i18n";
+import { isRtl, isSupported as isSupportedUi, loadLanguage, translate } from "./i18n";
 
 export const PAGES = ["chat", "write", "image", "video", "voice", "translate", "gallery", "models", "browser", "drive", "settings"] as const;
 export type Page = (typeof PAGES)[number];
@@ -30,6 +30,8 @@ interface Store {
   page: Page;
   sub: string;
   lang: string;
+  /** false while a non-English interface language is still loading (avoids an English flash) */
+  langReady: boolean;
   go: (page: Page, sub?: string) => void;
   t: (key: string, params?: Record<string, unknown>) => string;
   toast: (text: string, kind?: Toast["kind"]) => void;
@@ -134,7 +136,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const go = useCallback((next: Page, subRoute = "") => { window.location.hash = `/${next}${subRoute ? `/${subRoute}` : ""}`; }, []);
 
-  const value = useMemo<Store>(() => ({ status, prefs, system, live, page, sub, lang, go, t, toast, fail, refresh, save, toasts }),
-    [status, prefs, system, live, page, sub, lang, go, t, toast, fail, refresh, save, toasts]);
+  const langReady = !prefs || lang === wanted || !isSupportedUi(wanted);
+  const value = useMemo<Store>(() => ({ status, prefs, system, live, page, sub, lang, langReady, go, t, toast, fail, refresh, save, toasts }),
+    [status, prefs, system, live, page, sub, lang, langReady, go, t, toast, fail, refresh, save, toasts]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -14,36 +14,24 @@ DEFAULTS: dict[str, Any] = {
     "ui_language": "en",             # interface language; English until the user picks another
     "theme": "system",
     "onboarded": False,
-    # chat brain: a model on the drive, or any OpenAI-compatible API
-    "llm_backend": "local",          # local | openai (= any OpenAI-compatible endpoint)
-    "llm_model": "",                 # relative path under models/llm for local
+    # local choices (each capability can instead use a cloud provider - see "engines")
+    "llm_model": "",                 # relative path under models/llm
     "llm_profile": "smart",          # smart (max intelligence + context) | context | speed
     "llm_context_override": 0,       # 0 = optimizer decides
     "llm_context_extend": False,     # allow YaRN context extension beyond the trained length
-    "openai_url": "https://api.openai.com/v1",
-    "remote_model": "",
+    # local or cloud, per capability: chat, image, tts, stt, video_script, video_voice, video_image
+    "engines": {},
     # translation layer
     "translate_chat": False,
     "translate_image": True,
     "user_language": "en",
     "model_language": "en",
-    # image
-    "image_engine": "local",         # local | api (OpenAI-compatible images endpoint)
+    # image / voice (local choices)
     "image_pack": "",
-    "image_api_url": "https://api.openai.com/v1",
-    "image_api_model": "gpt-image-1",
     "image_recipe": "",
     "image_models": {},
-    # voice
-    "tts_engine": "local",           # local | openai | elevenlabs
     "tts_voice": "",
-    "tts_api_url": "https://api.openai.com/v1",
-    "tts_api_model": "",
-    "tts_api_voice": "",
-    "stt_engine": "local",           # local | api
     "stt_model": "",
-    "stt_api_url": "https://api.openai.com/v1",
-    "stt_api_model": "whisper-1",
     # video studio: last used options
     "video_defaults": {},
     # privacy
@@ -52,11 +40,7 @@ DEFAULTS: dict[str, Any] = {
 }
 
 CHOICES = {
-    "llm_backend": {"local", "openai"},
     "llm_profile": {"smart", "context", "speed"},
-    "image_engine": {"local", "api"},
-    "tts_engine": {"local", "openai", "elevenlabs"},
-    "stt_engine": {"local", "api"},
     "theme": {"system", "dark", "light"},
 }
 
@@ -73,8 +57,9 @@ def load() -> dict[str, Any]:
             except (OSError, ValueError):
                 raw = {}
             raw = raw if isinstance(raw, dict) else {}
-            if raw.get("llm_backend") in {"ollama", "lmstudio"}:  # removed backends
-                raw["llm_backend"] = "local"
+            if raw.get("llm_backend") == "openai" and not raw.get("engines"):  # 0.9 / 1.0 settings
+                raw["engines"] = {"chat": {"mode": "api", "provider": "custom", "url": raw.get("openai_url", ""),
+                                           "model": raw.get("remote_model", "")}}
             _cache = {**DEFAULTS, **{k: v for k, v in raw.items() if k in DEFAULTS and _valid(k, v)}}
         return dict(_cache)
 
@@ -97,7 +82,15 @@ def save(changes: dict[str, Any]) -> dict[str, Any]:
     with _lock:
         current = load()
         for key, value in (changes or {}).items():
-            if key in DEFAULTS and _valid(key, value):
+            if key == "engines" and isinstance(value, dict):
+                from .cloud import clean_engines
+
+                merged = dict(current.get("engines") or {})
+                for cap, entry in value.items():
+                    if isinstance(entry, dict):
+                        merged[cap] = {**(merged.get(cap) or {}), **entry}
+                current["engines"] = clean_engines(merged)
+            elif key in DEFAULTS and _valid(key, value):
                 current[key] = value
         paths.SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(prefix=".settings-", dir=paths.SETTINGS_FILE.parent)
@@ -113,8 +106,12 @@ def save(changes: dict[str, Any]) -> dict[str, Any]:
 
 
 def public() -> dict[str, Any]:
-    """Settings for the UI. API keys are not settings - see :mod:`keys`."""
-    return load()
+    """Settings for the UI (engines fully resolved). API keys are not settings - see :mod:`keys`."""
+    from .cloud import clean_engines
+
+    data = load()
+    data["engines"] = clean_engines(data.get("engines"))
+    return data
 
 
 def reset_cache() -> None:

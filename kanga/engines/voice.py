@@ -26,6 +26,37 @@ VOICES = [
     {"id": "vits-piper-en_US-lessac-high", "lang": "en", "label": "Lessac (English, female)", "size_mb": 110},
     {"id": "vits-piper-en_US-ryan-high", "lang": "en", "label": "Ryan (English, male)", "size_mb": 110},
     {"id": "kokoro-multi-lang-v1_1", "lang": "en", "label": "Kokoro (English/中文, 100+ voices)", "size_mb": 348},
+    {"id": "vits-piper-en_GB-jenny_dioco-medium", "lang": "en", "label": "Jenny (English UK, female)", "size_mb": 64},
+    {"id": "vits-piper-de_DE-thorsten-medium", "lang": "de", "label": "Thorsten (Deutsch, männlich)", "size_mb": 64},
+    {"id": "vits-piper-fr_FR-siwis-medium", "lang": "fr", "label": "Siwis (Français, femme)", "size_mb": 64},
+    {"id": "vits-piper-fr_FR-tom-medium", "lang": "fr", "label": "Tom (Français, homme)", "size_mb": 64},
+    {"id": "vits-piper-es_ES-davefx-medium", "lang": "es", "label": "Davefx (Español, hombre)", "size_mb": 64},
+    {"id": "vits-piper-es_MX-claude-high", "lang": "es", "label": "Claude (Español MX, mujer)", "size_mb": 110},
+    {"id": "vits-piper-it_IT-paola-medium", "lang": "it", "label": "Paola (Italiano, donna)", "size_mb": 64},
+    {"id": "vits-piper-it_IT-riccardo-x_low", "lang": "it", "label": "Riccardo (Italiano, uomo)", "size_mb": 28},
+    {"id": "vits-piper-pt_BR-faber-medium", "lang": "pt", "label": "Faber (Português BR, masculino)", "size_mb": 64},
+    {"id": "vits-piper-pt_PT-tugao-medium", "lang": "pt", "label": "Tugão (Português PT, masculino)", "size_mb": 64},
+    {"id": "vits-piper-nl_NL-ronnie-medium", "lang": "nl", "label": "Ronnie (Nederlands, man)", "size_mb": 64},
+    {"id": "vits-piper-nl_BE-nathalie-medium", "lang": "nl", "label": "Nathalie (Vlaams, vrouw)", "size_mb": 64},
+    {"id": "vits-piper-pl_PL-darkman-medium", "lang": "pl", "label": "Darkman (Polski, mężczyzna)", "size_mb": 64},
+    {"id": "vits-piper-pl_PL-zenski_wg_glos-medium", "lang": "pl", "label": "Żeński (Polski, kobieta)", "size_mb": 64},
+    {"id": "vits-piper-cs_CZ-jirka-medium", "lang": "cs", "label": "Jirka (Čeština)", "size_mb": 64},
+    {"id": "vits-piper-ro_RO-mihai-medium", "lang": "ro", "label": "Mihai (Română)", "size_mb": 64},
+    {"id": "vits-piper-hu_HU-anna-medium", "lang": "hu", "label": "Anna (Magyar, nő)", "size_mb": 64},
+    {"id": "vits-piper-el_GR-rapunzelina-low", "lang": "el", "label": "Rapunzelina (Ελληνικά)", "size_mb": 64},
+    {"id": "vits-piper-sv_SE-lisa-medium", "lang": "sv", "label": "Lisa (Svenska, kvinna)", "size_mb": 64},
+    {"id": "vits-piper-da_DK-talesyntese-medium", "lang": "da", "label": "Talesyntese (Dansk)", "size_mb": 64},
+    {"id": "vits-piper-fi_FI-harri-medium", "lang": "fi", "label": "Harri (Suomi)", "size_mb": 64},
+    {"id": "vits-piper-no_NO-talesyntese-medium", "lang": "nb", "label": "Talesyntese (Norsk)", "size_mb": 64},
+    {"id": "vits-piper-ru_RU-irina-medium", "lang": "ru", "label": "Ирина (Русский, женский)", "size_mb": 64},
+    {"id": "vits-piper-ru_RU-dmitri-medium", "lang": "ru", "label": "Дмитрий (Русский, мужской)", "size_mb": 64},
+    {"id": "vits-piper-uk_UA-ukrainian_tts-medium", "lang": "uk", "label": "Українська", "size_mb": 64},
+    {"id": "vits-piper-ar_JO-kareem-medium", "lang": "ar", "label": "كريم (العربية)", "size_mb": 64},
+    {"id": "vits-piper-fa_IR-gyro-medium", "lang": "fa", "label": "Gyro (فارسی)", "size_mb": 64},
+    {"id": "vits-piper-hi_IN-priyamvada-medium", "lang": "hi", "label": "प्रियंवदा (हिन्दी)", "size_mb": 64},
+    {"id": "vits-piper-vi_VN-vais1000-medium", "lang": "vi", "label": "VAIS (Tiếng Việt)", "size_mb": 64},
+    {"id": "vits-piper-id_ID-news_tts-medium", "lang": "id", "label": "News (Bahasa Indonesia)", "size_mb": 64},
+    {"id": "vits-piper-zh_CN-huayan-medium", "lang": "zh", "label": "华妍 (中文)", "size_mb": 64},
 ]
 STT_MODELS = [
     {"id": "sherpa-onnx-whisper-turbo", "label": "Whisper Turbo (99 languages, best)", "size_mb": 538},
@@ -78,7 +109,7 @@ def installed() -> dict[str, list[str]]:
 def default_voice(language: str = "") -> str:
     """The voice to use when none was chosen: one matching ``language`` if installed, else any."""
     voices = installed()["voices"]
-    language = (language or "").lower()
+    language = {"nb": "no", "zh-tw": "zh"}.get((language or "").lower(), (language or "").lower())
     for name in voices:
         if language and (f"-{language}_" in name.lower() or f"-{language}-" in name.lower()):
             return name
