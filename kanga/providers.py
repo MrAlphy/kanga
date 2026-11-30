@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import io
+import re
 import time
 import wave
 from typing import Any
@@ -104,10 +105,27 @@ def tts(text: str, voice_id: str = "", speed: float = 1.0, speaker: int = 0, lan
 GEMINI_NATIVE = "https://generativelanguage.googleapis.com/v1beta"
 
 
-def _gemini(model: str, body: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
+def _gemini_current(kind: str) -> str:
+    """Google renames preview models; find the current one for ``kind`` ("tts" or "text") in the live list."""
+    names = [m.removeprefix("models/") for m in cloud.list_models("gemini")]
+    if kind == "tts":
+        pool = [m for m in names if "tts" in m]
+    else:
+        pool = [m for m in names if "flash" in m and not any(x in m for x in ("tts", "image", "live", "audio", "lite"))]
+    pool.sort(key=lambda m: ("preview" in m or "exp" in m, [-int(x) for x in re.findall(r"\d+", m)][:2]))
+    return pool[0] if pool else ""
+
+
+def _gemini(model: str, body: dict[str, Any], headers: dict[str, str], kind: str = "text") -> dict[str, Any]:
     model = model.removeprefix("models/")
+    clean = {k: v for k, v in headers.items() if k != "Authorization"}
     response = requests.post(f"{GEMINI_NATIVE}/models/{model}:generateContent", json=body, timeout=TIMEOUT,
-                             headers={k: v for k, v in headers.items() if k != "Authorization"})
+                             headers=clean)
+    if response.status_code == 404:  # the model was retired or renamed: use the current one
+        current = _gemini_current(kind)
+        if current and current != model:
+            response = requests.post(f"{GEMINI_NATIVE}/models/{current}:generateContent", json=body,
+                                     timeout=TIMEOUT, headers=clean)
     return _check(response).json()
 
 
@@ -123,7 +141,7 @@ def _gemini_tts(text: str, model: str, voice: str, headers: dict[str, str]) -> b
     body = {"contents": [{"parts": [{"text": text[:8000]}]}],
             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice or "Kore"}}}}}
-    for part in _gemini_parts(_gemini(model or "gemini-2.5-flash-preview-tts", body, headers)):
+    for part in _gemini_parts(_gemini(model or "gemini-2.5-flash-preview-tts", body, headers, "tts")):
         data = (part.get("inlineData") or part.get("inline_data") or {}).get("data")
         if data:
             return pcm16_to_wav(base64.b64decode(data), 24000)
