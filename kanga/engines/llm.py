@@ -325,6 +325,7 @@ def complete(messages: list[dict[str, Any]], **options: Any) -> str:
                              json=_payload(messages, model, options, False), timeout=600)
     if response.status_code >= 400:
         raise Unavailable("llm.request_failed", response.text[:300])
+    response.encoding = "utf-8"
     data = response.json()
     return _strip_think(data["choices"][0]["message"].get("content") or "")
 
@@ -340,6 +341,9 @@ def stream(messages: list[dict[str, Any]], **options: Any) -> Iterator[dict[str,
                        json=_payload(messages, model, options, True), timeout=(10, 600)) as response:
         if response.status_code >= 400:
             raise Unavailable("llm.request_failed", response.text[:300])
+        # SSE has no charset in its content type, and requests would fall back
+        # to ISO-8859-1 for text/* - which turns "Karaköy" into "KarakÃ¶y".
+        response.encoding = "utf-8"
         for raw in response.iter_lines(decode_unicode=True):
             if not raw or not raw.startswith("data:"):
                 continue

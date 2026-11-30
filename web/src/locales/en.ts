@@ -84,7 +84,7 @@ const en: Record<string, string> = {
   "models.hf_placeholder": "Search GGUF models, e.g. qwen, gemma, llama, mistral…", "models.layers": "layers",
   "models.hybrid": "hybrid attention", "models.quality": "quality", "models.engine": "Engine", "models.running": "Running",
   "models.idle": "Idle", "models.not_installed": "Not installed", "models.install_runtime": "Install llama.cpp",
-  "models.context_limit": "Context limit", "models.auto_ctx": "Auto ({ctx})", "models.max_gpu": "max on GPU: {f16} (F16) / {q8} (Q8)",
+  "models.context_limit": "Context limit", "models.auto_ctx": "Auto ({ctx})", "models.max_gpu": "max on GPU: {f16} (F16) · {q8} (Q8) · {q4} (Q4)",
   "models.reload_hint": "Changes apply the next time the model loads.", "models.logs": "Logs", "models.import": "Import from this PC",
   "models.import_hint": "Models found in LM Studio or Ollama on this computer. Importing copies them onto the drive.",
   "models.imported": "Imported to the drive.", "models.download_started": "Download started - it continues in the background.",

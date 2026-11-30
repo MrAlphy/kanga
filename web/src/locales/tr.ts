@@ -84,7 +84,7 @@ const tr: Record<string, string> = {
   "models.hf_placeholder": "GGUF model ara, örn. qwen, gemma, llama, mistral…", "models.layers": "katman",
   "models.hybrid": "karma dikkat", "models.quality": "kalite", "models.engine": "Motor", "models.running": "Çalışıyor",
   "models.idle": "Beklemede", "models.not_installed": "Kurulu değil", "models.install_runtime": "llama.cpp'yi kur",
-  "models.context_limit": "Bağlam sınırı", "models.auto_ctx": "Otomatik ({ctx})", "models.max_gpu": "GPU'da en fazla: {f16} (F16) / {q8} (Q8)",
+  "models.context_limit": "Bağlam sınırı", "models.auto_ctx": "Otomatik ({ctx})", "models.max_gpu": "GPU'da en fazla: {f16} (F16) · {q8} (Q8) · {q4} (Q4)",
   "models.reload_hint": "Değişiklik model bir sonraki yüklenişinde uygulanır.", "models.logs": "Kayıtlar", "models.import": "Bu bilgisayardan içe aktar",
   "models.import_hint": "Bu bilgisayardaki LM Studio veya Ollama modelleri. İçe aktarmak onları sürücüye kopyalar.",
   "models.imported": "Sürücüye aktarıldı.", "models.download_started": "İndirme başladı - arka planda devam eder.",

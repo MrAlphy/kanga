@@ -5,7 +5,7 @@ import type { LocalModel, Plan, Prefs } from "../api";
 import { Callout, DownloadsPanel, Field } from "../components/ui";
 import { useStore } from "../store";
 
-interface Rec { id: string; repo: string; title: string; params: number; active?: number; vision: boolean; tags: string[]; iq: number; est_size_gb: number; fit: string; plan: Plan; recommended: boolean; exact: boolean }
+interface Rec { id: string; repo: string; title: string; params: number; active?: number; moe?: boolean; vision: boolean; tags: string[]; iq: number; est_size_gb: number; fit: string; plan: Plan; recommended: boolean; exact: boolean }
 interface RepoFile { path: string; name: string; size_gb: number; quant: string; plan: Plan; score: number; quality: number; best?: boolean }
 interface PlanInfo { meta: Record<string, number | string>; plan: Plan; max_context: Record<string, number>; measured: { tps?: number } }
 
@@ -153,7 +153,7 @@ export default function ModelsPage() {
                         {r.recommended && <span className="tag accent"><Star size={11} fill="currentColor" />{t("models.best_for_you")}</span>}
                         {r.vision && <span className="tag"><Eye size={11} /></span>}
                         {r.tags.map((tag) => <span key={tag} className="tag">{t(`tag.${tag}`)}</span>)}</b>
-                      <span className="faint">~{r.est_size_gb} GB · {r.active ? t("models.moe", { total: r.params, active: r.active }) : `${r.params}B`} · {"★".repeat(r.iq)}{"☆".repeat(5 - r.iq)}</span>
+                      <span className="faint">~{r.est_size_gb} GB · {r.moe && r.active ? t("models.moe", { total: r.params, active: r.active }) : `${r.params}B`} · {"★".repeat(r.iq)}{"☆".repeat(5 - r.iq)}</span>
                       <PlanBadges plan={r.plan} />
                     </div>
                     {installed ? <span className="tag ok"><Check size={12} />{t("common.installed")}</span> : dl ? <span className="tag accent">{Math.round(dl.percent)}%</span> : (
@@ -220,7 +220,7 @@ export default function ModelsPage() {
                 <div className="label">{t("models.context_limit")}</div>
                 <input type="range" min={0} max={Number(activePlan.meta.context_length) || 32768} step={4096} value={ctxOverride}
                   onChange={(e) => save({ llm_context_override: Number(e.target.value) })} />
-                <span className="faint">{ctxOverride ? fmtCtx(ctxOverride) : t("models.auto_ctx", { ctx: fmtCtx(activePlan.plan.ctx) })} · {t("models.max_gpu", { f16: fmtCtx(activePlan.max_context.f16), q8: fmtCtx(activePlan.max_context.q8_0) })}</span>
+                <span className="faint">{ctxOverride ? fmtCtx(ctxOverride) : t("models.auto_ctx", { ctx: fmtCtx(activePlan.plan.ctx) })} · {t("models.max_gpu", { f16: fmtCtx(activePlan.max_context.f16), q8: fmtCtx(activePlan.max_context.q8_0), q4: fmtCtx(activePlan.max_context.q4_0) })}</span>
                 <span className="faint">{t("models.reload_hint")}</span>
               </div>
             )}

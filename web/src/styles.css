@@ -139,7 +139,9 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .chat-item:hover { background: var(--hover); color: var(--text); }
 .chat-item.on { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
 .chat-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.chat-top { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.chat-top { display: flex; align-items: center; gap: 8px; padding: 12px 22px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; min-width: 0; }
+.chat-top > b { min-width: 0; flex: 0 1 auto; }
+.chat-top .chip { white-space: nowrap; }
 .messages { flex: 1; overflow: auto; padding: 24px 22px 10px; }
 .messages-inner { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 .msg { display: flex; gap: 12px; }

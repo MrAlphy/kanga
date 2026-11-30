@@ -26,12 +26,29 @@ function Pre({ children }: { children?: ReactNode }) {
   );
 }
 
+const cells = (line: string) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").length;
+
+/** Small models often emit a table delimiter row with the wrong number of
+ * columns (e.g. "| :--- | :--- :--- |"), which breaks GFM tables. Rebuild it. */
+export function repairTables(text: string): string {
+  const lines = text.split("\n");
+  for (let i = 1; i < lines.length; i++) {
+    const header = lines[i - 1];
+    const line = lines[i];
+    if (/^\s*\|.*\|\s*$/.test(header) && /^\s*\|?[\s:|-]+\|?\s*$/.test(line) && line.includes("-")) {
+      const n = cells(header);
+      if (cells(line) !== n) lines[i] = `|${" --- |".repeat(n)}`;
+    }
+  }
+  return lines.join("\n");
+}
+
 export const Markdown = memo(function Markdown({ text }: { text: string }) {
   return (
     <div className="md">
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
         components={{ pre: Pre, a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a> }}>
-        {text}
+        {repairTables(text)}
       </ReactMarkdown>
     </div>
   );

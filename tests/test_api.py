@@ -129,3 +129,29 @@ def test_downloads_retry_on_network_errors(tmp_path, monkeypatch):
             break
         time.sleep(0.1)
     assert seen_retry and downloads.get(job["id"])["status"] == "error"
+
+
+def test_streamed_answers_are_utf8_even_without_charset(monkeypatch):
+    """Regression: SSE without charset must not be decoded as Latin-1."""
+    from http.server import BaseHTTPRequestHandler
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for piece in ["Karaköy'de ", "çay ", "içtik ☕"]:
+                chunk = {"choices": [{"delta": {"content": piece}}]}
+                self.wfile.write(f"data: {__import__('json').dumps(chunk, ensure_ascii=False)}\n\n".encode())
+            self.wfile.write(b"data: [DONE]\n\n")
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setattr(llm, "endpoint", lambda: (f"http://127.0.0.1:{server.server_port}/v1", {}, "m"))
+    text = "".join(c.get("delta", "") for c in llm.stream([{"role": "user", "content": "x"}]))
+    server.shutdown()
+    assert text == "Karaköy'de çay içtik ☕"
