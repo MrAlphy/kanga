@@ -63,11 +63,13 @@ Bir konu yaz. Kanga belgeseli bölüm bölüm yazar, seslendirir, serbest lisans
 1. **Video → Belgesel**, bir konu yaz ("Kapadokya peribacalarının hikâyesi"), süreyi (3-20 dk) ve dili seç.
 2. Kimin yazacağını ve kimin seslendireceğini seç - örneğin senaryo için bu bilgisayarda **Gemma 4 E4B**, ses için **Google Gemini** (AI Studio'dan ücretsiz anahtar) ya da tamamen çevrimdışı yerel bir ses.
 3. **Oluştur**'a bas. Kanga:
-   - önce bölümleri planlar, sonra her bölümü hikâyenin o ana kadarki akışını bilerek yazar - küçük yerel modeller bile 10 dakikadan uzun metinde tutarlı kalır;
+   - önce bölümleri planlar, sonra her bölümü hikâyenin o ana kadarki akışını bilerek yazar - küçük yerel modeller bile uzun metinlerde tutarlı kalır;
    - seslendirmeyi birkaç uzun parça hâlinde alır (bulutun ücretsiz katmanları dakikada birkaç isteğe izin verir; Kanga sınırı kendisi bekler) ve her altyazıyı konuşmadaki duraklamalara göre zamanlar;
    - her cümleyi görselleştirir: Wikimedia Commons fotoğrafları, haritaları ve sanat eserleri (yalnızca para kazanılan kullanıma izin veren lisanslar, kaynakça otomatik), ücretsiz anahtarla Pexels / Pixabay stok videosu ya da yerel modelin çizdiği görseller;
    - yavaş kamera hareketleri, geçişler, sesin altında kısılan bir müzik (seninki ya da o an üretilen, lisans derdi olmayan bir müzik) ve stilli altyazılar ekler.
 4. Elinde **MP4** ve bir **YouTube paketi** olur: başlık, bölüm zaman damgaları ve görsel kaynakçası içeren açıklama, etiketler, altyazı (`.srt`) ve üzerinde başlık yazan 1280×720 kapak görseli. Her videoyu sahne düzenleyicide yeniden açıp bir cümleyi ya da görüntüyü değiştirebilir, tekrar oluşturabilirsin.
+
+<img src="docs/screenshots/documentary.jpg" alt="YouTube paketiyle bitmiş bir belgesel" width="900" />
 
 ## Hızlı başlangıç
 

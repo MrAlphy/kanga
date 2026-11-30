@@ -73,11 +73,13 @@ Type a topic. Kanga writes a documentary chapter by chapter, narrates it, finds 
 1. **Video → Documentary**, type a topic ("The story of Cappadocia's fairy chimneys"), pick the length (3-20 min) and language.
 2. Choose who writes and who speaks - for example **Gemma 4 E4B** on this PC for the script and **Google Gemini** for the voice (a free key from AI Studio), or everything offline with a local voice.
 3. Press **Generate**. Kanga:
-   - plans the chapters, then writes each one with the story so far in mind - small local models stay coherent for 10+ minutes;
+   - plans the chapters, then writes each one with the story so far in mind - so even small local models stay coherent over a long script;
    - records the narration in a few long takes (cloud free tiers allow only a few requests a minute; Kanga waits out rate limits on its own) and times every subtitle from the pauses in the speech;
    - illustrates every sentence: Wikimedia Commons photos, maps and artworks (only licences that allow monetised use, attribution collected for you), Pexels / Pixabay stock video with a free key, or images painted by a local model;
    - adds slow camera moves, fades, a music bed (yours, or one generated on the spot - nothing to license) that ducks under the voice, and styled subtitles;
 4. You get the **MP4** and a **YouTube pack**: title, description with chapter timestamps and image credits, tags, subtitles (`.srt`) and a 1280×720 thumbnail with the title on it. Reopen any video in the scene editor to change a sentence or a shot and render again.
+
+<img src="docs/screenshots/documentary.jpg" alt="A finished documentary with its YouTube pack" width="900" />
 
 ## Features
 

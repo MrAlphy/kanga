@@ -35,6 +35,14 @@ def ffmpeg_exe() -> str:
     return found
 
 
+def launch(pw):
+    """Microsoft Edge (always on Windows), else Playwright's Chromium."""
+    try:
+        return pw.chromium.launch(channel="msedge")
+    except Exception:  # noqa: BLE001
+        return pw.chromium.launch(channel="chromium")
+
+
 def settle(page: Page, seconds: float = 1.2) -> None:
     page.wait_for_load_state("networkidle")
     time.sleep(seconds)
@@ -84,7 +92,7 @@ def demo(url: str, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp())
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = launch(pw)
         context = browser.new_context(viewport={"width": 1280, "height": 760}, device_scale_factor=1,
                                       record_video_dir=str(tmp), record_video_size={"width": 1280, "height": 760})
         page = context.new_page()
@@ -133,7 +141,7 @@ def demo(url: str, out: Path) -> None:
     subprocess.run([ff, "-y", "-i", str(recording), "-c:v", "libx264", "-preset", "slow", "-crf", "24",
                     "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(mp4)], check=True, capture_output=True)
     palette = tmp / "palette.png"
-    scale = "fps=10,scale=960:-1:flags=lanczos"
+    scale = "setpts=PTS/1.5,fps=8,scale=800:-1:flags=lanczos"  # 1.5x speed keeps the GIF small
     subprocess.run([ff, "-y", "-i", str(mp4), "-vf", f"{scale},palettegen=stats_mode=diff", str(palette)],
                    check=True, capture_output=True)
     subprocess.run([ff, "-y", "-i", str(mp4), "-i", str(palette), "-lavfi",
@@ -151,7 +159,7 @@ def main() -> None:
     args = parser.parse_args()
     if not args.no_shots:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch()
+            browser = launch(pw)
             page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1.5)
             screenshots(page, args.url)
             browser.close()
