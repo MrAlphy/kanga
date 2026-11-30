@@ -36,7 +36,7 @@ from . import providers, settings, translate
 from .engines import llm
 
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
-UA = {"User-Agent": "Kanga/1.0 (portable AI studio; https://github.com/kanga-ai/kanga)"}
+UA = {"User-Agent": "Kanga/1.0 (portable AI studio; https://github.com/mrtoksik78/kanga)"}
 WORDS_PER_MINUTE = 140
 # Licences that allow use in a monetised video (attribution / share-alike are fine, NC / ND are not).
 LICENCE_OK = re.compile(r"^(cc0|cc[ -]by(-sa)?( \d\.\d)?|public domain|pd\b|pdm|no restrictions)", re.I)

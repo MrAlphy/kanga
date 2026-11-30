@@ -8,7 +8,7 @@
 Sohbet · Ajan · Belgesel ve Shorts · Görsel · Ses · Çeviri · Tarayıcı<br/>
 Herhangi bir Windows bilgisayara tak, çift tıkla. Kurulum yok, hiçbir şey bellekten çıkmaz.
 
-[**⬇ İndir**](https://github.com/kanga-ai/kanga/releases/latest) · [Neler yapar](#neler-yapabilirsin) · [Belgesel](#youtube-için-belgesel-yap) · [SSS](#sss) · [English](README.md)
+[**⬇ İndir**](https://github.com/mrtoksik78/kanga/releases/latest) · [Neler yapar](#neler-yapabilirsin) · [Belgesel](#youtube-için-belgesel-yap) · [SSS](#sss) · [English](README.md)
 
 <img src="docs/demo.gif" alt="Kanga: sohbet, video stüdyosu, galeri, 34 dil" width="900" />
 
@@ -76,7 +76,7 @@ Bir konu yaz. Kanga belgeseli bölüm bölüm yazar, seslendirir, serbest lisans
 
 ## Hızlı başlangıç
 
-1. [Sürümler](https://github.com/kanga-ai/kanga/releases/latest) sayfasından `Kanga-x.y.z-portable-win64.zip` dosyasını indir.
+1. [Sürümler](https://github.com/mrtoksik78/kanga/releases/latest) sayfasından `Kanga-x.y.z-portable-win64.zip` dosyasını indir.
 2. **exFAT ya da NTFS** biçimli bir USB 3 belleğe çıkar (FAT32 4 GB'tan büyük dosya tutamaz). Bilgisayarın kendi diski de olur.
 3. `Kanga.exe`'yi çalıştır, dilini seç ve önerilen bir modeli kur - ilk açılış o bilgisayar için en iyilerini önerir.
 

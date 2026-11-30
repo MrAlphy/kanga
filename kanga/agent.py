@@ -178,7 +178,7 @@ def _wikipedia(query: str, lang: str) -> list[tuple[str, str, str]]:
     lang = (lang or "en").split("-")[0].lower()
     lang = {"nb": "no", "zh": "zh"}.get(lang, lang)
     response = requests.get(f"https://{lang}.wikipedia.org/w/api.php", timeout=15,
-                            headers={"User-Agent": "Kanga/1.0 (portable AI studio; https://github.com/kanga-ai/kanga)"},
+                            headers={"User-Agent": "Kanga/1.0 (portable AI studio; https://github.com/mrtoksik78/kanga)"},
                             params={"action": "query", "list": "search", "srsearch": query, "format": "json",
                                     "srlimit": 4, "utf8": 1})
     hits = response.json().get("query", {}).get("search", []) if response.ok else []

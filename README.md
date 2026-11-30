@@ -8,13 +8,13 @@
 Chat · Agent · Documentaries & Shorts · Images · Voice · Translate · Browse<br/>
 Plug it into any Windows PC and double-click. Nothing to install, nothing leaves the drive.
 
-[![CI](https://github.com/kanga-ai/kanga/actions/workflows/ci.yml/badge.svg)](https://github.com/kanga-ai/kanga/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/kanga-ai/kanga?color=8b7cff)](https://github.com/kanga-ai/kanga/releases)
+[![CI](https://github.com/mrtoksik78/kanga/actions/workflows/ci.yml/badge.svg)](https://github.com/mrtoksik78/kanga/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/mrtoksik78/kanga?color=8b7cff)](https://github.com/mrtoksik78/kanga/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Runs offline](https://img.shields.io/badge/runs-offline-22d3ee)
 ![Languages](https://img.shields.io/badge/UI-34%20languages-ff7ab6)
 
-[**⬇ Download**](https://github.com/kanga-ai/kanga/releases/latest) · [What it does](#what-you-can-do) · [Documentaries](#make-a-documentary-for-youtube) · [FAQ](#faq) · [Türkçe](README.tr.md)
+[**⬇ Download**](https://github.com/mrtoksik78/kanga/releases/latest) · [What it does](#what-you-can-do) · [Documentaries](#make-a-documentary-for-youtube) · [FAQ](#faq) · [Türkçe](README.tr.md)
 
 <img src="docs/demo.gif" alt="Kanga in action: chat, video studio, gallery, 34 languages" width="900" />
 
@@ -105,7 +105,7 @@ Type a topic. Kanga writes a documentary chapter by chapter, narrates it, finds 
 
 ## Quick start
 
-1. Download `Kanga-x.y.z-portable-win64.zip` from [Releases](https://github.com/kanga-ai/kanga/releases/latest).
+1. Download `Kanga-x.y.z-portable-win64.zip` from [Releases](https://github.com/mrtoksik78/kanga/releases/latest).
 2. Unzip it onto a USB 3 drive formatted as **exFAT or NTFS** (FAT32 cannot hold files over 4 GB). An internal disk works the same.
 3. Run `Kanga.exe`, pick your language, and install a recommended model - the first start suggests the best ones for that PC.
 
@@ -137,7 +137,7 @@ Measured on an RTX 4060 laptop (8 GB): Gemma 4 E4B answers at about 50 tokens a 
 ## Build from source
 
 ```powershell
-git clone https://github.com/kanga-ai/kanga.git; cd kanga
+git clone https://github.com/mrtoksik78/kanga.git; cd kanga
 uv venv --python 3.12; uv pip install -e ".[desktop,dev]"
 cd web; npm ci; npm run build; cd ..
 .venv\Scripts\python -m kanga          # desktop window

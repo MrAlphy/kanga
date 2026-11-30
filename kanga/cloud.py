@@ -171,7 +171,7 @@ def headers(provider: str, required: bool = True) -> dict[str, str]:
     if provider == "anthropic":
         out.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
     if provider == "openrouter":
-        out.update({"HTTP-Referer": "https://github.com/kanga-ai/kanga", "X-Title": "Kanga"})
+        out.update({"HTTP-Referer": "https://github.com/mrtoksik78/kanga", "X-Title": "Kanga"})
     return out
 
 
