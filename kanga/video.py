@@ -414,7 +414,7 @@ def gather_media(project: dict[str, Any], work: Path, check: Any, progress: Any 
         if todo and painter:
             source = "ai"
         elif todo:
-            raise VideoError("video.no_footage_source")
+            _reuse_media(scenes, todo)  # a few photos did not arrive: reuse others rather than fail the video
     if source == "gallery":
         pool = [i for i in store.list_items("image") + store.list_items("video") if not i.get("locked")]
         picks = [i for i in pool if i["id"] in set(opts.get("gallery_items") or [])] or pool
@@ -442,6 +442,31 @@ def gather_media(project: dict[str, Any], work: Path, check: Any, progress: Any 
             png = providers.image(scene["prompt"], w, h, cap="video_image")[0]
             item = providers.save_image(png, scene["prompt"], by="video", extra={"video": project["id"]})
             scene["media"] = [{"gallery": item["id"], "kind": "image"}]
+
+
+def footage_possible(project: dict[str, Any]) -> bool:
+    """Can any scene get a picture? (Offline without an image model and without own media: no.)"""
+    opts = project["options"]
+    if all(s.get("media") for s in project["scenes"]) or opts["source"] == "gallery":
+        return True
+    if providers.image_available("video_image"):
+        return True
+    if opts["source"] == "ai":
+        return False
+    try:
+        requests.head("https://commons.wikimedia.org", timeout=6, headers=UA)
+        return True
+    except requests.RequestException:
+        return online()
+
+
+def _reuse_media(scenes: list[dict[str, Any]], todo: list[dict[str, Any]]) -> None:
+    """Give scenes without footage the footage of other scenes (in turn); fail only when there is none."""
+    have = [m for s in scenes for m in (s.get("media") or [])]
+    if not have:
+        raise VideoError("video.no_footage_source")
+    for index, scene in enumerate(todo):
+        scene["media"] = [dict(have[index % len(have)])]
 
 
 def _gather_stock(project: dict[str, Any], todo: list[dict[str, Any]], source: str, check: Any,
@@ -799,6 +824,8 @@ def _run(job: dict[str, Any], opts: dict[str, Any]) -> None:
             opts["terms"] = generate_terms(opts["subject"] or opts["script"][:120], opts["script"] or
                                            " ".join(s["text"] for s in project["scenes"]))
         check()
+        if not footage_possible(project):  # say so now, not after minutes of narration
+            raise VideoError("video.no_footage_source")
         if providers.is_local("video_voice"):
             voice, total = speak_scenes(project["scenes"], opts, work, stage("voice", 8, 12))
         else:  # cloud voices: whole paragraphs per request, waits out rate limits

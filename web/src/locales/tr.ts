@@ -337,7 +337,7 @@ const tr: Record<string, string> = {
   "error.video.busy": "Zaten bir video yapılıyor - bitmesini bekle ya da iptal et.",
   "error.video.no_subject": "Bir konu ya da senaryo gir.",
   "error.video.no_script": "Senaryo boş.",
-  "error.video.no_footage_source": "Görüntü kaynağı yok: bir Pexels/Pixabay anahtarı ekle ya da bir resim modeli kur.",
+  "error.video.no_footage_source": "Görüntü bulunamadı: internete bağlan (Wikimedia, Pexels, Pixabay) ya da bir resim modeli kur / bir resim API'si seç.",
   "error.video.gallery_empty": "Galeride kullanılabilecek resim ya da video yok.",
   "error.video.media_missing": "Bir sahnenin medya dosyası eksik - ona yeni bir görüntü seç.",
   "error.video.scene_without_media": "Bir sahnenin görüntüsü yok.",

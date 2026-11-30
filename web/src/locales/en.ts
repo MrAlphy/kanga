@@ -336,7 +336,7 @@ const en: Record<string, string> = {
   "error.video.busy": "A video is already being made - wait for it or cancel it.",
   "error.video.no_subject": "Enter a subject or a script.",
   "error.video.no_script": "The script is empty.",
-  "error.video.no_footage_source": "No footage source: add a Pexels/Pixabay key or install an image model.",
+  "error.video.no_footage_source": "No pictures available: connect to the internet (Wikimedia, Pexels, Pixabay), or install an image model / pick an image API.",
   "error.video.gallery_empty": "There are no images or videos in the gallery to use.",
   "error.video.media_missing": "A scene's media file is missing - choose new footage for it.",
   "error.video.scene_without_media": "A scene has no footage.",
