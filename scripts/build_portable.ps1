@@ -81,7 +81,19 @@ Get-ChildItem $App -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recu
 # --- native engines ----------------------------------------------------------------
 function Install-Release($repo, $pattern, $dest, $tag) {
   $api = if ($tag) { "https://api.github.com/repos/$repo/releases/tags/$tag" } else { "https://api.github.com/repos/$repo/releases?per_page=5" }
-  $data = Invoke-RestMethod $api -UseBasicParsing
+  try {
+    $data = Invoke-RestMethod $api -UseBasicParsing
+  } catch {
+    # GitHub API refused (rate limit, offline): use the newest matching download in the cache.
+    $cached = Get-ChildItem $Cache -File | Where-Object { $_.Name -match $pattern -and (-not $tag -or $_.Name -like "*$tag*") } |
+      Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $cached) { throw }
+    Write-Host "    GitHub API unavailable - using cached $($cached.Name)"
+    Expand-Archive $cached.FullName -DestinationPath $dest -Force
+    $name = if ($tag) { $tag } else { $cached.BaseName }
+    Set-Content -Path "$dest\BUILD" -Value $name -Encoding ascii
+    return $name
+  }
   $releases = @($data)
   foreach ($r in $releases) {
     $asset = $r.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
