@@ -221,3 +221,28 @@ def fingerprint(hw: Hardware | None = None) -> str:
     gpu = hw.best_gpu.name if hw.best_gpu else "cpu"
     raw = f"{socket.gethostname()}|{platform.machine()}|{round(hw.ram_total_gb)}|{gpu}"
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+_live_cache: tuple[float, dict] | None = None
+
+
+def live() -> dict:
+    """Current RAM and (NVIDIA) GPU usage, cached for 2 s."""
+    global _live_cache
+    if _live_cache and time.time() - _live_cache[0] < 2:
+        return _live_cache[1]
+    total, free = memory()
+    data: dict = {"ram_total_gb": round(total, 1), "ram_used_gb": round(total - free, 1), "gpu": None}
+    binary = shutil.which("nvidia-smi") or (r"C:\Windows\System32\nvidia-smi.exe" if os.name == "nt" else None)
+    if binary and os.path.exists(binary):
+        out = _run([binary, "--query-gpu=memory.used,memory.total,utilization.gpu,temperature.gpu",
+                    "--format=csv,noheader,nounits"], timeout=3)
+        parts = [p.strip() for p in out.splitlines()[0].split(",")] if out.strip() else []
+        if len(parts) >= 4:
+            try:
+                data["gpu"] = {"used_gb": round(float(parts[0]) / 1024, 1), "total_gb": round(float(parts[1]) / 1024, 1),
+                               "util": int(float(parts[2])), "temp": int(float(parts[3]))}
+            except ValueError:
+                pass
+    _live_cache = (time.time(), data)
+    return data

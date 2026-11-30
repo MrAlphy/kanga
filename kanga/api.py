@@ -122,6 +122,11 @@ def system() -> dict:
             "host": hardware.fingerprint(hw), "drive": usb.here(), "storage": store.storage_usage()}
 
 
+@app.get("/api/system/live")
+def system_live() -> dict:
+    return hardware.live()
+
+
 @app.get("/api/settings")
 def get_settings() -> dict:
     return settings.public()
@@ -226,6 +231,13 @@ def chat_update(chat_id: str, payload: dict = Body(...)) -> dict:
     for key in ("title", "persona", "pinned", "options"):
         if key in payload:
             data[key] = payload[key]
+    if isinstance(payload.get("append"), dict):
+        # e.g. an image generated from the chat composer (/img ...)
+        import uuid as _uuid
+
+        item = payload["append"]
+        data["messages"].append({"id": _uuid.uuid4().hex[:10], "role": "user" if item.get("role") == "user" else "assistant",
+                                 "content": str(item.get("content", ""))[:20000], "created": time.time()})
     if "messages" in payload and isinstance(payload["messages"], list):
         ids = {m.get("id") for m in payload["messages"]}
         data["messages"] = [m for m in data["messages"] if m.get("id") in ids]

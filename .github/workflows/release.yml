@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v5
+      - name: Build portable Kanga
+        shell: pwsh
+        run: ./scripts/build_portable.ps1 -Out "$env:RUNNER_TEMP\Kanga" -Zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kanga-portable
+          path: ${{ runner.temp }}/*.zip
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: ${{ runner.temp }}/*.zip
+          generate_release_notes: true

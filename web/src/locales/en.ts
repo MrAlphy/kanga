@@ -21,6 +21,7 @@ const en: Record<string, string> = {
   "chat.privacy": "Runs on your hardware. Nothing leaves this drive.", "chat.confirm_delete": "Delete this chat?",
   "chat.doc_too_long": "This document has ~{tokens} tokens; the model's context is {ctx}. Only part of it may fit.",
   "chat.nothing_to_regenerate": "Nothing to regenerate.", "chat.retry": "No answer yet - try again",
+  "chat.painting": "Painting…", "chat.no_image_model": "No image model yet - open Image to download one.", "chat.voice_mode": "Voice", "chat.voice_mode_hint": "Hands-free: speak, Kanga answers out loud",
   "persona.assistant": "Assistant", "persona.coder": "Coder", "persona.writer": "Writer", "persona.teacher": "Teacher",
   "persona.analyst": "Analyst", "persona.translator": "Translator", "persona.summarizer": "Summarizer",
 
@@ -112,7 +113,7 @@ const en: Record<string, string> = {
   "drive.clone_done": "Done - Kanga is ready on {target}.", "drive.speed": "Drive speed", "drive.speed_hint": "Model loading time depends mostly on read speed.",
   "drive.run_test": "Run test", "drive.read": "Read", "drive.write": "Write",
   "drive.verdict.fast": "Fast - models load quickly.", "drive.verdict.ok": "OK - big models take a while to load.",
-  "drive.verdict.slow": "Slow - use a USB 3 port/drive, or keep big models on an SSD.", "drive.host": "This computer",
+  "drive.verdict.slow": "Slow - use a USB 3 port/drive, or keep big models on an SSD.", "drive.monitor": "Live usage", "drive.host": "This computer",
   "drive.host_hint": "Kanga keeps a separate tuning profile for every computer you plug into.",
 
   "settings.title": "Settings", "settings.subtitle": "Language, translation bridge, privacy and personas.",

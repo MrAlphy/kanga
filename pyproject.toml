@@ -22,7 +22,7 @@ dependencies = [
   "requests>=2.31",
   "cryptography>=42",
   "numpy>=1.26",
-  "sherpa-onnx>=1.12.30,<2",  # 2.x dropped the built-in eSpeak frontend Piper voices need
+  "sherpa-onnx==1.12.40",  # newer builds dropped the built-in eSpeak frontend Piper voices need
   "pypdf>=4",
 ]
 

@@ -18,6 +18,14 @@ export default function DrivePage() {
   const [withData, setWithData] = useState(false);
   const clone = live.clone as { running?: boolean; percent?: number; status?: string; current?: string; target?: string; error?: string };
 
+  const [liveStats, setLiveStats] = useState<{ ram_total_gb: number; ram_used_gb: number; gpu: { used_gb: number; total_gb: number; util: number; temp: number } | null } | null>(null);
+  useEffect(() => {
+    const tick = () => api.get<NonNullable<typeof liveStats>>("/api/system/live").then(setLiveStats).catch(() => {});
+    tick();
+    const id = setInterval(tick, 2000);
+    return () => clearInterval(id);
+  }, []);
+
   const load = useCallback(() => {
     api.get<{ drives: DriveInfo[] }>("/api/usb/drives").then((r) => setDrives(r.drives)).catch(fail);
     api.get<{ items: LocalModel[] }>("/api/llm/models").then((r) => setModels(r.items)).catch(() => {});
@@ -108,6 +116,19 @@ export default function DrivePage() {
               </>
             )}
           </section>
+          {liveStats && (
+            <section className="card stack">
+              <h3 className="card-title">{t("drive.monitor")}</h3>
+              <span className="faint">RAM · {liveStats.ram_used_gb} / {liveStats.ram_total_gb} GB</span>
+              <Progress value={(liveStats.ram_used_gb / liveStats.ram_total_gb) * 100} />
+              {liveStats.gpu && (
+                <>
+                  <span className="faint">VRAM · {liveStats.gpu.used_gb} / {liveStats.gpu.total_gb} GB · {liveStats.gpu.util}% · {liveStats.gpu.temp}°C</span>
+                  <Progress value={(liveStats.gpu.used_gb / liveStats.gpu.total_gb) * 100} />
+                </>
+              )}
+            </section>
+          )}
           <section className="card stack">
             <h3 className="card-title">{t("drive.host")}</h3>
             <span className="faint">{system?.hardware.best_gpu?.name || t("models.cpu_only")} · {system?.hardware.ram_total_gb} GB RAM</span>

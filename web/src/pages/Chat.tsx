@@ -39,6 +39,36 @@ export default function ChatPage() {
   const audio = useRef<HTMLAudioElement | null>(null);
   const llm = live.llm ?? status?.llm;
   const bridge = prefs?.translate_chat ?? false;
+  const [voiceMode, setVoiceMode] = useState(() => { try { return localStorage.getItem("kanga.voiceMode") === "1"; } catch { return false; } });
+  const voiceModeRef = useRef(voiceMode);
+  useEffect(() => { voiceModeRef.current = voiceMode; try { localStorage.setItem("kanga.voiceMode", voiceMode ? "1" : "0"); } catch { /* ignore */ } }, [voiceMode]);
+
+  /** "/img a cat on the moon" - paint inside the conversation. */
+  const paintInChat = async (chat: Chat, command: string, prompt: string) => {
+    setInput(""); setBusy(true); setPhase("chat.painting"); setDraft("");
+    setCurrent({ ...chat, messages: [...chat.messages, { id: `tmp-${Date.now()}`, role: "user", content: command, created: Date.now() / 1000 }] });
+    try {
+      await api.patch(`/api/chats/${chat.id}`, { append: { role: "user", content: command } });
+      const packs = (await api.get<{ items: { id: string; installed: boolean }[] }>("/api/hub/image-packs")).items.filter((p) => p.installed);
+      if (!packs.length) { toast(t("chat.no_image_model"), "error"); return; }
+      const job = await api.post<{ job_id: string; final_prompt: string }>("/api/image/generate", { prompt, pack: packs[0].id, translate: true });
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 900));
+        const s = await api.get<{ status: string; items?: string[]; error?: { message?: string } | null; preview?: string }>(`/api/image/jobs/${job.job_id}`);
+        if (s.preview) setDraft(`![](${s.preview})`);
+        if (s.status === "completed") {
+          const alt = prompt.replace(/[[\]]/g, "");
+          const images = (s.items || []).map((id) => `![${alt}](/api/gallery/${id}/file/image.png)`).join("\n");
+          const body = `${images}\n\n*${job.final_prompt}*`;
+          await api.patch(`/api/chats/${chat.id}`, { append: { role: "assistant", content: body } });
+          break;
+        }
+        if (["failed", "cancelled", "missing"].includes(s.status)) { toast(`${t("image.failed")} ${s.error?.message || ""}`, "error"); break; }
+      }
+    } catch (e) { fail(e); } finally {
+      setBusy(false); setPhase(""); setDraft(""); open(chat.id); loadList();
+    }
+  };
 
   const loadList = useCallback(async () => {
     try { setChats((await api.get<{ items: Chat[] }>("/api/chats")).items); } catch (e) { fail(e); }
@@ -73,6 +103,7 @@ export default function ChatPage() {
       case "model_delta": setModelDraft((d) => d + (event.text || "")); break;
       case "final":
         setCurrent((c) => (c && c.id === chatId ? { ...c, title: event.title || c.title, messages: [...c.messages, event.message!] } : c));
+        if (voiceModeRef.current && event.message) speak(event.message);
         setDraft("");
         setModelDraft("");
         break;
@@ -81,12 +112,14 @@ export default function ChatPage() {
     }
   };
 
-  const send = async (regenerate = false) => {
-    const content = input.trim();
+  const send = async (regenerate = false, override?: string) => {
+    const content = (override ?? input).trim();
     if (busy || (!content && !regenerate && !attachments.length)) return;
     let chat = current;
     if (!chat) chat = await newChat();
     if (!chat) return;
+    const imageCommand = !regenerate && content.match(/^\/(img|image|resim|çiz|ciz)\s+(.+)/is);
+    if (imageCommand) return paintInChat(chat, content, imageCommand[2]);
     const chatId = chat.id;
     if (!regenerate) {
       const optimistic: Message = { id: `tmp-${Date.now()}`, role: "user", content, created: Date.now() / 1000,
@@ -132,6 +165,7 @@ export default function ChatPage() {
         const wav = await recorder.current.stop();
         setPhase("chat.transcribing");
         const result = await api.raw<{ text: string }>(`/api/voice/stt?lang=${prefs?.user_language || ""}`, wav);
+        if (voiceModeRef.current && result.text.trim()) { setPhase(""); send(false, result.text); return; }
         setInput((v) => (v ? `${v} ${result.text}` : result.text));
       } catch (e) { fail(e); } finally { setPhase(""); }
       return;
@@ -209,6 +243,9 @@ export default function ChatPage() {
             {personas.map((p) => <option key={p.id} value={p.id}>{p.custom ? p.name : t(p.name)}</option>)}
           </select>
           <span className="grow" />
+          <button className={`chip ${voiceMode ? "on" : ""}`} onClick={() => setVoiceMode(!voiceMode)} title={t("chat.voice_mode_hint")}>
+            <Volume2 size={13} />{t("chat.voice_mode")}
+          </button>
           <BridgeToggle value={bridge} onChange={(v) => save({ translate_chat: v })} />
           <button className="chip" onClick={() => go("models")} title={t("chat.brain")}>
             <span className={`dot ${llm?.loading ? "warn pulse" : llm?.running ? "ok" : ""}`} />

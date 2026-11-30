@@ -21,6 +21,7 @@ const tr: Record<string, string> = {
   "chat.privacy": "Kendi donanımında çalışır. Hiçbir şey bu sürücüden çıkmaz.", "chat.confirm_delete": "Bu sohbet silinsin mi?",
   "chat.doc_too_long": "Bu belge ~{tokens} token; modelin bağlamı {ctx}. Sadece bir kısmı sığabilir.",
   "chat.nothing_to_regenerate": "Yeniden üretilecek bir şey yok.", "chat.retry": "Henüz cevap yok - tekrar dene",
+  "chat.painting": "Çiziliyor…", "chat.no_image_model": "Henüz resim modeli yok - indirmek için Resim'i aç.", "chat.voice_mode": "Sesli", "chat.voice_mode_hint": "Eller serbest: konuş, Kanga sesli cevaplasın",
   "persona.assistant": "Asistan", "persona.coder": "Yazılımcı", "persona.writer": "Yazar", "persona.teacher": "Öğretmen",
   "persona.analyst": "Analist", "persona.translator": "Çevirmen", "persona.summarizer": "Özetleyici",
 
@@ -112,7 +113,7 @@ const tr: Record<string, string> = {
   "drive.clone_done": "Tamam - Kanga {target} üzerinde hazır.", "drive.speed": "Sürücü hızı", "drive.speed_hint": "Model yükleme süresi büyük ölçüde okuma hızına bağlıdır.",
   "drive.run_test": "Testi başlat", "drive.read": "Okuma", "drive.write": "Yazma",
   "drive.verdict.fast": "Hızlı - modeller çabuk yüklenir.", "drive.verdict.ok": "İdare eder - büyük modellerin yüklenmesi biraz sürer.",
-  "drive.verdict.slow": "Yavaş - USB 3 port/sürücü kullan ya da büyük modelleri SSD'de tut.", "drive.host": "Bu bilgisayar",
+  "drive.verdict.slow": "Yavaş - USB 3 port/sürücü kullan ya da büyük modelleri SSD'de tut.", "drive.monitor": "Canlı kullanım", "drive.host": "Bu bilgisayar",
   "drive.host_hint": "Kanga taktığın her bilgisayar için ayrı bir ayar profili tutar.",
 
   "settings.title": "Ayarlar", "settings.subtitle": "Dil, çeviri köprüsü, gizlilik ve kişilikler.",

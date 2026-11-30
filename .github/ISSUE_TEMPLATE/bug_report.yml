@@ -1,0 +1,22 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Diagnostics
+      description: Run `Kanga.exe doctor` (or `python -m kanga doctor`) and paste the output. It contains no personal data.
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Models › Logs, or `data/logs/kanga.log` on the drive.
+      render: text

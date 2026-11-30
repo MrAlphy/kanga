@@ -1,0 +1,192 @@
+import io
+import zipfile
+
+import pytest
+
+from kanga import documents, gguf, hardware, optimizer, paths, store, translate, vault
+from tests.conftest import gguf_bytes, kv_bool_array, kv_u32, write_gguf
+
+GB = 1024 ** 3
+
+
+# --- GGUF -------------------------------------------------------------------
+
+def test_metadata_basic_and_vocab():
+    meta = gguf.normalise(gguf.read_raw(gguf_bytes("llama", layers=32, kv_heads=8)))
+    assert meta["architecture"] == "llama"
+    assert meta["layers"] == 32 and meta["kv_heads"] == 8 and meta["key_length"] == 128
+    assert meta["kv_full_layers"] == 32 and meta["kv_swa_layers"] == 0
+    assert meta["vocab"] == 10
+
+
+def test_hybrid_model_only_counts_attention_layers():
+    raw = gguf.read_raw(gguf_bytes("qwen35", layers=32, extra=[kv_u32("qwen35.full_attention_interval", 4)]))
+    meta = gguf.normalise(raw)
+    assert meta["kv_full_layers"] == 8 and meta["hybrid"]
+
+
+def test_sliding_window_pattern_and_shared_kv():
+    pattern = [True] * 5 + [False]
+    raw = gguf.read_raw(gguf_bytes("gemma4", layers=42, extra=[
+        kv_bool_array("gemma4.attention.sliding_window_pattern", pattern * 7),
+        kv_u32("gemma4.attention.sliding_window", 512),
+        kv_u32("gemma4.attention.shared_kv_layers", 18),
+    ]))
+    meta = gguf.normalise(raw)
+    assert meta["kv_full_layers"] == 4  # 7 global layers x 24/42 that keep their own KV
+    assert meta["kv_swa_layers"] == 20
+
+
+@pytest.mark.parametrize("name", ["mmproj-F16.gguf", "mtp-gemma-4-12b-it-BF16.gguf", "model-draft.gguf"])
+def test_auxiliary_files_are_never_chat_models(tmp_path, name):
+    path = write_gguf(tmp_path / name, "llama")
+    assert not gguf.is_chat_model(path)
+
+
+def test_draft_architecture_is_not_a_chat_model(tmp_path):
+    assert not gguf.is_chat_model(write_gguf(tmp_path / "helper.gguf", "gemma4-assistant"))
+    assert gguf.is_chat_model(write_gguf(tmp_path / "model.gguf", "gemma4"))
+
+
+# --- optimizer ----------------------------------------------------------------
+
+def _hw(vram=8.0, ram=16.0):
+    gpus = [hardware.GPU("RTX", "nvidia", vram)] if vram else []
+    return hardware.Hardware(ram_total_gb=ram, ram_free_gb=4, gpus=gpus)
+
+
+def _meta(**kw):
+    base = {"architecture": "llama", "layers": 32, "kv_heads": 8, "key_length": 128, "value_length": 128,
+            "context_length": 131072, "embedding": 4096, "kv_full_layers": 32, "vocab": 128000}
+    return {**base, **kw}
+
+
+def test_small_model_gets_lossless_cache_and_long_context():
+    plan = optimizer.plan(_meta(), "smart", _hw(8.0), size_bytes=int(2.5 * GB))
+    assert plan.device == "gpu" and plan.fits
+    assert plan.ctx >= 32768
+
+
+def test_bigger_model_trades_cache_precision_before_context():
+    plan = optimizer.plan(_meta(), "smart", _hw(8.0), size_bytes=int(5.3 * GB))
+    assert plan.device == "gpu"
+    assert plan.cache_type in {"q8_0", "q4_0"} and plan.ctx >= 16384
+
+
+def test_hybrid_models_fit_far_more_context():
+    dense = optimizer.plan(_meta(), "context", _hw(8.0), size_bytes=int(5 * GB))
+    hybrid = optimizer.plan(_meta(kv_full_layers=8), "context", _hw(8.0), size_bytes=int(5 * GB))
+    assert hybrid.ctx > dense.ctx
+
+
+def test_moe_larger_than_vram_keeps_experts_in_ram():
+    plan = optimizer.plan(_meta(experts=32, experts_used=4), "smart", _hw(8.0, 32), size_bytes=int(12 * GB))
+    assert plan.device == "moe_offload" and plan.fits and plan.ctx >= 16384
+
+
+def test_too_big_is_reported():
+    assert not optimizer.plan(_meta(), "smart", _hw(8.0, 8), size_bytes=int(40 * GB)).fits
+
+
+def test_speed_profile_caps_context():
+    assert optimizer.plan(_meta(), "speed", _hw(24.0), size_bytes=int(5 * GB)).ctx <= 16384
+
+
+def test_server_args_leave_layer_count_to_fit():
+    args = optimizer.server_args(optimizer.plan(_meta(), "smart", _hw(8.0), size_bytes=int(3 * GB)))
+    assert "-ngl" not in args and "--cache-type-k" in args
+
+
+# --- vault + store ------------------------------------------------------------
+
+def test_vault_roundtrip_and_store_encryption():
+    vault.lock()
+    paths.VAULT_FILE.unlink(missing_ok=True)
+    plain = paths.CHATS_DIR / "plain.json"
+    plain.parent.mkdir(parents=True, exist_ok=True)
+    plain.write_text('{"secret": "kanga"}', "utf-8")
+
+    vault.setup("correct horse battery")
+    assert store.encrypt_everything() >= 1
+    enc = plain.with_name(plain.name + ".kenc")
+    assert enc.exists() and not plain.exists()
+    assert b"kanga" not in enc.read_bytes()
+    assert store.read_json(plain)["secret"] == "kanga"
+
+    vault.lock()
+    with pytest.raises(vault.Locked):
+        store.read_json(plain)
+    with pytest.raises(vault.BadPassword):
+        vault.unlock("wrong password!")
+    vault.unlock("correct horse battery")
+    assert store.read_json(plain)["secret"] == "kanga"
+
+    vault.change_password("correct horse battery", "new password 123")
+    vault.lock()
+    vault.unlock("new password 123")
+    assert store.decrypt_everything() >= 1
+    paths.VAULT_FILE.unlink()
+    vault.lock()
+    assert plain.read_text("utf-8").startswith("{")
+
+
+def test_vault_rejects_short_password():
+    paths.VAULT_FILE.unlink(missing_ok=True)
+    with pytest.raises(ValueError):
+        vault.setup("short")
+
+
+def test_gallery_items_and_ids():
+    item = store.add_item("document", {"document.md": b"# hello"}, {"title": "Hello"})
+    assert store.item_file(item["id"], "document.md") == b"# hello"
+    assert any(i["id"] == item["id"] for i in store.list_items("document", "hello"))
+    with pytest.raises(ValueError):
+        store.item_dir("../../etc")
+    store.delete_item(item["id"])
+
+
+# --- translation helpers ------------------------------------------------------
+
+def test_code_and_links_are_protected():
+    text = "Kurulum için `pip install kanga` yaz:\n```python\nprint('merhaba')\n```\nhttps://example.com/a"
+    body, kept = translate._protect(text)
+    assert "pip install" not in body and "print(" not in body and "example.com" not in body
+    assert translate._restore(body, kept) == text
+
+
+def test_language_guess():
+    assert translate.looks_like("Bu bir deneme cümlesidir, nasıl görünüyor?", "tr")
+    assert translate.looks_like("This is a perfectly ordinary English sentence for testing.", "en")
+    assert not translate.looks_like("Bu bir deneme cümlesidir, nasıl görünüyor?", "en")
+
+
+# --- documents ------------------------------------------------------------------
+
+def test_docx_and_text_extraction():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        z.writestr("word/document.xml", "<w:document><w:body><w:p><w:t>Merhaba</w:t></w:p><w:p><w:t>Dünya</w:t></w:p></w:body></w:document>")
+    assert documents.extract("a.docx", buffer.getvalue()).split() == ["Merhaba", "Dünya"]
+    assert documents.extract("notes.md", "çalışıyor".encode()) == "çalışıyor"
+    with pytest.raises(ValueError):
+        documents.extract("photo.exe", b"MZ")
+
+
+def test_chunking_covers_everything():
+    text = "\n".join(f"line {i}" for i in range(3000))
+    chunks = documents.chunk(text, size=2000, overlap=100)
+    assert chunks[0].startswith("line 0") and chunks[-1].endswith("line 2999")
+
+
+def test_translate_blocks_keeps_code_in_place(monkeypatch):
+    monkeypatch.setattr(translate, "translate", lambda text, target: f"[{target}]{text}")
+    answer = "Intro paragraph.\n\n```py\nprint(1)\n```\n\nOutro paragraph."
+    blocks = list(translate.translate_blocks(answer, "tr"))
+    assert blocks[0] == "[tr]Intro paragraph."
+    assert blocks[1] == "```py\nprint(1)\n```"
+    assert blocks[2] == "[tr]Outro paragraph."
+
+
+def test_live_stats_shape():
+    data = hardware.live()
+    assert data["ram_total_gb"] > 0 and "gpu" in data

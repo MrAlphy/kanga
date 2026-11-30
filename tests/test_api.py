@@ -1,0 +1,131 @@
+import hashlib
+import threading
+import time
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+from fastapi.testclient import TestClient
+
+from kanga import downloads, hub, usb
+from kanga.api import app
+from kanga.engines import llm
+
+
+@pytest.fixture
+def client():
+    return TestClient(app, base_url="http://127.0.0.1:8300")
+
+
+def test_health(client):
+    assert client.get("/api/health").json()["app"] == "Kanga"
+
+
+def test_host_and_origin_guards(client):
+    assert client.get("/api/health", headers={"host": "evil.example"}).status_code == 403
+    assert client.post("/api/settings", json={}, headers={"origin": "https://evil.example"}).status_code == 403
+    ok = client.post("/api/settings", json={"theme": "dark"}, headers={"origin": "http://localhost:8300"})
+    assert ok.status_code == 200 and ok.json()["theme"] == "dark"
+
+
+def test_secrets_are_masked(client):
+    client.post("/api/settings", json={"openai_key": "sk-test-1234567890"})
+    assert client.get("/api/settings").json()["openai_key"].startswith("••")
+    client.post("/api/settings", json={"openai_key": ""})
+
+
+def test_chat_crud_and_export(client):
+    chat = client.post("/api/chats", json={"persona": "coder"}).json()
+    assert client.get(f"/api/chats/{chat['id']}").json()["persona"] == "coder"
+    assert client.get(f"/api/chats/{chat['id']}/export?fmt=md").status_code == 200
+    assert client.delete(f"/api/chats/{chat['id']}").json()["ok"]
+    assert client.get("/api/chats/..%2F..%2Fsecrets").status_code == 404
+
+
+def test_send_without_model_keeps_the_message(client, monkeypatch):
+    chat = client.post("/api/chats", json={}).json()
+    monkeypatch.setattr(llm, "endpoint", lambda: (_ for _ in ()).throw(llm.Unavailable("llm.no_model")))
+    with client.stream("POST", f"/api/chats/{chat['id']}/send", json={"content": "merhaba", "translate": False}) as r:
+        body = "".join(r.iter_text())
+    assert "error.llm.no_model" in body
+    assert client.get(f"/api/chats/{chat['id']}").json()["messages"][0]["content"] == "merhaba"
+
+
+def test_model_delete_cannot_escape(client):
+    assert client.delete("/api/llm/models", params={"id": "../../data/settings.json"}).status_code == 404
+
+
+def test_vault_lifecycle_over_http(client):
+    from kanga import paths, vault
+
+    paths.VAULT_FILE.unlink(missing_ok=True)
+    vault.lock()
+    assert client.post("/api/vault/setup", json={"password": "12345678"}).json()["enabled"]
+    client.post("/api/vault/lock")
+    assert client.post("/api/vault/unlock", json={"password": "nope-nope"}).status_code == 401
+    assert client.post("/api/vault/unlock", json={"password": "12345678"}).json()["unlocked"]
+    assert client.post("/api/vault/disable", json={"password": "12345678"}).json()["enabled"] is False
+
+
+def test_hub_filters_auxiliary_files(monkeypatch):
+    tree = [{"path": p, "size_bytes": s, "sha256": ""} for p, s in [
+        ("mtp-model-BF16.gguf", 800_000_000), ("mmproj-F16.gguf", 900_000_000),
+        ("model-Q4_K_M.gguf", 5_000_000_000), ("model-Q8_0.gguf", 9_000_000_000)]]
+    monkeypatch.setattr(hub, "repo_tree", lambda repo: tree)
+    monkeypatch.setattr(hub, "remote_meta", lambda repo, path: {})
+    ranked = hub.rank_repo("x/y")
+    names = [f["name"] for f in ranked["files"]]
+    assert "mtp-model-BF16.gguf" not in names and "mmproj-F16.gguf" not in names
+    assert [p["name"] for p in ranked["projectors"]] == ["mmproj-F16.gguf"]
+
+
+def test_drive_info_and_clone_guard(tmp_path):
+    info = usb.here()
+    assert info["total"] > 0
+    assert usb.clone(info["root"], [])["error"] == "usb.same_drive"
+
+
+@pytest.fixture
+def file_server(tmp_path):
+    payload = b"kanga" * 300_000
+    (tmp_path / "blob.bin").write_bytes(payload)
+    handler = partial(SimpleHTTPRequestHandler, directory=str(tmp_path))
+    handler.log_message = lambda *a, **k: None
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}/blob.bin", payload
+    server.shutdown()
+
+
+def _wait(job_id, timeout=20):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        job = downloads.get(job_id)
+        if job["status"] in {"done", "error", "cancelled"}:
+            return job
+        time.sleep(0.05)
+    raise AssertionError("download did not finish")
+
+
+def test_downloads_verify_checksums(file_server, tmp_path):
+    url, payload = file_server
+    good = downloads.start(url, tmp_path / "o" / "good.bin", kind="t", label="g",
+                           sha256=hashlib.sha256(payload).hexdigest())
+    assert _wait(good["id"])["status"] == "done"
+    bad = downloads.start(url, tmp_path / "o" / "bad.bin", kind="t", label="b", sha256="0" * 64)
+    job = _wait(bad["id"])
+    assert job["status"] == "error" and "checksum" in job["error"]
+
+
+def test_downloads_retry_on_network_errors(tmp_path, monkeypatch):
+    monkeypatch.setattr(downloads, "RETRIES", 1)
+    job = downloads.start("http://127.0.0.1:9/never.bin", tmp_path / "n.bin", kind="t", label="n")
+    deadline = time.time() + 15
+    seen_retry = False
+    while time.time() < deadline:
+        state = downloads.get(job["id"])
+        seen_retry = seen_retry or "retrying" in (state.get("error") or "")
+        if state["status"] == "error":
+            break
+        time.sleep(0.1)
+    assert seen_retry and downloads.get(job["id"])["status"] == "error"
