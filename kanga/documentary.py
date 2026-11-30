@@ -88,7 +88,7 @@ def write_documentary(subject: str, language: str, minutes: float,
     language = language or settings.load()["user_language"]
     lang = translate.name(language)
     chapters = max(3, min(10, round(minutes * 0.9) + 2))
-    words = max(80, int(minutes * WORDS_PER_MINUTE * 1.35 / chapters))  # small models write short
+    words = max(80, int(minutes * WORDS_PER_MINUTE * 1.15 / chapters))
     titles = outline(subject, language, chapters)
     out: list[dict[str, str]] = []
     for index, title in enumerate(titles):
@@ -101,7 +101,7 @@ def write_documentary(subject: str, language: str, minutes: float,
         prompt = (f"Documentary: {subject}\nAll chapters: {'; '.join(titles)}\n"
                   f"Write chapter {index + 1}, \"{title}\" - {role}.\n"
                   + (f"The previous chapter ended with: \"{before}\"\n" if before else "")
-                  + f"Rules: {lang}; at least {words} words; 3-5 paragraphs; the calm, vivid voice of a documentary "
+                  + f"Rules: {lang}; {int(words * 0.9)}-{int(words * 1.1)} words; 2-4 paragraphs; the calm, vivid voice of a documentary "
                   "narrator; concrete details, places and people; only well-established facts - leave out exact "
                   "figures and dates you are not sure of; do not repeat earlier chapters; no title, no headings, "
                   "no markdown, no stage directions - only the words that will be spoken.")
@@ -115,6 +115,25 @@ def write_documentary(subject: str, language: str, minutes: float,
         from .video import VideoError
 
         raise VideoError("video.no_script")
+    # Small models often write short: expand the shortest chapters until the length is close to what was asked.
+    target = minutes * WORDS_PER_MINUTE
+    for _ in range(len(out)):
+        total = sum(len(p["text"].split()) for p in out)
+        if total >= target * 0.9:
+            break
+        part = min(out, key=lambda p: len(p["text"].split()))
+        if progress:
+            progress(0.95, part["title"])
+        want = len(part["text"].split()) + int(target - total) + 20
+        longer = _clean(llm.complete([
+            {"role": "system", "content": "You write narration for award-winning documentaries."},
+            {"role": "user", "content": f"Documentary: {subject}\nChapter \"{part['title']}\":\n{part['text']}\n\n"
+                                        f"Rewrite this chapter in {lang} at about {want} words: keep everything, add "
+                                        "vivid, concrete, well-established details. Only the spoken words."}],
+            cap="video_script", temperature=0.7, max_tokens=min(4000, want * 3 + 200)))
+        if len(longer.split()) <= len(part["text"].split()):
+            break
+        part["text"] = longer
     return out
 
 
@@ -551,13 +570,18 @@ def thumbnail(video: Path, title: str, at: float, work: Path, font: Path, ffmpeg
     """1280x720 JPEG: a frame from the video, darkened at the bottom, the title in big letters."""
     from .video import _wrap
 
-    lines = _wrap(upper(title, language), 22)[:3]
+    # a thumbnail needs the headline, not the whole title: the part before ':' / ' - ' when there is one
+    head = re.split(r"\s*[:|–—]\s*|\s+-\s+", title)[0]
+    headline = head if len(head) >= 10 else title
+    lines = _wrap(upper(headline, language), 22)
+    if len(lines) > 3:
+        lines = _wrap(upper(headline, language), 28)[:3]
     (work / "thumb_title.txt").write_bytes("\n".join(lines).encode("utf-8"))  # LF only: CR shows as a gap
     shutil_font = work / ("thumbfont" + font.suffix)
     shutil_font.write_bytes(font.read_bytes())
     size = 92 if len(lines) <= 2 else 78
     vf = ("scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,eq=saturation=1.25:contrast=1.08,"
-          "drawbox=x=0:y=ih*0.40:w=iw:h=ih*0.60:color=black@0.5:t=fill,"
+          + "".join(f"drawbox=x=0:y=ih*{0.30 + i * 0.06:.2f}:w=iw:h=ih:color=black@0.09:t=fill," for i in range(11)) +
           f"drawtext=fontfile={shutil_font.name}:textfile=thumb_title.txt:fontcolor=white:fontsize={size}:"
           "line_spacing=8:borderw=5:bordercolor=black:x=60:y=h-th-60")
     out = work / "youtube-thumbnail.jpg"

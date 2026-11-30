@@ -154,7 +154,8 @@ export default function VideoPage() {
   const cancel = () => job && api.post(`/api/video/jobs/${job.id}/cancel`).catch(fail);
 
   const stockMissing = opts && ((opts.source === "pexels" && !info?.pexels) || (opts.source === "pixabay" && !info?.pixabay));
-  const aiMissing = opts && (opts.source === "ai" || (opts.source === "auto" && !info?.pexels && !info?.pixabay)) && !info?.image_ready;
+  // "auto" never needs an image model: without stock keys it uses Wikimedia Commons photos
+  const aiMissing = opts && opts.source === "ai" && !info?.image_ready;
   const running = job?.status === "running";
 
   const preview = useMemo<CSSProperties>(() => {
@@ -249,7 +250,7 @@ export default function VideoPage() {
               </Field>
               {stockMissing && <Callout kind="warn">{t("video.key_missing")} <a href="#/settings">{t("nav.settings")}</a></Callout>}
               {aiMissing && <Callout kind="warn">{t("video.image_missing")} <a href="#/models">{t("nav.models")}</a></Callout>}
-              {opts.source === "auto" && <span className="faint">{t(info.pexels || info.pixabay ? "video.auto_stock" : "video.auto_ai")}</span>}
+              {opts.source === "auto" && <span className="faint">{info.pexels || info.pixabay ? t("video.auto_stock") : info.image_ready && opts.style !== "documentary" ? t("video.auto_ai") : t("video.source.wikimedia")}</span>}
               {(opts.source === "ai" || opts.source === "auto") && (
                 <>
                   <span className="label">{t("video.ai_footage")}</span>

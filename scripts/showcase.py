@@ -52,7 +52,7 @@ def screenshots(page: Page, url: str) -> None:
     for name in PAGES:
         go(page, url, name)
         if name == "chat":  # open the most recent conversation
-            first = page.locator(".chat-list .chat-item, .sidebar-list button, .conv").first
+            first = page.locator(".chat-item").first
             if first.count():
                 first.click()
                 settle(page)
@@ -64,6 +64,15 @@ def screenshots(page: Page, url: str) -> None:
             settle(page, 0.6)
         page.screenshot(path=str(SHOTS / f"{name}.png"))
         print("shot", name)
+        if name == "gallery" and page.locator(".tile").count():  # a finished documentary with its YouTube pack
+            page.locator(".tile").first.click()
+            settle(page, 1.5)
+            page.locator("video").first.evaluate("v => { v.pause(); v.currentTime = 20; }")
+            settle(page, 1)
+            page.screenshot(path=str(SHOTS / "documentary.png"))
+            if page.locator(".lightbox").count():
+                page.locator(".lightbox .side .btn.ghost.icon").first.click()
+            print("shot documentary")
 
 
 def type_slowly(page: Page, selector: str, text: str, delay: int = 45) -> None:
