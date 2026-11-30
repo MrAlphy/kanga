@@ -4,6 +4,7 @@ import { api, fileToDataUrl } from "../api";
 import { EnginePicker } from "../components/engines";
 import { Callout, DownloadsPanel, Field, Progress, Switch } from "../components/ui";
 import { useDraft } from "../components/draft";
+import { celebrate } from "../components/palette";
 import { useStore } from "../store";
 
 interface Pack { id: string; title: string; recipe: string; tags: string[]; steps: number; vram_gb: number; installed: boolean }
@@ -85,7 +86,7 @@ export default function ImagePage() {
           clearInterval(timer.current!);
           timer.current = null;
           setJob(null);
-          if (s.status === "completed" && s.items?.length) { setResults(s.items); setSelected(0); }
+          if (s.status === "completed" && s.items?.length) { setResults(s.items); setSelected(0); celebrate(t("nav.image")); }
           if (s.status === "failed") toast(`${t("image.failed")} ${s.error?.message || ""}`, "error");
         }
       } catch { /* transient */ }

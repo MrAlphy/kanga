@@ -1,5 +1,5 @@
 const hu: Record<string, string> = {
-  "nav.chat": "Csevegés", "nav.write": "Írás", "nav.image": "Kép", "nav.voice": "Hang", "nav.translate": "Fordítás",
+  "palette.placeholder": "Ugrás egy oldalra vagy parancs futtatása…", "nav.chat": "Csevegés", "nav.write": "Írás", "nav.image": "Kép", "nav.voice": "Hang", "nav.translate": "Fordítás",
   "nav.gallery": "Galéria", "nav.models": "Modellek", "nav.drive": "Meghajtó", "nav.settings": "Beállítások",
   "common.on": "be", "common.off": "ki", "common.auto": "Auto", "common.back": "Vissza", "common.next": "Tovább", "common.cancel": "Mégse",
   "common.copy": "Másolás", "common.copied": "Másolva.", "common.delete": "Törlés", "common.discard": "Elvetés", "common.download": "Letöltés",

@@ -1,5 +1,5 @@
 const ru: Record<string, string> = {
-  "nav.chat": "Чат", "nav.write": "Текст", "nav.image": "Изображения", "nav.voice": "Голос", "nav.translate": "Перевод",
+  "palette.placeholder": "Перейти на страницу или выполнить команду…", "nav.chat": "Чат", "nav.write": "Текст", "nav.image": "Изображения", "nav.voice": "Голос", "nav.translate": "Перевод",
   "nav.gallery": "Галерея", "nav.models": "Модели", "nav.drive": "Диск", "nav.settings": "Настройки",
   "common.on": "вкл.", "common.off": "выкл.", "common.auto": "Авто", "common.back": "Назад", "common.next": "Далее", "common.cancel": "Отмена",
   "common.copy": "Копировать", "common.copied": "Скопировано.", "common.delete": "Удалить", "common.discard": "Отменить", "common.download": "Скачать",

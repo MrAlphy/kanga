@@ -1,5 +1,5 @@
 const uk: Record<string, string> = {
-  "nav.chat": "Чат", "nav.write": "Текст", "nav.image": "Зображення", "nav.voice": "Голос", "nav.translate": "Переклад",
+  "palette.placeholder": "Перейти на сторінку або виконати команду…", "nav.chat": "Чат", "nav.write": "Текст", "nav.image": "Зображення", "nav.voice": "Голос", "nav.translate": "Переклад",
   "nav.gallery": "Галерея", "nav.models": "Моделі", "nav.drive": "Диск", "nav.settings": "Налаштування",
   "common.on": "увімк.", "common.off": "вимк.", "common.auto": "Авто", "common.back": "Назад", "common.next": "Далі", "common.cancel": "Скасувати",
   "common.copy": "Копіювати", "common.copied": "Скопійовано.", "common.delete": "Видалити", "common.discard": "Відхилити", "common.download": "Завантажити",

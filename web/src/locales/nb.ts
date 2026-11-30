@@ -1,5 +1,5 @@
 const nb: Record<string, string> = {
-  "nav.chat": "Chat", "nav.write": "Skriv", "nav.image": "Bilde", "nav.voice": "Stemme", "nav.translate": "Oversett",
+  "palette.placeholder": "Gå til en side eller kjør en kommando…", "nav.chat": "Chat", "nav.write": "Skriv", "nav.image": "Bilde", "nav.voice": "Stemme", "nav.translate": "Oversett",
   "nav.gallery": "Galleri", "nav.models": "Modeller", "nav.drive": "Stasjon", "nav.settings": "Innstillinger",
   "common.on": "på", "common.off": "av", "common.auto": "Auto", "common.back": "Tilbake", "common.next": "Neste", "common.cancel": "Avbryt",
   "common.copy": "Kopier", "common.copied": "Kopiert.", "common.delete": "Slett", "common.discard": "Forkast", "common.download": "Last ned",

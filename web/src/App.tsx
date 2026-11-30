@@ -1,7 +1,8 @@
-import { Clapperboard, Cpu, Globe, HardDrive, Image as ImageIcon, Images, Languages, Lock, MessageSquare, Mic, PenLine, Settings as Cog } from "lucide-react";
+import { Clapperboard, Cpu, Globe, HardDrive, Image as ImageIcon, Images, Languages, Lock, MessageSquare, Mic, PenLine, Search, Settings as Cog } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "./api";
+import { CommandPalette, emit } from "./components/palette";
 import { Toasts } from "./components/ui";
 import BrowserPage from "./pages/Browser";
 import ChatPage from "./pages/Chat";
@@ -67,9 +68,11 @@ export default function App() {
             <Icon size={19} />
             {t(`nav.${id}`)}
             {id === "models" && downloading > 0 && <span className="badge">{downloading}</span>}
+            {id === "video" && live.video?.status === "running" && <span className="badge live">{Math.round(Number(live.video.percent) || 0)}%</span>}
           </button>
         ))}
         <div className="rail-spacer" />
+        <button className="rail-btn palette-btn" title={`${t("palette.placeholder")} (Ctrl+K)`} onClick={() => emit("palette")}><Search size={18} />Ctrl K</button>
         <div title={llm?.model || t("brain.idle")} style={{ marginBottom: 6 }}>
           <span className={`dot ${llm?.loading ? "warn pulse" : llm?.running ? "ok" : ""}`} />
         </div>
@@ -88,6 +91,7 @@ export default function App() {
       </main>
       {vault?.enabled && !vault.unlocked && <VaultScreen />}
       {prefs && !prefs.onboarded && !(vault?.enabled && !vault.unlocked) && <Welcome />}
+      <CommandPalette />
       <Toasts />
     </div>
   );

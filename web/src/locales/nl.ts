@@ -1,5 +1,5 @@
 const nl: Record<string, string> = {
-  "nav.chat": "Chat", "nav.write": "Schrijven", "nav.image": "Afbeelding", "nav.voice": "Stem", "nav.translate": "Vertalen",
+  "palette.placeholder": "Ga naar een pagina of voer een opdracht uit…", "nav.chat": "Chat", "nav.write": "Schrijven", "nav.image": "Afbeelding", "nav.voice": "Stem", "nav.translate": "Vertalen",
   "nav.gallery": "Galerij", "nav.models": "Modellen", "nav.drive": "Station", "nav.settings": "Instellingen",
   "common.on": "aan", "common.off": "uit", "common.auto": "Auto", "common.back": "Terug", "common.next": "Volgende", "common.cancel": "Annuleren",
   "common.copy": "Kopiëren", "common.copied": "Gekopieerd.", "common.delete": "Verwijderen", "common.discard": "Weggooien", "common.download": "Downloaden",

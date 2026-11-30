@@ -1,5 +1,5 @@
 const zh: Record<string, string> = {
-  "nav.chat": "聊天", "nav.write": "写作", "nav.image": "图像", "nav.voice": "语音", "nav.translate": "翻译",
+  "palette.placeholder": "跳转到页面或运行命令…", "nav.chat": "聊天", "nav.write": "写作", "nav.image": "图像", "nav.voice": "语音", "nav.translate": "翻译",
   "nav.gallery": "图库", "nav.models": "模型", "nav.drive": "驱动器", "nav.settings": "设置",
   "common.on": "开", "common.off": "关", "common.auto": "自动", "common.back": "返回", "common.next": "下一步", "common.cancel": "取消",
   "common.copy": "复制", "common.copied": "已复制。", "common.delete": "删除", "common.discard": "放弃", "common.download": "下载",

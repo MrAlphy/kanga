@@ -1,5 +1,5 @@
 const fi: Record<string, string> = {
-  "nav.chat": "Keskustelu", "nav.write": "Kirjoita", "nav.image": "Kuva", "nav.voice": "Ääni", "nav.translate": "Käännä",
+  "palette.placeholder": "Siirry sivulle tai suorita komento…", "nav.chat": "Keskustelu", "nav.write": "Kirjoita", "nav.image": "Kuva", "nav.voice": "Ääni", "nav.translate": "Käännä",
   "nav.gallery": "Galleria", "nav.models": "Mallit", "nav.drive": "Asema", "nav.settings": "Asetukset",
   "common.on": "päällä", "common.off": "pois", "common.auto": "Auto", "common.back": "Takaisin", "common.next": "Seuraava", "common.cancel": "Peruuta",
   "common.copy": "Kopioi", "common.copied": "Kopioitu.", "common.delete": "Poista", "common.discard": "Hylkää", "common.download": "Lataa",

@@ -1,5 +1,5 @@
 const he: Record<string, string> = {
-  "nav.chat": "צ'אט", "nav.write": "כתיבה", "nav.image": "תמונות", "nav.voice": "קול", "nav.translate": "תרגום",
+  "palette.placeholder": "מעבר לעמוד או הרצת פקודה…", "nav.chat": "צ'אט", "nav.write": "כתיבה", "nav.image": "תמונות", "nav.voice": "קול", "nav.translate": "תרגום",
   "nav.gallery": "גלריה", "nav.models": "מודלים", "nav.drive": "כונן", "nav.settings": "הגדרות",
   "common.on": "פועל", "common.off": "כבוי", "common.auto": "אוטומטי", "common.back": "חזרה", "common.next": "הבא", "common.cancel": "ביטול",
   "common.copy": "העתקה", "common.copied": "הועתק.", "common.delete": "מחיקה", "common.discard": "ביטול שינויים", "common.download": "הורדה",

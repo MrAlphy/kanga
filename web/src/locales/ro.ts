@@ -1,5 +1,5 @@
 const ro: Record<string, string> = {
-  "nav.chat": "Chat", "nav.write": "Scriere", "nav.image": "Imagini", "nav.voice": "Voce", "nav.translate": "Traducere",
+  "palette.placeholder": "Mergi la o pagină sau rulează o comandă…", "nav.chat": "Chat", "nav.write": "Scriere", "nav.image": "Imagini", "nav.voice": "Voce", "nav.translate": "Traducere",
   "nav.gallery": "Galerie", "nav.models": "Modele", "nav.drive": "Unitate", "nav.settings": "Setări",
   "common.on": "activ", "common.off": "inactiv", "common.auto": "Auto", "common.back": "Înapoi", "common.next": "Înainte", "common.cancel": "Anulează",
   "common.copy": "Copiază", "common.copied": "Copiat.", "common.delete": "Șterge", "common.discard": "Renunță", "common.download": "Descarcă",

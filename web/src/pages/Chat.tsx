@@ -10,6 +10,7 @@ import { Markdown } from "../components/Markdown";
 import { BridgeToggle, Empty, Modal, Progress } from "../components/ui";
 import { BrainChip } from "../components/brain";
 import { KeyField } from "../components/engines";
+import { take } from "../components/palette";
 import { useStore } from "../store";
 import { AGENT_TASK_KEY } from "./Browser";
 
@@ -110,6 +111,12 @@ export default function ChatPage() {
   }, [sub, open, page]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [current?.messages.length, draft]);
 
+  useEffect(() => {  // Ctrl+K > New chat (also when the page was not open yet)
+    const onNew = () => { if (take("new-chat")) newChat(); };
+    onNew();
+    window.addEventListener("kanga:new-chat", onNew);
+    return () => window.removeEventListener("kanga:new-chat", onNew);
+  });
   const newChat = async (persona = current?.persona || "assistant") => {
     try {
       const chat = await api.post<Chat>("/api/chats", { persona });

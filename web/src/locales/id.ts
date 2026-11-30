@@ -1,5 +1,5 @@
 const id: Record<string, string> = {
-  "nav.chat": "Obrolan", "nav.write": "Tulis", "nav.image": "Gambar", "nav.voice": "Suara", "nav.translate": "Terjemahan",
+  "palette.placeholder": "Buka halaman atau jalankan perintah…", "nav.chat": "Obrolan", "nav.write": "Tulis", "nav.image": "Gambar", "nav.voice": "Suara", "nav.translate": "Terjemahan",
   "nav.gallery": "Galeri", "nav.models": "Model", "nav.drive": "Drive", "nav.settings": "Pengaturan",
   "common.on": "aktif", "common.off": "nonaktif", "common.auto": "Otomatis", "common.back": "Kembali", "common.next": "Lanjut", "common.cancel": "Batal",
   "common.copy": "Salin", "common.copied": "Tersalin.", "common.delete": "Hapus", "common.discard": "Buang", "common.download": "Unduh",

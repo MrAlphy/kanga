@@ -1,5 +1,5 @@
 const fa: Record<string, string> = {
-  "nav.chat": "گفتگو", "nav.write": "نوشتن", "nav.image": "تصویر", "nav.voice": "صدا", "nav.translate": "ترجمه",
+  "palette.placeholder": "رفتن به یک صفحه یا اجرای یک فرمان…", "nav.chat": "گفتگو", "nav.write": "نوشتن", "nav.image": "تصویر", "nav.voice": "صدا", "nav.translate": "ترجمه",
   "nav.gallery": "گالری", "nav.models": "مدل‌ها", "nav.drive": "درایو", "nav.settings": "تنظیمات",
   "common.on": "روشن", "common.off": "خاموش", "common.auto": "خودکار", "common.back": "بازگشت", "common.next": "بعدی", "common.cancel": "لغو",
   "common.copy": "کپی", "common.copied": "کپی شد.", "common.delete": "حذف", "common.discard": "دور انداختن", "common.download": "دانلود",

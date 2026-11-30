@@ -1,5 +1,5 @@
 const fr: Record<string, string> = {
-  "nav.chat": "Chat", "nav.write": "Écriture", "nav.image": "Image", "nav.voice": "Voix", "nav.translate": "Traduire",
+  "palette.placeholder": "Aller à une page ou lancer une commande…", "nav.chat": "Chat", "nav.write": "Écriture", "nav.image": "Image", "nav.voice": "Voix", "nav.translate": "Traduire",
   "nav.gallery": "Galerie", "nav.models": "Modèles", "nav.drive": "Clé", "nav.settings": "Réglages",
   "common.on": "activé", "common.off": "désactivé", "common.auto": "Auto", "common.back": "Retour", "common.next": "Suivant", "common.cancel": "Annuler",
   "common.copy": "Copier", "common.copied": "Copié.", "common.delete": "Supprimer", "common.discard": "Abandonner", "common.download": "Télécharger",

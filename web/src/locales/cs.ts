@@ -1,5 +1,5 @@
 const cs: Record<string, string> = {
-  "nav.chat": "Chat", "nav.write": "Psaní", "nav.image": "Obrázky", "nav.voice": "Hlas", "nav.translate": "Překlad",
+  "palette.placeholder": "Přejít na stránku nebo spustit příkaz…", "nav.chat": "Chat", "nav.write": "Psaní", "nav.image": "Obrázky", "nav.voice": "Hlas", "nav.translate": "Překlad",
   "nav.gallery": "Galerie", "nav.models": "Modely", "nav.drive": "Disk", "nav.settings": "Nastavení",
   "common.on": "zap.", "common.off": "vyp.", "common.auto": "Auto", "common.back": "Zpět", "common.next": "Další", "common.cancel": "Zrušit",
   "common.copy": "Kopírovat", "common.copied": "Zkopírováno.", "common.delete": "Smazat", "common.discard": "Zahodit", "common.download": "Stáhnout",

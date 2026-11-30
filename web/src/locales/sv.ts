@@ -1,5 +1,5 @@
 const sv: Record<string, string> = {
-  "nav.chat": "Chatt", "nav.write": "Skriv", "nav.image": "Bild", "nav.voice": "Röst", "nav.translate": "Översätt",
+  "palette.placeholder": "Gå till en sida eller kör ett kommando…", "nav.chat": "Chatt", "nav.write": "Skriv", "nav.image": "Bild", "nav.voice": "Röst", "nav.translate": "Översätt",
   "nav.gallery": "Galleri", "nav.models": "Modeller", "nav.drive": "Enhet", "nav.settings": "Inställningar",
   "common.on": "på", "common.off": "av", "common.auto": "Auto", "common.back": "Tillbaka", "common.next": "Nästa", "common.cancel": "Avbryt",
   "common.copy": "Kopiera", "common.copied": "Kopierat.", "common.delete": "Ta bort", "common.discard": "Förkasta", "common.download": "Ladda ner",

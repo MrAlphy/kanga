@@ -1,5 +1,5 @@
 const tr: Record<string, string> = {
-  "nav.chat": "Sohbet", "nav.write": "Yazı", "nav.image": "Resim", "nav.voice": "Ses", "nav.translate": "Çeviri",
+  "palette.placeholder": "Bir sayfaya git ya da komut çalıştır…", "nav.chat": "Sohbet", "nav.write": "Yazı", "nav.image": "Resim", "nav.voice": "Ses", "nav.translate": "Çeviri",
   "nav.gallery": "Galeri", "nav.models": "Modeller", "nav.drive": "Sürücü", "nav.settings": "Ayarlar",
   "common.on": "açık", "common.off": "kapalı", "common.auto": "Otomatik", "common.back": "Geri", "common.next": "İleri", "common.cancel": "İptal",
   "common.copy": "Kopyala", "common.copied": "Kopyalandı.", "common.delete": "Sil", "common.discard": "Vazgeç", "common.download": "İndir",

@@ -1,5 +1,5 @@
 const ko: Record<string, string> = {
-  "nav.chat": "채팅", "nav.write": "글쓰기", "nav.image": "이미지", "nav.voice": "음성", "nav.translate": "번역",
+  "palette.placeholder": "페이지로 이동하거나 명령 실행…", "nav.chat": "채팅", "nav.write": "글쓰기", "nav.image": "이미지", "nav.voice": "음성", "nav.translate": "번역",
   "nav.gallery": "갤러리", "nav.models": "모델", "nav.drive": "드라이브", "nav.settings": "설정",
   "common.on": "켜짐", "common.off": "꺼짐", "common.auto": "자동", "common.back": "뒤로", "common.next": "다음", "common.cancel": "취소",
   "common.copy": "복사", "common.copied": "복사했습니다.", "common.delete": "삭제", "common.discard": "버리기", "common.download": "다운로드",

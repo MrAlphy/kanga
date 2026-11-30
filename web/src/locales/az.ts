@@ -1,5 +1,5 @@
 const az: Record<string, string> = {
-  "nav.chat": "Çat", "nav.write": "Mətn", "nav.image": "Şəkil", "nav.voice": "Səs", "nav.translate": "Tərcümə",
+  "palette.placeholder": "Səhifəyə keç və ya əmr icra et…", "nav.chat": "Çat", "nav.write": "Mətn", "nav.image": "Şəkil", "nav.voice": "Səs", "nav.translate": "Tərcümə",
   "nav.gallery": "Qalereya", "nav.models": "Modellər", "nav.drive": "Disk", "nav.settings": "Parametrlər",
   "common.on": "aktiv", "common.off": "deaktiv", "common.auto": "Avto", "common.back": "Geri", "common.next": "Növbəti", "common.cancel": "Ləğv et",
   "common.copy": "Kopyala", "common.copied": "Kopyalandı.", "common.delete": "Sil", "common.discard": "Ataraq", "common.download": "Endir",

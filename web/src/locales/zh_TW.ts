@@ -1,5 +1,5 @@
 const zh_TW: Record<string, string> = {
-  "nav.chat": "聊天", "nav.write": "寫作", "nav.image": "圖像", "nav.voice": "語音", "nav.translate": "翻譯",
+  "palette.placeholder": "前往頁面或執行指令…", "nav.chat": "聊天", "nav.write": "寫作", "nav.image": "圖像", "nav.voice": "語音", "nav.translate": "翻譯",
   "nav.gallery": "圖庫", "nav.models": "模型", "nav.drive": "隨身碟", "nav.settings": "設定",
   "common.on": "開", "common.off": "關", "common.auto": "自動", "common.back": "返回", "common.next": "下一步", "common.cancel": "取消",
   "common.copy": "複製", "common.copied": "已複製。", "common.delete": "刪除", "common.discard": "捨棄", "common.download": "下載",

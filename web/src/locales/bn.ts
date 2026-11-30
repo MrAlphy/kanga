@@ -1,5 +1,5 @@
 const bn: Record<string, string> = {
-  "nav.chat": "চ্যাট", "nav.write": "লেখা", "nav.image": "ছবি", "nav.voice": "কণ্ঠ", "nav.translate": "অনুবাদ",
+  "palette.placeholder": "কোনো পৃষ্ঠায় যান বা একটি কমান্ড চালান…", "nav.chat": "চ্যাট", "nav.write": "লেখা", "nav.image": "ছবি", "nav.voice": "কণ্ঠ", "nav.translate": "অনুবাদ",
   "nav.gallery": "গ্যালারি", "nav.models": "মডেল", "nav.drive": "ড্রাইভ", "nav.settings": "সেটিংস",
   "common.on": "চালু", "common.off": "বন্ধ", "common.auto": "স্বয়ংক্রিয়", "common.back": "পিছনে", "common.next": "পরবর্তী", "common.cancel": "বাতিল",
   "common.copy": "কপি", "common.copied": "কপি হয়েছে।", "common.delete": "মুছুন", "common.discard": "বাদ দিন", "common.download": "ডাউনলোড",

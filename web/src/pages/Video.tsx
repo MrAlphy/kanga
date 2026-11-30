@@ -9,6 +9,7 @@ import { EnginePicker, KeyField, useKeys } from "../components/engines";
 import { LocalChat, LocalImage } from "../components/localChoices";
 import { Callout, Field, Modal, Progress, Switch } from "../components/ui";
 import { BRIDGE_LANGUAGES, languageName } from "../i18n";
+import { celebrate, take } from "../components/palette";
 import { useStore } from "../store";
 
 interface Media { gallery?: string; cache?: string; kind?: string; source?: string; credit?: string; term?: string }
@@ -112,6 +113,7 @@ export default function VideoPage() {
         if (next.status === "completed") {
           setResults(next.items || []);
           toast(t("video.done"));
+          celebrate(t("video.done"));
           if (next.script && opts && !opts.script) set("script", next.script);
           if (next.terms?.length && opts && !opts.terms.length) set("terms", next.terms);
         } else if (next.status === "failed") {
@@ -151,6 +153,13 @@ export default function VideoPage() {
       ? { aspect: "16:9", transition: "fade", clip_max: 7, music_volume: 0.12, size: 46, position: "bottom", concat: "sequential" }
       : { aspect: "9:16", transition: "none", clip_max: 5, music_volume: 0.2, size: 60, concat: "random" }),
   } : o));
+  useEffect(() => {  // Ctrl+K > Video · Documentary / Short video (also when the page was not open yet)
+    if (!opts) return;
+    const apply = () => { const style = take("video-style"); if (typeof style === "string") { chooseStyle(style); setTab("studio"); } };
+    apply();
+    window.addEventListener("kanga:video-style", apply);
+    return () => window.removeEventListener("kanga:video-style", apply);
+  });
   const generateTerms = () => run("terms", async () => {
     const k = await api.post<{ terms: string[] }>("/api/video/terms", { subject: opts?.subject, script: opts?.script });
     set("terms", k.terms);

@@ -1,5 +1,5 @@
 const el: Record<string, string> = {
-  "nav.chat": "Συνομιλία", "nav.write": "Γραφή", "nav.image": "Εικόνα", "nav.voice": "Φωνή", "nav.translate": "Μετάφραση",
+  "palette.placeholder": "Μετάβαση σε σελίδα ή εκτέλεση εντολής…", "nav.chat": "Συνομιλία", "nav.write": "Γραφή", "nav.image": "Εικόνα", "nav.voice": "Φωνή", "nav.translate": "Μετάφραση",
   "nav.gallery": "Συλλογή", "nav.models": "Μοντέλα", "nav.drive": "Μονάδα", "nav.settings": "Ρυθμίσεις",
   "common.on": "ενεργό", "common.off": "ανενεργό", "common.auto": "Αυτόματο", "common.back": "Πίσω", "common.next": "Επόμενο", "common.cancel": "Ακύρωση",
   "common.copy": "Αντιγραφή", "common.copied": "Αντιγράφηκε.", "common.delete": "Διαγραφή", "common.discard": "Απόρριψη", "common.download": "Λήψη",

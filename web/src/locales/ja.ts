@@ -1,5 +1,5 @@
 const ja: Record<string, string> = {
-  "nav.chat": "チャット", "nav.write": "文章作成", "nav.image": "画像", "nav.voice": "音声", "nav.translate": "翻訳",
+  "palette.placeholder": "ページへ移動、またはコマンドを実行…", "nav.chat": "チャット", "nav.write": "文章作成", "nav.image": "画像", "nav.voice": "音声", "nav.translate": "翻訳",
   "nav.gallery": "ギャラリー", "nav.models": "モデル", "nav.drive": "ドライブ", "nav.settings": "設定",
   "common.on": "オン", "common.off": "オフ", "common.auto": "自動", "common.back": "戻る", "common.next": "次へ", "common.cancel": "キャンセル",
   "common.copy": "コピー", "common.copied": "コピーしました。", "common.delete": "削除", "common.discard": "破棄", "common.download": "ダウンロード",

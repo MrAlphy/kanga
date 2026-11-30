@@ -1,5 +1,5 @@
 const ar: Record<string, string> = {
-  "nav.chat": "المحادثة", "nav.write": "الكتابة", "nav.image": "الصور", "nav.voice": "الصوت", "nav.translate": "الترجمة",
+  "palette.placeholder": "انتقل إلى صفحة أو نفّذ أمرًا…", "nav.chat": "المحادثة", "nav.write": "الكتابة", "nav.image": "الصور", "nav.voice": "الصوت", "nav.translate": "الترجمة",
   "nav.gallery": "المعرض", "nav.models": "النماذج", "nav.drive": "المحرك", "nav.settings": "الإعدادات",
   "common.on": "مفعّل", "common.off": "معطّل", "common.auto": "تلقائي", "common.back": "رجوع", "common.next": "التالي", "common.cancel": "إلغاء",
   "common.copy": "نسخ", "common.copied": "تم النسخ.", "common.delete": "حذف", "common.discard": "تجاهل", "common.download": "تنزيل",

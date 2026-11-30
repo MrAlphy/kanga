@@ -1,5 +1,5 @@
 const ms: Record<string, string> = {
-  "nav.chat": "Sembang", "nav.write": "Tulis", "nav.image": "Imej", "nav.voice": "Suara", "nav.translate": "Terjemah",
+  "palette.placeholder": "Pergi ke halaman atau jalankan arahan…", "nav.chat": "Sembang", "nav.write": "Tulis", "nav.image": "Imej", "nav.voice": "Suara", "nav.translate": "Terjemah",
   "nav.gallery": "Galeri", "nav.models": "Model", "nav.drive": "Pemacu", "nav.settings": "Tetapan",
   "common.on": "hidup", "common.off": "mati", "common.auto": "Auto", "common.back": "Kembali", "common.next": "Seterusnya", "common.cancel": "Batal",
   "common.copy": "Salin", "common.copied": "Disalin.", "common.delete": "Padam", "common.discard": "Buang", "common.download": "Muat turun",

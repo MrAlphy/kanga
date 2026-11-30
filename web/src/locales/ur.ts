@@ -1,5 +1,5 @@
 const ur: Record<string, string> = {
-  "nav.chat": "چیٹ", "nav.write": "تحریر", "nav.image": "تصویر", "nav.voice": "آواز", "nav.translate": "ترجمہ",
+  "palette.placeholder": "کسی صفحے پر جائیں یا کمانڈ چلائیں…", "nav.chat": "چیٹ", "nav.write": "تحریر", "nav.image": "تصویر", "nav.voice": "آواز", "nav.translate": "ترجمہ",
   "nav.gallery": "گیلری", "nav.models": "ماڈلز", "nav.drive": "ڈرائیو", "nav.settings": "ترتیبات",
   "common.on": "آن", "common.off": "آف", "common.auto": "خودکار", "common.back": "واپس", "common.next": "اگلا", "common.cancel": "منسوخ کریں",
   "common.copy": "کاپی", "common.copied": "کاپی ہو گیا۔", "common.delete": "حذف کریں", "common.discard": "رد کریں", "common.download": "ڈاؤن لوڈ",

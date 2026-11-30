@@ -1,5 +1,5 @@
 const hi: Record<string, string> = {
-  "nav.chat": "चैट", "nav.write": "लेखन", "nav.image": "छवि", "nav.voice": "आवाज़", "nav.translate": "अनुवाद",
+  "palette.placeholder": "किसी पेज पर जाएँ या कमांड चलाएँ…", "nav.chat": "चैट", "nav.write": "लेखन", "nav.image": "छवि", "nav.voice": "आवाज़", "nav.translate": "अनुवाद",
   "nav.gallery": "गैलरी", "nav.models": "मॉडल", "nav.drive": "ड्राइव", "nav.settings": "सेटिंग्स",
   "common.on": "चालू", "common.off": "बंद", "common.auto": "स्वचालित", "common.back": "वापस", "common.next": "आगे", "common.cancel": "रद्द करें",
   "common.copy": "कॉपी करें", "common.copied": "कॉपी हो गया।", "common.delete": "हटाएँ", "common.discard": "छोड़ें", "common.download": "डाउनलोड करें",

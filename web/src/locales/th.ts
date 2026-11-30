@@ -1,5 +1,5 @@
 const th: Record<string, string> = {
-  "nav.chat": "แชท", "nav.write": "เขียน", "nav.image": "ภาพ", "nav.voice": "เสียง", "nav.translate": "แปลภาษา",
+  "palette.placeholder": "ไปยังหน้าหรือเรียกใช้คำสั่ง…", "nav.chat": "แชท", "nav.write": "เขียน", "nav.image": "ภาพ", "nav.voice": "เสียง", "nav.translate": "แปลภาษา",
   "nav.gallery": "แกลเลอรี", "nav.models": "โมเดล", "nav.drive": "ไดรฟ์", "nav.settings": "การตั้งค่า",
   "common.on": "เปิด", "common.off": "ปิด", "common.auto": "อัตโนมัติ", "common.back": "กลับ", "common.next": "ถัดไป", "common.cancel": "ยกเลิก",
   "common.copy": "คัดลอก", "common.copied": "คัดลอกแล้ว", "common.delete": "ลบ", "common.discard": "ทิ้ง", "common.download": "ดาวน์โหลด",

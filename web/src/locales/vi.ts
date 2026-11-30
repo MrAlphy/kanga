@@ -1,5 +1,5 @@
 const vi: Record<string, string> = {
-  "nav.chat": "Trò chuyện", "nav.write": "Viết", "nav.image": "Hình ảnh", "nav.voice": "Giọng nói", "nav.translate": "Dịch",
+  "palette.placeholder": "Đi tới trang hoặc chạy lệnh…", "nav.chat": "Trò chuyện", "nav.write": "Viết", "nav.image": "Hình ảnh", "nav.voice": "Giọng nói", "nav.translate": "Dịch",
   "nav.gallery": "Thư viện", "nav.models": "Mô hình", "nav.drive": "Ổ đĩa", "nav.settings": "Cài đặt",
   "common.on": "bật", "common.off": "tắt", "common.auto": "Tự động", "common.back": "Quay lại", "common.next": "Tiếp", "common.cancel": "Hủy",
   "common.copy": "Sao chép", "common.copied": "Đã sao chép.", "common.delete": "Xóa", "common.discard": "Bỏ", "common.download": "Tải xuống",
