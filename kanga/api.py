@@ -6,6 +6,7 @@ import asyncio
 import io
 import json
 import os
+import re
 import threading
 import time
 import zipfile
@@ -26,14 +27,17 @@ from . import (
     downloads,
     hardware,
     hub,
+    keys,
     optimizer,
     paths,
     personas,
+    providers,
     settings,
     store,
     translate,
     usb,
     vault,
+    video,
 )
 from .engines import gpu, image, llm, voice
 
@@ -52,6 +56,7 @@ async def lifespan(_: FastAPI):
     downloads.load()
     hardware.refresh_async()
     downloads.resume_interrupted()
+    keys.migrate_from_settings()
     yield
     browser.close()
     llm.stop()
@@ -88,6 +93,18 @@ async def _api_error(_: Request, exc: ApiError):
 @app.exception_handler(vault.Locked)
 async def _locked(_: Request, __: vault.Locked):
     return JSONResponse({"error": "vault.locked"}, status_code=423)
+
+
+@app.exception_handler(video.VideoError)
+async def _video_error(_: Request, exc: video.VideoError):
+    key, _, detail = str(exc).partition(":")
+    return JSONResponse({"error": key, "detail": detail.strip()}, status_code=409)
+
+
+@app.exception_handler(providers.ProviderError)
+async def _provider_error(_: Request, exc: providers.ProviderError):
+    key, _, detail = str(exc).partition(":")
+    return JSONResponse({"error": key, "detail": detail.strip()}, status_code=409)
 
 
 @app.exception_handler(llm.Unavailable)
@@ -136,13 +153,23 @@ def get_settings() -> dict:
 
 @app.post("/api/settings")
 def set_settings(payload: dict = Body(...)) -> dict:
-    if str(payload.get("openai_key", "")).startswith("••"):
-        payload.pop("openai_key")
+    secret = {k: payload.pop(k) for k in list(payload) if k in keys.NAMES}
+    if secret:
+        try:
+            keys.set_many(secret)
+        except vault.Locked as exc:
+            raise ApiError("vault.locked", 423) from exc
     before = settings.load()
     saved = settings.save(payload)
     if before["llm_backend"] != saved["llm_backend"] and saved["llm_backend"] != "local":
         llm.stop()
     return settings.public()
+
+
+@app.get("/api/keys")
+def get_keys() -> dict:
+    """Which API keys are set (masked) - the keys themselves never leave the server."""
+    return keys.masked()
 
 
 # ---------------------------------------------------------------------------
@@ -319,16 +346,8 @@ def llm_state() -> dict:
     prefs = settings.load()
     data = {**llm.state(), "backend": prefs["llm_backend"], "model_id": llm.default_model()}
     if prefs["llm_backend"] != "local":
-        url = prefs[{"ollama": "ollama_url", "lmstudio": "lmstudio_url"}.get(prefs["llm_backend"], "openai_url")]
-        headers = {"Authorization": f"Bearer {prefs['openai_key']}"} if prefs["openai_key"] else {}
-        data["remote_models"] = llm.remote_models(url, headers)
+        data["remote_models"] = llm.remote_models(*llm.api_target())
     return data
-
-
-@app.get("/api/llm/detect")
-def llm_detect() -> dict:
-    prefs = settings.load()
-    return {"ollama": llm.remote_models(prefs["ollama_url"]), "lmstudio": llm.remote_models(prefs["lmstudio_url"])}
 
 
 @app.get("/api/llm/models")
@@ -448,19 +467,6 @@ def hub_image_install(payload: dict = Body(...)) -> dict:
         raise ApiError("hub.unknown", 404) from exc
     except Exception as exc:
         raise ApiError("network.failed", 502, detail=str(exc)[:200]) from exc
-
-
-@app.get("/api/hub/external")
-def hub_external() -> dict:
-    return {"items": hub.external_models()}
-
-
-@app.post("/api/hub/import")
-def hub_import(payload: dict = Body(...)) -> dict:
-    try:
-        return hub.import_external(str(payload.get("path")), str(payload.get("name") or "model.gguf"))
-    except PermissionError as exc:
-        raise ApiError("hub.import_denied", 403) from exc
 
 
 @app.get("/api/downloads")
@@ -599,25 +605,24 @@ def voice_install(payload: dict = Body(...)) -> dict:
 @app.post("/api/voice/tts")
 def voice_tts(payload: dict = Body(...)) -> Response:
     text = str(payload.get("text") or "").strip()
-    prefs = settings.load()
-    language = str(payload.get("translate_to") or prefs["user_language"] or "")
-    available = voice.installed()["voices"]
-    # the requested voice, else the saved one, else an installed voice in the user's language
-    voice_id = next((v for v in (str(payload.get("voice") or ""), prefs["tts_voice"]) if v in available), "") \
-        or voice.default_voice(language)
-    if not text or not voice_id:
+    if not text:
         raise ApiError("voice.missing")
+    language = str(payload.get("translate_to") or settings.load()["user_language"] or "")
     if payload.get("translate_to"):
         text = translate.translate(text, str(payload["translate_to"]))
+    voice_id = str(payload.get("voice") or "")
     try:
-        wav = voice.synthesize(text[:20000], voice_id, float(payload.get("speed") or 1.0),
-                               int(payload.get("speaker") or 0))
+        wav = providers.tts(text[:20000], voice_id, float(payload.get("speed") or 1.0),
+                            int(payload.get("speaker") or 0), language)
     except FileNotFoundError as exc:
         raise ApiError("voice.not_installed", 404) from exc
+    except providers.ProviderError as exc:
+        raise ApiError(str(exc).split(":")[0], 409, detail=str(exc)[:300]) from exc
     except RuntimeError as exc:
         raise ApiError(str(exc) if str(exc).startswith("voice.") else "voice.failed", 500) from exc
     if payload.get("save"):
-        store.add_item("audio", {"speech.wav": wav}, {"title": text[:80], "text": text, "voice": voice_id})
+        store.add_item("audio", {"speech.wav": wav}, {"title": text[:80], "text": text,
+                                                      "voice": voice_id or settings.load()["tts_engine"]})
     return Response(wav, media_type="audio/wav")
 
 
@@ -625,15 +630,18 @@ def voice_tts(payload: dict = Body(...)) -> Response:
 async def voice_stt(request: Request, model: str = Query(""), lang: str = Query(""),
                     translate_to: str = Query(""), save: bool = Query(False)) -> dict:
     data = await request.body()
-    model = model or settings.load()["stt_model"] or next(iter(voice.installed()["stt"]), "")
-    if not model:
-        raise ApiError("voice.no_stt", 409)
+    if len(data) > 200 * 1024 * 1024:
+        raise ApiError("voice.too_long", 413)
     try:
-        result = await asyncio.to_thread(voice.transcribe, data, model, lang)
+        result = await asyncio.to_thread(providers.stt, data, lang, model)
     except (ValueError, EOFError) as exc:
         raise ApiError("voice.bad_audio") from exc
     except FileNotFoundError as exc:
         raise ApiError("voice.not_installed", 404) from exc
+    except providers.ProviderError as exc:
+        reason = str(exc).split(":")[0]
+        raise ApiError("voice.no_stt" if reason == "voice.stt_missing" else reason, 409, detail=str(exc)[:300]) from exc
+    result.setdefault("seconds", 0)
     if translate_to and result["text"]:
         result["translated"] = await asyncio.to_thread(translate.translate, result["text"], translate_to)
     if save and result["text"]:
@@ -671,15 +679,26 @@ def gallery_item(item_id: str) -> dict:
 
 
 @app.get("/api/gallery/{item_id}/file/{name}")
-def gallery_file(item_id: str, name: str, download: bool = Query(False)) -> Response:
+def gallery_file(item_id: str, name: str, request: Request, download: bool = Query(False)) -> Response:
     try:
         data = store.item_file(item_id, name)
     except (FileNotFoundError, ValueError) as exc:
         raise ApiError("gallery.not_found", 404) from exc
     media = {".png": "image/png", ".jpg": "image/jpeg", ".wav": "audio/wav", ".txt": "text/plain; charset=utf-8",
-             ".md": "text/markdown; charset=utf-8", ".mp4": "video/mp4"}.get(Path(name).suffix.lower(),
+             ".md": "text/markdown; charset=utf-8", ".mp4": "video/mp4",
+             ".json": "application/json", ".mp3": "audio/mpeg", ".webp": "image/webp"}.get(Path(name).suffix.lower(),
                                                                               "application/octet-stream")
     headers = {"Content-Disposition": f'attachment; filename="{item_id}-{name}"'} if download else {}
+    headers["Accept-Ranges"] = "bytes"
+    match = re.match(r"bytes=(\d*)-(\d*)$", request.headers.get("range", ""))
+    if match and data:
+        start = int(match.group(1)) if match.group(1) else max(len(data) - int(match.group(2) or 0), 0)
+        end = int(match.group(2)) if match.group(1) and match.group(2) else len(data) - 1
+        end = min(end, len(data) - 1)
+        if start > end:
+            return Response(status_code=416, headers={"Content-Range": f"bytes */{len(data)}"})
+        headers["Content-Range"] = f"bytes {start}-{end}/{len(data)}"
+        return Response(data[start:end + 1], status_code=206, media_type=media, headers=headers)
     return Response(data, media_type=media, headers=headers)
 
 
@@ -785,6 +804,66 @@ def shutdown() -> dict:
 
 
 # ---------------------------------------------------------------------------
+# video studio
+# ---------------------------------------------------------------------------
+
+@app.get("/api/video/options")
+def video_options() -> dict:
+    return video.options_info()
+
+
+@app.post("/api/video/script")
+def video_script(payload: dict = Body(...)) -> dict:
+    subject = str(payload.get("subject") or "").strip()[:500]
+    if not subject:
+        raise ApiError("video.no_subject")
+    script = video.generate_script(subject, str(payload.get("language") or ""),
+                                   max(1, min(int(payload.get("paragraphs") or 1), 10)))
+    return {"script": script}
+
+
+@app.post("/api/video/terms")
+def video_terms(payload: dict = Body(...)) -> dict:
+    subject = str(payload.get("subject") or "").strip()[:500]
+    script = str(payload.get("script") or "").strip()[:20000]
+    if not subject and not script:
+        raise ApiError("video.no_subject")
+    return {"terms": video.generate_terms(subject or script[:120], script or subject)}
+
+
+@app.post("/api/video/split")
+def video_split(payload: dict = Body(...)) -> dict:
+    """Script -> scenes, so the editor can show them before rendering."""
+    return {"scenes": [{"text": s, "prompt": "", "media": []} for s in
+                       video.split_sentences(str(payload.get("script") or "")[:20000])]}
+
+
+@app.post("/api/video/generate")
+def video_generate(payload: dict = Body(...)) -> dict:
+    return video.start(payload)
+
+
+@app.get("/api/video/jobs/{job_id}")
+def video_job(job_id: str) -> dict:
+    return video.job(job_id)
+
+
+@app.post("/api/video/jobs/{job_id}/cancel")
+def video_cancel(job_id: str) -> dict:
+    video.cancel(job_id)
+    return {"ok": True}
+
+
+@app.get("/api/video/project/{item_id}")
+def video_project(item_id: str) -> dict:
+    try:
+        project = json.loads(store.item_file(item_id, "project.json"))
+    except (FileNotFoundError, ValueError) as exc:
+        raise ApiError("gallery.not_found", 404) from exc
+    return project
+
+
+# ---------------------------------------------------------------------------
 # live events
 # ---------------------------------------------------------------------------
 
@@ -796,7 +875,7 @@ async def events(request: Request) -> StreamingResponse:
             jobs = [j for j in downloads.list_jobs() if j["status"] in {"queued", "running", "verifying", "paused", "error"}
                     or time.time() - j.get("finished", 0) < 8]
             payload = {"downloads": jobs, "llm": llm.state(), "vault": vault.status(),
-                       "clone": usb.clone_status()}
+                       "clone": usb.clone_status(), "video": video.current()}
             data = json.dumps(payload, default=str)
             if data != last:
                 last = data

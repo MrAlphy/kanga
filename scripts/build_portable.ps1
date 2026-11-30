@@ -13,6 +13,7 @@
       app\bin\llama\       llama.cpp (Vulkan)       - text models
       app\bin\sd\          stable-diffusion.cpp     - image models
       app\bin\browser\     Chromium shared by you and the AI agent
+      app\bin\ffmpeg\      ffmpeg for the video studio
       models\  data\       empty; filled by the app (or pre-filled with -Models)
 
 .EXAMPLE
@@ -23,6 +24,7 @@ param(
   [string]$Out = (Join-Path $env:LOCALAPPDATA "Kanga-build\Kanga"),
   [string]$PythonVersion = "3.12.10",
   [string]$LlamaBuild = "b12780",
+  [string]$FfmpegBranch = "n9.0",
   [switch]$Zip,
   [switch]$SkipEngines
 )
@@ -117,6 +119,23 @@ if (-not $SkipEngines) {
   }
 }
 
+# --- ffmpeg (video studio) -----------------------------------------------------------
+# Static GPL build from FFmpeg-Builds (the build ffmpeg.org links to for Windows).
+# Only ffmpeg.exe and its licence are shipped; Kanga runs it as a separate program.
+if (-not $SkipEngines) {
+  Step "ffmpeg $FfmpegBranch"
+  $FfZip = Join-Path $Cache "ffmpeg-$FfmpegBranch-win64-gpl.zip"
+  Fetch "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-$FfmpegBranch-latest-win64-gpl-$($FfmpegBranch.TrimStart('n')).zip" $FfZip
+  $FfTmp = Join-Path $Cache "ffmpeg-extract"
+  if (Test-Path $FfTmp) { Remove-Item $FfTmp -Recurse -Force }
+  Expand-Archive $FfZip -DestinationPath $FfTmp -Force
+  New-Item -ItemType Directory -Force "$App\bin\ffmpeg" | Out-Null
+  $FfRoot = Get-ChildItem $FfTmp -Directory | Select-Object -First 1
+  Copy-Item "$($FfRoot.FullName)\bin\ffmpeg.exe" "$App\bin\ffmpeg\ffmpeg.exe"
+  Copy-Item "$($FfRoot.FullName)\LICENSE.txt" "$App\bin\ffmpeg\LICENSE.txt"
+  Remove-Item $FfTmp -Recurse -Force
+}
+
 # --- shared browser (Chromium for you and the agent) --------------------------------
 # Playwright's own Chromium build, without the headless shell: the agent drives a
 # normal visible window, so the user can watch and take over at any time.
@@ -146,7 +165,7 @@ Copy-Item "$Root\docs\README-drive.txt" "$Out\README.txt"
 
 Step "Smoke test"
 $env:KANGA_ROOT = $Out
-& "$Runtime\python.exe" -c "import kanga.api, sherpa_onnx, webview, playwright.sync_api; from kanga import paths; print('ok', paths.ROOT, paths.WEB_DIR.is_dir())"
+& "$Runtime\python.exe" -c "import kanga.api, sherpa_onnx, webview, playwright.sync_api; from kanga import paths, video; assert video.available() or '$SkipEngines' == 'True', 'ffmpeg missing'; print('ok', paths.ROOT, paths.WEB_DIR.is_dir())"
 if ($LASTEXITCODE) { throw "smoke test failed" }
 Remove-Item Env:\KANGA_ROOT
 Remove-Item "$Out\data\*" -Recurse -Force -ErrorAction SilentlyContinue

@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.0.0] - 2026-11-28
+
+### Video studio
+- New **Video** page: subject → script → voice-over → footage → music → styled subtitles → MP4, with the full MoneyPrinterTurbo-style option set (script paragraphs and language, keyword generation, Pexels / Pixabay / gallery footage, random or sequential clips, ten transitions, clip length, up to five variants, voice, volume, rate, background music with ducking, font, colours, outline, size, position).
+- Fully offline mode: AI images with Ken Burns motion when there is no stock-video key or no internet.
+- Subtitles timed from the synthesized speech itself; Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic subtitles use matching system fonts.
+- Scene editor: split a script into scenes, edit text and visual descriptions, pick gallery media, reorder, re-render. Every video is saved with its project and can be reopened from the gallery.
+
+### Agent
+- New tools: make_video (with live progress in the chat), ask_user (multiple-choice form with "decide for me"), speak, search_gallery, system_info.
+- Questions asked in prose are turned into a proper form automatically.
+- Per-tool on/off switches; older tool results are compacted so long runs stay inside the context.
+
+### Context
+- The Smart profile now uses the model's full trained context (it was capped at 64K) - e.g. Gemma 4 E4B gets 128K on an 8 GB GPU.
+- Max-context profile picks whichever KV cache gives the most tokens and can extend beyond the trained length with YaRN (opt-in).
+- Binary-searched context fitting, prompt-cache reuse, automatic conversation summaries, BM25 excerpts for documents larger than the context.
+
+### Local or cloud, per engine
+- Images, voice (OpenAI, ElevenLabs), speech recognition and stock footage can each use a cloud API; chat keeps its OpenAI-compatible option.
+- API keys moved to an encrypted, write-only key store.
+- LM Studio and Ollama import/backends removed: models come from Hugging Face, one by one.
+
+### Interface
+- 34 languages, right-to-left included; English on first launch, changeable in Settings.
+- First-run wizard no longer installs models; it hands over to the Models page.
+- Videos and audio play inline in chat; remote images in answers are shown as links (privacy).
+- Seekable video playback (HTTP range requests) in the gallery.
+
 ## [0.9.0] - 2026-11-26
 
 First public preview.

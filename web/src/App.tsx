@@ -1,4 +1,4 @@
-import { Cpu, Globe, HardDrive, Image as ImageIcon, Images, Languages, Lock, MessageSquare, Mic, PenLine, Settings as Cog } from "lucide-react";
+import { Clapperboard, Cpu, Globe, HardDrive, Image as ImageIcon, Images, Languages, Lock, MessageSquare, Mic, PenLine, Settings as Cog } from "lucide-react";
 import { api } from "./api";
 import { Toasts } from "./components/ui";
 import BrowserPage from "./pages/Browser";
@@ -9,6 +9,7 @@ import ImagePage from "./pages/Image";
 import ModelsPage from "./pages/Models";
 import SettingsPage from "./pages/Settings";
 import TranslatePage from "./pages/Translate";
+import VideoPage from "./pages/Video";
 import VaultScreen from "./pages/Vault";
 import VoicePage from "./pages/Voice";
 import Welcome from "./pages/Welcome";
@@ -17,7 +18,7 @@ import type { Page } from "./store";
 import { useStore } from "./store";
 
 const NAV: [Page, typeof Cpu][] = [
-  ["chat", MessageSquare], ["write", PenLine], ["image", ImageIcon], ["voice", Mic], ["translate", Languages],
+  ["chat", MessageSquare], ["write", PenLine], ["image", ImageIcon], ["video", Clapperboard], ["voice", Mic], ["translate", Languages],
   ["gallery", Images], ["models", Cpu], ["browser", Globe], ["drive", HardDrive],
 ];
 
@@ -53,6 +54,7 @@ export default function App() {
         {page === "chat" && <ChatPage />}
         {page === "write" && <WritePage />}
         {page === "image" && <ImagePage />}
+        {page === "video" && <VideoPage />}
         {page === "voice" && <VoicePage />}
         {page === "translate" && <TranslatePage />}
         {page === "gallery" && <GalleryPage />}

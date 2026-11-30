@@ -1,6 +1,6 @@
 [project]
 name = "kanga"
-version = "0.9.0"
+version = "1.0.0"
 description = "A portable, private AI studio that runs from a USB drive: chat, write, images, voice, translation and an encrypted gallery - no install."
 readme = "README.md"
 license = { text = "MIT" }

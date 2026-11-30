@@ -5,9 +5,7 @@ for *this* computer, one-click installs, and imports from LM Studio / Ollama.
 from __future__ import annotations
 
 import json
-import os
 import re
-import shutil
 import threading
 import time
 from pathlib import Path
@@ -319,49 +317,3 @@ def image_pack_status() -> list[dict[str, Any]]:
             "models": {slot: f"{cat}/{path.rsplit('/', 1)[-1]}" for slot, (_, path, cat) in pack["components"].items()},
         })
     return out
-
-
-# ---------------------------------------------------------------------------
-# imports from other apps on this computer
-# ---------------------------------------------------------------------------
-
-def external_models() -> list[dict[str, Any]]:
-    found = []
-    home = Path.home()
-    for root in (home / ".lmstudio" / "models", home / ".cache" / "lm-studio" / "models"):
-        if root.is_dir():
-            for file in root.rglob("*.gguf"):
-                if "mmproj" not in file.name.lower():
-                    found.append({"source": "lmstudio", "name": file.name, "path": str(file),
-                                  "size_gb": round(file.stat().st_size / optimizer.GB, 2)})
-    ollama = Path(os.environ.get("OLLAMA_MODELS", home / ".ollama" / "models"))
-    manifests = ollama / "manifests"
-    if manifests.is_dir():
-        for manifest in manifests.rglob("*"):
-            if not manifest.is_file():
-                continue
-            try:
-                data = json.loads(manifest.read_text("utf-8"))
-            except (OSError, ValueError):
-                continue
-            for layer in data.get("layers", []):
-                if layer.get("mediaType") == "application/vnd.ollama.image.model":
-                    blob = ollama / "blobs" / layer["digest"].replace(":", "-")
-                    if blob.is_file():
-                        parts = manifest.relative_to(manifests).parts
-                        name = f"{parts[-2]}-{parts[-1]}" if len(parts) >= 2 else manifest.name
-                        found.append({"source": "ollama", "name": f"{name}.gguf", "path": str(blob),
-                                      "size_gb": round(blob.stat().st_size / optimizer.GB, 2)})
-    return found
-
-
-def import_external(path: str, name: str) -> dict[str, Any]:
-    source = Path(path)
-    allowed = [p for p in external_models() if p["path"] == str(source)]
-    if not allowed:
-        raise PermissionError("not an importable model")
-    safe = re.sub(r"[^\w.\-]", "_", name)
-    target = paths.LLM_DIR / "imported" / (safe if safe.endswith(".gguf") else safe + ".gguf")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, target)
-    return {"ok": True, "model_id": f"imported/{target.name}"}

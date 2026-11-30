@@ -19,23 +19,29 @@ from typing import Any
 
 import requests
 
-from . import browser, store
+from . import browser, settings, store
 from .engines import llm
 
 MAX_STEPS = 10
 RESULT_LIMIT = 7000
 
 SYSTEM = (
-    "You are Kanga Agent, a capable assistant that works by using tools. Think about which tool gets you "
-    "closer to the goal, call it, read the result, and repeat. For weather use the weather tool. Otherwise prefer web_search to find sources, then "
-    "open_page to read the best one. Open only URLs that appeared in search results or on pages you read "
-    "(or that the user gave you) - never invent URLs. If a site fails, try another result. Only state facts that appear in tool results - never guess dates, "
-    "numbers or versions; if a page does not show something, open another page or say you could not "
-    "confirm it. Cite the URLs you used. When you have enough information, answer clearly in Markdown, "
-    "in the language the user wrote in, without calling more tools. The final message is only the answer for "
-    "the user - no notes about your own process. Safety rules: never enter passwords, payment or "
-    "personal data; never buy, sign up, post or send anything - tell the user to do those steps "
-    "themselves in the browser. Current date: {date}."
+    "You are Kanga Agent, a capable assistant running on the user's own computer from a USB drive. You work "
+    "by calling tools: pick the tool that gets you closer to the goal, read its result, repeat, then answer.\n"
+    "- Facts from the web: web_search, then open_page on a URL from the results (never invent URLs; if a site "
+    "fails, try another result). Only state facts that appear in tool results and cite the URLs you used.\n"
+    "- Weather: the weather tool. Maths: calculator. Date/time: current_time.\n"
+    "- Images: generate_image with a detailed English prompt. Videos: make_video. Spoken audio: speak.\n"
+    "- The user's own files: search_gallery. This computer and the AI models: system_info.\n"
+    "- When a request is missing details that really matter (e.g. a video without a topic), you MUST call the "
+    "ask_user tool with up to 4 short questions, each with 2-5 concrete options - never ask questions in plain "
+    "text. If the user said to decide yourself, or gave enough to go on (a topic is enough for a video), choose "
+    "sensible defaults and act without asking.\n"
+    "Answer in Markdown, in the language the user wrote in. The final message is only the answer for the user "
+    "- no notes about your process. Keep links to created images, videos and audio exactly as the tools return "
+    "them so they display inline.\n"
+    "Safety: never enter passwords, payment or personal data; never buy, sign up, post or send anything - tell "
+    "the user to do those steps in the browser themselves. Current date: {date}."
 )
 
 
@@ -67,7 +73,36 @@ TOOLS = [
     _tool("calculator", "Evaluate an arithmetic expression exactly, e.g. (1250*0.18)+99.",
           {"expression": {"type": "string"}}, ["expression"]),
     _tool("current_time", "Get the current local date and time.", {}, []),
+    _tool("make_video", "Make a narrated short video with subtitles (script, voice, footage, music) and save it "
+                        "to the gallery. Takes a few minutes.",
+          {"subject": {"type": "string", "description": "what the video is about"},
+           "script": {"type": "string", "description": "exact narration, if the user gave one"},
+           "aspect": {"type": "string", "enum": ["9:16", "16:9", "1:1"],
+                      "description": "9:16 for Reels/TikTok/Shorts, 16:9 for YouTube"},
+           "length": {"type": "string", "enum": ["short", "medium", "long"],
+                      "description": "about 20 s, 45 s or 90 s"},
+           "source": {"type": "string", "enum": ["auto", "ai", "pexels", "pixabay", "gallery"],
+                      "description": "footage: auto = stock video when available, else AI images"},
+           "language": {"type": "string", "description": "narration language code, e.g. en, tr, de"}},
+          ["subject"]),
+    _tool("ask_user", "Ask the user a few multiple-choice questions when important details are missing. "
+                      "Ends your turn; the answers arrive as the next message.",
+          {"intro": {"type": "string", "description": "one short sentence shown above the questions"},
+           "questions": {"type": "array", "maxItems": 4, "items": {
+               "type": "object", "properties": {
+                   "id": {"type": "string"}, "question": {"type": "string"},
+                   "options": {"type": "array", "items": {"type": "string"}, "maxItems": 6}},
+               "required": ["question", "options"]}}},
+          ["questions"]),
+    _tool("speak", "Read a text aloud with the local voice and save the audio to the gallery.",
+          {"text": {"type": "string"}}, ["text"]),
+    _tool("search_gallery", "Search the user's gallery (images, videos, audio, documents, transcripts).",
+          {"query": {"type": "string"},
+           "kind": {"type": "string", "enum": ["", "image", "video", "audio", "document", "transcript"]}},
+          ["query"]),
+    _tool("system_info", "This computer's hardware, the AI model in use and the installed models.", {}, []),
 ]
+SPECIAL = {"make_video", "ask_user"}  # handled inside run(), they stream progress / end the turn
 
 
 # ---------------------------------------------------------------------------
@@ -197,30 +232,47 @@ def calculator(expression: str) -> str:
 
 
 def generate_image(prompt: str) -> str:
-    from . import hub  # late import: heavy modules
-    from .engines import gpu, image
+    from . import providers
 
-    packs = [p for p in hub.image_pack_status() if p["installed"]]
-    if not packs:
-        return "No image model is installed."
-    gpu.make_room_for("image")
-    result = image.submit({"prompt": prompt, "width": 1024, "height": 1024, "seed": -1,
-                           "model": {"recipe": packs[0]["recipe"], "models": packs[0]["models"]}})
-    if not result.get("ok"):
-        return f"Image generation failed: {result.get('detail') or result.get('reason')}"
-    job_id = result["job"]["id"]
-    for _ in range(600):
-        data = image.job(job_id)
-        if data.get("status") == "completed":
-            pngs = image.decode_images(data.get("result") or {})
-            ids = [store.add_item("image", {"image.png": png}, {"title": prompt[:80], "prompt": prompt,
-                                                                 "final_prompt": prompt, "by": "agent"})["id"]
-                   for png in pngs]
-            return "Image created: " + ", ".join(f"![{prompt[:40]}](/api/gallery/{i}/file/image.png)" for i in ids)
-        if data.get("status") in {"failed", "cancelled", "missing"}:
-            return f"Image generation failed: {data.get('error')}"
-        time.sleep(1)
-    return "Image generation timed out."
+    images = providers.image(prompt, 1024, 1024)
+    ids = [providers.save_image(png, prompt, by="agent")["id"] for png in images]
+    return "Image created: " + ", ".join(f"![{prompt[:40]}](/api/gallery/{i}/file/image.png)" for i in ids)
+
+
+def speak(text: str) -> str:
+    from . import providers
+
+    wav = providers.tts(text[:5000])
+    item = store.add_item("audio", {"speech.wav": wav}, {"title": text[:80], "text": text, "by": "agent"})
+    return f"Audio saved to the gallery: ![audio](/api/gallery/{item['id']}/file/speech.wav)"
+
+
+def search_gallery(query: str, kind: str = "") -> str:
+    items = [i for i in store.list_items(kind, query) if not i.get("locked")][:12]
+    if not items:
+        return "Nothing in the gallery matches."
+    lines = []
+    for item in items:
+        files = item.get("files", [])
+        main = next((f for f in files if f.endswith((".png", ".jpg", ".mp4", ".wav", ".md", ".txt"))), "")
+        lines.append(f"- [{item.get('kind')}] {item.get('title', '')[:70]} - {time.strftime('%Y-%m-%d', time.localtime(item.get('created', 0)))}"
+                     + (f" - /api/gallery/{item['id']}/file/{main}" if main else ""))
+    return "\n".join(lines)
+
+
+def system_info() -> str:
+    from . import hardware
+    from .engines import llm as engine
+
+    hw = hardware.snapshot()
+    gpus = ", ".join(f"{g.name} ({g.vram_gb:.0f} GB)" for g in hw.gpus) or "none"
+    state = engine.state()
+    models = [m["id"].split("/")[-1] for m in engine.local_models()][:12]
+    plan = state.get("plan") or {}
+    return (f"CPU: {hw.cpu} ({hw.cpu_threads} threads). RAM: {hw.ram_total_gb:.0f} GB. GPU: {gpus}.\n"
+            f"Model in use: {(state.get('model') or 'none').split('/')[-1]}"
+            + (f", context {plan.get('ctx')} tokens, KV cache {plan.get('cache_type')}" if plan else "")
+            + f".\nInstalled chat models: {', '.join(models) or 'none'}.")
 
 
 def save_note(title: str, text: str) -> str:
@@ -240,6 +292,9 @@ HANDLERS: dict[str, Callable[..., str]] = {
     "weather": lambda city: weather(city),
     "calculator": lambda expression: calculator(expression),
     "current_time": lambda: time.strftime("%A %Y-%m-%d %H:%M"),
+    "speak": lambda text: speak(text),
+    "search_gallery": lambda query, kind="": search_gallery(query, kind),
+    "system_info": lambda: system_info(),
 }
 NEEDS_BROWSER = {"open_page", "read_page", "click", "type_text", "go_back"}
 
@@ -277,6 +332,10 @@ def _summary(name: str, args: dict[str, Any]) -> str:
         return args.get("expression", "")
     if name == "weather":
         return args.get("city", "")
+    if name in {"make_video", "search_gallery"}:
+        return str(args.get("subject") or args.get("query") or "")[:80]
+    if name == "speak":
+        return str(args.get("text", ""))[:60]
     return ""
 
 
@@ -292,10 +351,62 @@ def _hosts_in(text: str) -> set[str]:
     return {_host(u) for u in URL_RE.findall(text or "")}
 
 
+LENGTH_PARAGRAPHS = {"short": 1, "medium": 2, "long": 4}
+
+
+def _video(args: dict[str, Any], language: str) -> Iterator[dict[str, Any]]:
+    """Run make_video, streaming progress. Yields {"progress"} and finally {"text"}."""
+    from . import video
+
+    if not video.available():
+        yield {"text": "Video is not available: ffmpeg is missing on this drive."}
+        return
+    options = {"subject": str(args.get("subject") or "")[:500], "script": str(args.get("script") or ""),
+               "aspect": args.get("aspect") or "9:16", "source": args.get("source") or "auto",
+               "paragraphs": LENGTH_PARAGRAPHS.get(str(args.get("length")), 1),
+               "language": str(args.get("language") or language or "")[:8]}
+    saved = settings.load().get("video_defaults") or {}
+    options = {**{k: v for k, v in saved.items() if k in video.DEFAULTS}, **options}
+    try:
+        job = video.start(options)
+    except video.VideoError as exc:
+        yield {"text": f"Video failed to start: {exc}"}
+        return
+    last = None
+    while True:
+        data = video.job(job["id"])
+        marker = (data.get("stage"), int(data.get("percent") or 0))
+        if marker != last:
+            last = marker
+            yield {"progress": {"job": job["id"], "stage": data.get("stage"), "percent": data.get("percent"),
+                                "detail": data.get("detail", "")}}
+        if data["status"] != "running":
+            break
+        time.sleep(1.0)
+    if data["status"] != "completed":
+        yield {"text": f"Video failed: {data.get('error') or data['status']}"}
+        return
+    links = "\n".join(f"![video](/api/gallery/{i}/file/video.mp4)" for i in data.get("items", []))
+    yield {"text": f"Video created and saved to the gallery.\n{links}\nScript used:\n{data.get('script', '')[:1500]}"}
+
+
+def _compact(convo: list[dict[str, Any]], keep: int = 3, limit: int = 700) -> None:
+    """Older tool results only need a summary - keeps long agent runs inside the context."""
+    tool_indexes = [i for i, m in enumerate(convo) if m.get("role") == "tool"]
+    for index in tool_indexes[:-keep]:
+        content = convo[index]["content"]
+        if len(content) > limit:
+            convo[index]["content"] = content[:limit] + " …[trimmed]"
+
+
 def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -> Iterator[dict[str, Any]]:
-    """Yield {"step": ...}, {"result": ...} events and finally {"answer": str, "steps": [...]}."""
+    """Yield {"step"}, {"result"}, {"progress"} events and finally {"answer", "steps"[, "form"]}."""
+    options = options or {}
     convo = [{"role": "system", "content": SYSTEM.format(date=time.strftime("%Y-%m-%d"))}]
     convo += [m for m in messages if m["role"] != "system"]
+    enabled = set(options.get("tools") or [t["function"]["name"] for t in TOOLS])
+    tools = [t for t in TOOLS if t["function"]["name"] in enabled]
+    language = str(options.get("language") or "")
     steps: list[dict[str, Any]] = []
     known: set[str] = {"wikipedia.org", "en.wikipedia.org", "tr.wikipedia.org", "github.com", "bing.com",
                        "duckduckgo.com"}
@@ -304,9 +415,18 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
         if m["role"] == "user":
             known |= _hosts_in(m["content"] if isinstance(m["content"], str) else json.dumps(m["content"]))
     for _ in range(MAX_STEPS):
-        reply = llm.chat_tools(convo, TOOLS, temperature=(options or {}).get("temperature", 0.3),
+        _compact(convo)
+        reply = llm.chat_tools(convo, tools, temperature=options.get("temperature", 0.3),
                                frequency_penalty=0.4, max_tokens=3000)
         calls = reply.get("tool_calls") or []
+        if not calls and not steps and "ask_user" in enabled and _asks_questions(reply.get("content") or ""):
+            # Small models often ask in prose; turn the questions into a proper form.
+            forced = llm.chat_tools(convo + [{"role": "assistant", "content": reply.get("content") or ""},
+                                             {"role": "user", "content": "Put exactly these questions into the "
+                                              "ask_user tool now, each with short options."}],
+                                    [t for t in tools if t["function"]["name"] == "ask_user"], temperature=0.2,
+                                    tool_choice={"type": "function", "function": {"name": "ask_user"}})
+            calls = forced.get("tool_calls") or []
         if not calls:
             yield {"answer": reply.get("content") or "", "steps": steps}
             return
@@ -317,19 +437,36 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
                 args = json.loads(call.get("function", {}).get("arguments") or "{}")
             except ValueError:
                 args = {}
+            args = args if isinstance(args, dict) else {}
             step = {"tool": name, "detail": _summary(name, args)}
             yield {"step": step}
+            if name == "ask_user" and name in enabled:
+                form = _form(args)
+                step["ok"] = True
+                steps.append(step)
+                yield {"answer": form["intro"], "steps": steps, "form": form}
+                return
             signature = (name, json.dumps(args, sort_keys=True))
-            if signature in done_calls and name not in {"read_page", "current_time"}:
+            if name not in enabled:
+                result = f"Unknown tool '{name}'."
+            elif signature in done_calls and name not in {"read_page", "current_time"}:
                 result = "You already did exactly this. Use the results you have, or try something different."
             elif name == "open_page" and _host(str(args.get("url", ""))) not in known:
                 result = ("Refused: that address did not appear in any search result or page. Use web_search "
                           "and open one of the URLs it returns.")
+            elif name == "make_video":
+                result = "Video failed."
+                for event in _video(args, language):
+                    if "progress" in event:
+                        yield event
+                    else:
+                        result = event["text"]
             else:
-                result = execute(name, args if isinstance(args, dict) else {})
+                result = execute(name, args)
                 known |= _hosts_in(result)
             done_calls.add(signature)
-            step["ok"] = not result.startswith(("Unknown tool", "Bad arguments", "The browser is not", "Refused"))
+            step["ok"] = not result.startswith(("Unknown tool", "Bad arguments", "The browser is not", "Refused",
+                                                "Video failed", "Video is not"))
             steps.append(step)
             yield {"result": {"tool": name, "preview": result[:240]}}
             convo.append({"role": "tool", "tool_call_id": call.get("id", name), "content": result})
@@ -337,3 +474,21 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
     convo.append({"role": "user", "content": "Stop using tools now and give your best final answer."})
     final = llm.complete(convo, temperature=0.3, frequency_penalty=0.4, max_tokens=3000)
     yield {"answer": final, "steps": steps}
+
+
+def _asks_questions(text: str) -> bool:
+    """A reply that is mostly a list of questions back to the user."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    questions = [line for line in lines if line.rstrip().endswith(("?", "?)", "؟", "？")) or "?" in line]
+    return len(questions) >= 2 and len(text) < 2500
+
+
+def _form(args: dict[str, Any]) -> dict[str, Any]:
+    questions = []
+    for index, raw in enumerate(args.get("questions") or []):
+        if not isinstance(raw, dict) or not str(raw.get("question") or "").strip():
+            continue
+        options = [str(o)[:80] for o in (raw.get("options") or []) if str(o).strip()][:6]
+        questions.append({"id": str(raw.get("id") or f"q{index + 1}")[:30], "question": str(raw["question"])[:200],
+                          "options": options})
+    return {"intro": str(args.get("intro") or "")[:300], "questions": questions[:4]}

@@ -8,7 +8,9 @@ to the model on later turns - so the model always reasons in one language.
 from __future__ import annotations
 
 import json
+import math
 import re
+import threading
 import time
 import uuid
 from collections.abc import Iterator
@@ -45,6 +47,65 @@ def _context_budget() -> int:
     return int(plan.get("ctx") or 8192)
 
 
+WORD = re.compile(r"\w+", re.UNICODE)
+KEEP_RECENT = 6  # messages that are never summarised
+
+
+def _terms(text: str) -> list[str]:
+    return [w for w in WORD.findall(text.lower()) if len(w) > 2]
+
+
+def relevant_excerpts(document: str, query: str, max_chars: int) -> str:
+    """Documents larger than the room left: keep the opening and the passages
+    most relevant to the question (BM25 over ~1,200-character chunks), in order."""
+    if len(document) <= max_chars:
+        return document
+    chunks, current = [], ""
+    for paragraph in re.split(r"\n\s*\n", document):
+        if current and len(current) + len(paragraph) > 1200:
+            chunks.append(current)
+            current = ""
+        current = f"{current}\n\n{paragraph}".strip() if current else paragraph
+        while len(current) > 2400:
+            chunks.append(current[:1200])
+            current = current[1200:]
+    if current:
+        chunks.append(current)
+    words = [_terms(c) for c in chunks]
+    query_terms = set(_terms(query))
+    count = len(chunks)
+    average = sum(len(w) for w in words) / max(count, 1)
+    frequency: dict[str, int] = {}
+    for chunk_words in words:
+        for term in set(chunk_words):
+            frequency[term] = frequency.get(term, 0) + 1
+    scores = []
+    for index, chunk_words in enumerate(words):
+        score = 0.0
+        for term in query_terms:
+            tf = chunk_words.count(term)
+            if tf:
+                idf = math.log(1 + (count - frequency[term] + 0.5) / (frequency[term] + 0.5))
+                score += idf * tf * 2.2 / (tf + 1.2 * (0.25 + 0.75 * len(chunk_words) / max(average, 1)))
+        scores.append((score, index))
+    chosen, used = {0}, len(chunks[0])
+    for score, index in sorted(scores, reverse=True):
+        if used + len(chunks[index]) > max_chars:
+            continue
+        if score <= 0 and len(chosen) > 3:
+            break
+        chosen.add(index)
+        used += len(chunks[index])
+    parts, last = [], -1
+    for index in sorted(chosen):
+        if index != last + 1:
+            parts.append("[…]")
+        parts.append(chunks[index])
+        last = index
+    return "[Long document - showing the opening and the passages most relevant to the question.]\n\n" + \
+        "\n\n".join(parts)
+
+
 def build_messages(chat: dict[str, Any], system_extra: str = "") -> list[dict[str, Any]]:
     persona = personas.get(chat.get("persona", "assistant"))
     system = persona["prompt"]
@@ -54,15 +115,21 @@ def build_messages(chat: dict[str, Any], system_extra: str = "") -> list[dict[st
     if system_extra:
         system += "\n\n" + system_extra
     system += f"\n\nCurrent date: {time.strftime('%Y-%m-%d')}."
-    messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
     budget = int(_context_budget() * 0.8) * 4  # chars, leaving room for the answer
+    summary = chat.get("summary") or {}
+    messages_all = chat["messages"]
+    latest_question = next((m.get("model_content") or m.get("content") or "" for m in reversed(messages_all)
+                            if m["role"] == "user"), "")
     used = len(system)
     history: list[dict[str, Any]] = []
-    for message in reversed(chat["messages"]):
+    dropped = 0
+    for position, message in enumerate(reversed(messages_all)):
         text = message.get("model_content") or message.get("content") or ""
         if message.get("attachments_text"):
-            text = message["attachments_text"] + "\n\n" + text
+            room = max(budget - used - len(text) - 2000, 4000)
+            text = relevant_excerpts(message["attachments_text"], latest_question, room) + "\n\n" + text
         if used + len(text) > budget and history:
+            dropped = len(messages_all) - position
             break
         used += len(text)
         entry: dict[str, Any] = {"role": message["role"], "content": text}
@@ -70,7 +137,42 @@ def build_messages(chat: dict[str, Any], system_extra: str = "") -> list[dict[st
             entry["content"] = [{"type": "text", "text": text}] + [
                 {"type": "image_url", "image_url": {"url": url}} for url in message["images"]]
         history.append(entry)
-    return messages + list(reversed(history))
+    if dropped and summary.get("text"):
+        system += ("\n\nSummary of the earlier part of this conversation (older messages are not shown):\n"
+                   + summary["text"])
+    return [{"role": "system", "content": system}] + list(reversed(history))
+
+
+def needs_summary(chat: dict[str, Any]) -> bool:
+    """True when the conversation outgrows ~60 % of the context and the
+    summary does not yet cover the older messages."""
+    older = chat["messages"][:-KEEP_RECENT]
+    if not older:
+        return False
+    size = sum(len(m.get("model_content") or m.get("content") or "") for m in chat["messages"])
+    covered = (chat.get("summary") or {}).get("upto", 0)
+    return size > _context_budget() * 4 * 0.6 and len(older) - covered >= 4
+
+
+def summarise(chat_id: str) -> None:
+    """Fold everything but the last messages into a running summary (background)."""
+    try:
+        chat = store.load_chat(chat_id)
+        if not needs_summary(chat):
+            return
+        older = chat["messages"][:-KEEP_RECENT]
+        previous = (chat.get("summary") or {}).get("text", "")
+        transcript = "\n".join(f"{m['role']}: {(m.get('model_content') or m.get('content') or '')[:3000]}"
+                               for m in older[(chat.get("summary") or {}).get("upto", 0):])
+        prompt = ("Update the running summary of a conversation. Keep every fact, decision, name, number, "
+                  "file and open question; drop small talk. Max 300 words, bullet points.\n\n"
+                  f"Current summary:\n{previous or '(none)'}\n\nNew messages:\n{transcript[-24000:]}")
+        text = llm.complete([{"role": "user", "content": prompt}], temperature=0.2, max_tokens=700)
+        fresh = store.load_chat(chat_id)  # the user may have sent more in the meantime
+        fresh["summary"] = {"text": llm._strip_think(text).strip(), "upto": len(older), "updated": time.time()}
+        store.save_chat(fresh)
+    except Exception:  # noqa: BLE001 - best effort; the chat works without a summary
+        return
 
 
 def _event(kind: str, **data: Any) -> str:
@@ -124,14 +226,17 @@ def send(chat_id: str, content: str, attachments: list[dict[str, Any]] | None = 
         if options.get("agent"):
             from . import agent
 
-            answer = ""
-            for event in agent.run(build_messages(chat), options):
+            answer, form = "", None
+            for event in agent.run(build_messages(chat), {**options, "language": user_lang}):
                 if "step" in event:
                     yield _event("agent_step", step=event["step"])
                 elif "result" in event:
                     yield _event("agent_result", result=event["result"])
+                elif "progress" in event:
+                    yield _event("agent_progress", progress=event["progress"])
                 elif "answer" in event:
                     answer, steps = llm._strip_think(event["answer"]), event["steps"]
+                    form = event.get("form")
             if stream_live:
                 for piece in re.findall(r"\S+\s*", answer):
                     yield _event("delta", text=piece)
@@ -149,6 +254,10 @@ def send(chat_id: str, content: str, attachments: list[dict[str, Any]] | None = 
                                  "seconds": round(time.time() - started, 1)}
         if steps:
             reply["steps"] = steps
+        if options.get("agent") and form:
+            if not stream_live:  # the bridge is on: show the questions in the user's language too
+                form = _translate_form(form, user_lang)
+            reply["form"] = form
         if not stream_live:
             yield _event("status", key="chat.translating_out")
             reply["model_content"] = answer
@@ -162,6 +271,8 @@ def send(chat_id: str, content: str, attachments: list[dict[str, Any]] | None = 
         chat["messages"].append(reply)
         store.save_chat(chat)
         yield _event("final", message=reply, title=chat.get("title"))
+        if needs_summary(chat):
+            threading.Thread(target=summarise, args=(chat["id"],), name="summary", daemon=True).start()
         yield _event("done", stats={k: stats.get(k) for k in ("tps", "ttft", "usage", "model")})
     except llm.Unavailable as exc:
         store.save_chat(chat)
@@ -169,6 +280,25 @@ def send(chat_id: str, content: str, attachments: list[dict[str, Any]] | None = 
     except Exception as exc:  # noqa: BLE001
         store.save_chat(chat)
         yield _event("error", key="error.generic", detail=f"{type(exc).__name__}: {exc}"[:300])
+
+
+def _translate_form(form: dict[str, Any], target: str) -> dict[str, Any]:
+    lines = [form.get("intro", "")]
+    for question in form.get("questions", []):
+        lines += [question["question"], *question["options"]]
+    try:
+        joined = "\n".join(line.replace("\n", " ") for line in lines)
+        out = translate.translate(joined, target).split("\n")
+    except llm.Unavailable:
+        return form
+    if len(out) != len(lines):
+        return form
+    cursor = iter(out)
+    translated = {"intro": next(cursor), "questions": []}
+    for question in form.get("questions", []):
+        translated["questions"].append({"id": question["id"], "question": next(cursor),
+                                        "options": [next(cursor) for _ in question["options"]]})
+    return translated
 
 
 WRITE_ACTIONS = {

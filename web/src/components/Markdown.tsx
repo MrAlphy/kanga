@@ -43,11 +43,22 @@ export function repairTables(text: string): string {
   return lines.join("\n");
 }
 
+/** Images, videos and audio created by Kanga play inline. Remote images are shown
+ * as links instead: loading them would tell a third party what you are reading. */
+function Media({ src, alt }: { src?: string; alt?: string }) {
+  if (!src) return null;
+  const local = src.startsWith("/api/") || src.startsWith("data:image/") || src.startsWith("blob:");
+  if (!local) return <a href={src} target="_blank" rel="noreferrer noopener">{alt || src}</a>;
+  if (/\.(mp4|webm)(\?|$)/i.test(src)) return <video src={src} controls preload="metadata" poster={src.replace(/video\.mp4$/, "thumb.jpg")} />;
+  if (/\.(wav|mp3|ogg|m4a)(\?|$)/i.test(src)) return <audio src={src} controls preload="metadata" />;
+  return <img src={src} alt={alt || ""} loading="lazy" />;
+}
+
 export const Markdown = memo(function Markdown({ text }: { text: string }) {
   return (
     <div className="md">
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
-        components={{ pre: Pre, a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a> }}>
+        components={{ pre: Pre, img: Media, a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer noopener">{children}</a> }}>
         {repairTables(text)}
       </ReactMarkdown>
     </div>

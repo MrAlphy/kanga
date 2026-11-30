@@ -67,9 +67,17 @@ def read_json(path: Path) -> Any:
     return json.loads(read(path).decode("utf-8"))
 
 
+USER_FILES = ("keys.json",)  # single files under data/ that hold user secrets
+
+
 def encrypt_everything() -> int:
     """Encrypt every plain file under data/ that belongs to the user."""
     count = 0
+    for name in USER_FILES:
+        plain = paths.DATA_DIR / name
+        if plain.is_file():
+            write(plain, plain.read_bytes())
+            count += 1
     for root in (paths.CHATS_DIR, paths.GALLERY_DIR, paths.DOCS_DIR):
         for file in list(root.rglob("*")):
             if file.is_file() and not file.name.endswith((ENC, ".tmp")):
@@ -80,6 +88,12 @@ def encrypt_everything() -> int:
 
 def decrypt_everything() -> int:
     count = 0
+    for name in USER_FILES:
+        enc = paths.DATA_DIR / (name + ENC)
+        if enc.is_file():
+            (paths.DATA_DIR / name).write_bytes(vault.decrypt(enc.read_bytes()))
+            enc.unlink()
+            count += 1
     for root in (paths.CHATS_DIR, paths.GALLERY_DIR, paths.DOCS_DIR):
         for file in list(root.rglob(f"*{ENC}")):
             plain = file.with_name(file.name[: -len(ENC)])

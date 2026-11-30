@@ -155,7 +155,7 @@ def host_score(model_id: str) -> float:
     if not plan.fits:
         return -1e6 - size
     if plan.device == "gpu":
-        return 1000 + size * 10 + min(plan.ctx, 65536) / 8192
+        return 1000 + size * 10 + min(plan.ctx, 131072) / 16384
     if plan.device == "moe_offload":
         return 900 + size * 5
     if plan.device == "partial":
@@ -214,7 +214,8 @@ def plan_for(model_id: str, profile: str | None = None, ctx_override: int | None
     meta = gguf.read_metadata(path)
     prefs = settings.load()
     p = optimizer.plan(meta, profile or prefs["llm_profile"], hardware.snapshot(),
-                       ctx_override if ctx_override is not None else prefs["llm_context_override"])
+                       ctx_override if ctx_override is not None else prefs["llm_context_override"],
+                       extend=bool(prefs["llm_context_extend"]))
     return {"meta": meta, "plan": p.to_dict(), "max_context": optimizer.max_context_table(meta),
             "measured": host_profile()["models"].get(model_id, {})}
 
@@ -325,15 +326,22 @@ def endpoint() -> tuple[str, dict[str, str], str]:
         if not result.get("ok"):
             raise Unavailable(f"llm.{result.get('reason')}", str(result.get("detail", "")))
         return base_url(), {}, Path(_state["model"]).stem
-    url = prefs[{"ollama": "ollama_url", "lmstudio": "lmstudio_url"}.get(backend, "openai_url")]
-    headers = {"Authorization": f"Bearer {prefs['openai_key']}"} if backend == "openai" and prefs["openai_key"] else {}
+    url, headers = api_target()
     model = prefs["remote_model"]
     if not model:
         listed = remote_models(url, headers)
         if not listed:
-            raise Unavailable(f"llm.{backend}_offline")
+            raise Unavailable("llm.api_offline")
         model = listed[0]
     return url, headers, model
+
+
+def api_target() -> tuple[str, dict[str, str]]:
+    """Base URL and auth headers of the OpenAI-compatible chat API."""
+    from .. import keys
+
+    key = keys.get("openai_key")
+    return settings.load()["openai_url"], ({"Authorization": f"Bearer {key}"} if key else {})
 
 
 def remote_models(url: str, headers: dict[str, str] | None = None) -> list[str]:
@@ -442,7 +450,7 @@ def chat_tools(messages: list[dict[str, Any]], tools: list[dict[str, Any]], **op
     url, headers, model = endpoint()
     body = _payload(messages, model, options, False)
     body["tools"] = tools
-    body["tool_choice"] = "auto"
+    body["tool_choice"] = options.get("tool_choice") or "auto"
     response = requests.post(url.rstrip("/") + "/chat/completions", headers=headers, json=body, timeout=900)
     if response.status_code >= 400:
         raise Unavailable("llm.request_failed", response.text[:300])

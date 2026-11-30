@@ -1,13 +1,13 @@
 import {
-  ArrowUp, Bookmark, Bot, Check, Copy, Download, FileText, Image as ImageIcon, Languages, Loader2, Lock, MessageSquarePlus, Mic, Paperclip,
+  ArrowUp, Bookmark, Bot, SlidersHorizontal, Check, Copy, Download, FileText, Image as ImageIcon, Languages, Loader2, Lock, MessageSquarePlus, Mic, Paperclip,
   Pin, RefreshCw, Search, Square, Trash2, Volume2, X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, fileToDataUrl, fmtCtx } from "../api";
-import type { AgentStep, Chat, Message, StreamEvent } from "../api";
+import type { AgentForm, AgentStep, Chat, Message, StreamEvent } from "../api";
 import { Recorder } from "../audio";
 import { Markdown } from "../components/Markdown";
-import { BridgeToggle, Empty } from "../components/ui";
+import { BridgeToggle, Empty, Modal, Progress } from "../components/ui";
 import { useStore } from "../store";
 import { AGENT_TASK_KEY } from "./Browser";
 
@@ -45,6 +45,10 @@ export default function ChatPage() {
   const [agentMode, setAgentMode] = useState(() => { try { return localStorage.getItem("kanga.agent") === "1"; } catch { return false; } });
   useEffect(() => { try { localStorage.setItem("kanga.agent", agentMode ? "1" : "0"); } catch { /* ignore */ } }, [agentMode]);
   const [liveSteps, setLiveSteps] = useState<AgentStep[]>([]);
+  const [agentProgress, setAgentProgress] = useState<StreamEvent["progress"] | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [disabledTools, setDisabledTools] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("kanga.agentOff") || "[]"); } catch { return []; } });
+  useEffect(() => { try { localStorage.setItem("kanga.agentOff", JSON.stringify(disabledTools)); } catch { /* ignore */ } }, [disabledTools]);
   useEffect(() => { voiceModeRef.current = voiceMode; try { localStorage.setItem("kanga.voiceMode", voiceMode ? "1" : "0"); } catch { /* ignore */ } }, [voiceMode]);
 
   /** "/img a cat on the moon" - paint inside the conversation. */
@@ -115,7 +119,8 @@ export default function ChatPage() {
       case "status": setPhase(event.key || ""); break;
       case "translated_in": setPhase("chat.thinking"); break;
       case "delta": setDraft((d) => d + (event.text || "")); break;
-      case "agent_step": if (event.step) setLiveSteps((s) => [...s, event.step!]); setPhase("chat.agent_working"); break;
+      case "agent_step": if (event.step) setLiveSteps((s) => [...s, event.step!]); setAgentProgress(null); setPhase("chat.agent_working"); break;
+      case "agent_progress": setAgentProgress(event.progress ?? null); break;
       case "agent_result": setLiveSteps((s) => s.map((x, i) => (i === s.length - 1 ? { ...x, ok: !/^(Unknown tool|Bad arguments|The browser is not|Refused)/.test(event.result?.preview || "") } : x))); break;
       case "model_delta": setModelDraft((d) => d + (event.text || "")); break;
       case "final":
@@ -149,12 +154,13 @@ export default function ChatPage() {
     setInput(""); setAttachments([]); setBusy(true); setDraft(""); setModelDraft(""); setLiveSteps([]); setPhase("chat.thinking");
     abort.current = new AbortController();
     try {
-      await api.stream(`/api/chats/${chatId}/send`, { content, attachments: sending, translate: bridge, regenerate, options: (forceAgent ?? agentMode) ? { agent: true } : undefined },
+      await api.stream(`/api/chats/${chatId}/send`, { content, attachments: sending, translate: bridge, regenerate,
+          options: (forceAgent ?? agentMode) ? { agent: true, ...(disabledTools.length ? { tools: AGENT_TOOLS.filter((x) => !disabledTools.includes(x)) } : {}) } : undefined },
         (e) => handleEvent(e, chatId), abort.current.signal);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) fail(e);
     } finally {
-      setBusy(false); setPhase(""); setDraft(""); setModelDraft(""); setLiveSteps([]); abort.current = null;
+      setBusy(false); setPhase(""); setDraft(""); setModelDraft(""); setLiveSteps([]); setAgentProgress(null); abort.current = null;
       open(chatId); loadList();
     }
   };
@@ -311,6 +317,8 @@ export default function ChatPage() {
                     <>
                       {m.steps?.length ? <StepList steps={m.steps} t={t} /> : null}
                       <Markdown text={showOriginal[m.id] && m.model_content ? m.model_content : m.content} />
+                      {m.form && index === lastAssistant && index === (current?.messages.length ?? 0) - 1 && !busy &&
+                        <FormCard form={m.form} t={t} onSubmit={(text) => send(false, text, true)} />}
                     </>
                   )}
                   <div className="meta">
@@ -341,6 +349,12 @@ export default function ChatPage() {
                 <div className="avatar">K</div>
                 <div className="body">
                   {liveSteps.length > 0 && <StepList steps={liveSteps} t={t} live />}
+                  {agentProgress && (
+                    <div className="agent-progress">
+                      <span>{t(`video.stage.${agentProgress.stage}`)} · {Math.round(agentProgress.percent || 0)}% <span className="faint">{agentProgress.detail}</span></span>
+                      <Progress value={agentProgress.percent || 0} />
+                    </div>
+                  )}
                   {draft && <Markdown text={draft} />}
                   {(!draft || phase === "chat.translating_out") && (
                     <div className="thinking" style={{ marginTop: draft ? 8 : 0 }}><Loader2 size={14} className="spin" />{t(phase || "chat.thinking")}{llm?.loading ? ` · ${t("brain.loading")}` : ""}</div>
@@ -378,6 +392,7 @@ export default function ChatPage() {
                 <button className={`btn sm icon ${recording ? "primary" : "ghost"}`} title={t("chat.dictate")} onClick={toggleMic}
                   style={recording ? { boxShadow: `0 0 0 ${2 + level * 10}px rgba(139,124,255,.35)` } : undefined}><Mic size={16} /></button>
                 <button className={`btn sm ${agentMode ? "primary" : "ghost"}`} title={t("chat.agent_hint")} onClick={() => setAgentMode((v) => !v)}><Bot size={15} />{t("chat.agent")}</button>
+                {agentMode && <button className="btn ghost sm icon" title={t("agent.tools")} onClick={() => setToolsOpen(true)}><SlidersHorizontal size={14} />{disabledTools.length ? <span className="badge">{AGENT_TOOLS.length - disabledTools.length}</span> : null}</button>}
                 <input ref={fileInput} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                 {ctx ? <span className="faint" style={{ marginLeft: 8 }}>{t("chat.context", { ctx: fmtCtx(ctx) })}</span> : null}
               </div>
@@ -390,13 +405,61 @@ export default function ChatPage() {
           </div>
           <p className="faint" style={{ textAlign: "center", margin: "8px 0 0" }}>{t("chat.privacy")}</p>
         </div>
+        {toolsOpen && (
+          <Modal title={t("agent.tools")} onClose={() => setToolsOpen(false)} width={560}>
+            <p className="muted" style={{ marginTop: 0 }}>{t("agent.tools_hint")}</p>
+            <div className="grid-2">
+              {AGENT_TOOLS.map((tool) => (
+                <label key={tool} className="row nowrap" style={{ gap: 8, cursor: "pointer" }}>
+                  <input type="checkbox" checked={!disabledTools.includes(tool)}
+                    onChange={(e) => setDisabledTools((d) => (e.target.checked ? d.filter((x) => x !== tool) : [...d, tool]))} />
+                  <span>{TOOL_ICON[tool]} {t(`agent.tool.${tool}`)}</span>
+                </label>
+              ))}
+            </div>
+            <div className="row" style={{ marginTop: 14 }}><button className="btn sm" onClick={() => setDisabledTools([])}>{t("agent.all_tools")}</button></div>
+          </Modal>
+        )}
       </section>
     </div>
   );
 }
 
+const AGENT_TOOLS = ["web_search", "open_page", "read_page", "click", "type_text", "go_back", "weather", "generate_image",
+  "make_video", "speak", "save_note", "search_gallery", "system_info", "calculator", "current_time", "ask_user"];
+
+/** Multiple-choice questions the agent asks when a request is missing details. */
+function FormCard({ form, t, onSubmit }: { form: AgentForm; t: (key: string, vars?: Record<string, string | number>) => string; onSubmit: (text: string) => void }) {
+  const auto = t("agent.decide");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [other, setOther] = useState<Record<string, string>>({});
+  const submit = (all?: boolean) => {
+    const lines = form.questions.map((q) => `- ${q.question} → ${all ? auto : (other[q.id]?.trim() || answers[q.id] || auto)}`);
+    onSubmit(`${t("agent.answers")}\n${lines.join("\n")}`);
+  };
+  return (
+    <div className="agent-form">
+      {form.questions.map((q) => (
+        <div key={q.id} className="q">
+          <b>{q.question}</b>
+          <div className="chips">
+            {[...q.options, auto].map((o) => (
+              <button key={o} className={`chip ${answers[q.id] === o && !other[q.id] ? "on" : ""}`} onClick={() => { setAnswers({ ...answers, [q.id]: o }); setOther({ ...other, [q.id]: "" }); }}>{o}</button>
+            ))}
+          </div>
+          <input className="input" placeholder={t("agent.other")} value={other[q.id] || ""} onChange={(e) => setOther({ ...other, [q.id]: e.target.value })} />
+        </div>
+      ))}
+      <div className="row">
+        <button className="btn primary sm" onClick={() => submit()}><ArrowUp size={14} />{t("agent.send_answers")}</button>
+        <button className="btn ghost sm" onClick={() => submit(true)}>{t("agent.decide_all")}</button>
+      </div>
+    </div>
+  );
+}
+
 const TOOL_ICON: Record<string, string> = { web_search: "🔎", open_page: "🌐", read_page: "📄", click: "👆", type_text: "⌨️",
-  go_back: "↩️", generate_image: "🎨", save_note: "📝", calculator: "🧮", weather: "🌤️", current_time: "🕒" };
+  go_back: "↩️", generate_image: "🎨", save_note: "📝", calculator: "🧮", weather: "🌤️", make_video: "🎬", ask_user: "❓", speak: "🔊", search_gallery: "🗂️", system_info: "💻", current_time: "🕒" };
 
 function StepList({ steps, t, live }: { steps: AgentStep[]; t: (key: string, vars?: Record<string, string | number>) => string; live?: boolean }) {
   return (

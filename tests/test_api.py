@@ -28,10 +28,25 @@ def test_host_and_origin_guards(client):
     assert ok.status_code == 200 and ok.json()["theme"] == "dark"
 
 
-def test_secrets_are_masked(client):
-    client.post("/api/settings", json={"openai_key": "sk-test-1234567890"})
-    assert client.get("/api/settings").json()["openai_key"].startswith("••")
-    client.post("/api/settings", json={"openai_key": ""})
+def test_api_keys_never_leave_the_server(client):
+    client.post("/api/settings", json={"openai_key": "sk-test-1234567890", "pexels_key": "px-abcdef"})
+    assert "openai_key" not in client.get("/api/settings").json()
+    masked = client.get("/api/keys").json()
+    assert masked["openai_key"] == "••••7890" and masked["pexels_key"] == "••••cdef"
+    from kanga import keys
+
+    assert keys.get("openai_key") == "sk-test-1234567890"
+    client.post("/api/settings", json={"openai_key": "••••7890"})  # a masked value never overwrites
+    assert keys.get("openai_key") == "sk-test-1234567890"
+    client.post("/api/settings", json={"openai_key": "", "pexels_key": ""})
+    assert client.get("/api/keys").json()["openai_key"] == ""
+
+
+def test_settings_reject_invalid_values(client):
+    before = client.get("/api/settings").json()
+    after = client.post("/api/settings", json={"llm_backend": "ollama", "tts_engine": "nope", "theme": 5}).json()
+    assert after["llm_backend"] == before["llm_backend"] and after["tts_engine"] == before["tts_engine"]
+    assert client.get("/api/settings").json()["ui_language"] == "en" or before["ui_language"]
 
 
 def test_chat_crud_and_export(client):

@@ -1,4 +1,4 @@
-import { Download, FileAudio, FileText, Heart, Images, Lock, Package, Search, Trash2, X } from "lucide-react";
+import { Clapperboard, Download, FileAudio, FileText, Heart, Images, Lock, Package, Search, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import type { GalleryItem } from "../api";
@@ -6,10 +6,10 @@ import { Markdown } from "../components/Markdown";
 import { Empty } from "../components/ui";
 import { useStore } from "../store";
 
-const KINDS = ["", "image", "audio", "transcript", "document"];
+const KINDS = ["", "image", "video", "audio", "transcript", "document"];
 
 export default function GalleryPage() {
-  const { t, fail, toast, sub, status } = useStore();
+  const { t, fail, toast, sub, status, go } = useStore();
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [kind, setKind] = useState(KINDS.includes(sub) ? sub : "");
   const [query, setQuery] = useState("");
@@ -79,7 +79,8 @@ export default function GalleryPage() {
           {items.map((item) => (
             <div key={item.id} className="tile" onClick={() => !item.locked && setOpen(item)}>
               <div className="media">
-                {item.locked ? <Lock size={28} /> : item.kind === "image" ? <img src={`/api/gallery/${item.id}/file/image.png`} loading="lazy" alt="" /> :
+                {item.locked ? <Lock size={28} /> : item.kind === "image" ? <img src={`/api/gallery/${item.id}/file/${item.files?.find((f) => /^image\./.test(f)) || "image.png"}`} loading="lazy" alt="" /> :
+                  item.kind === "video" ? <span className="video-thumb"><img src={`/api/gallery/${item.id}/file/thumb.jpg`} loading="lazy" alt="" /><Clapperboard size={18} /></span> :
                   item.kind === "audio" || item.kind === "transcript" ? <FileAudio size={34} /> : <FileText size={34} />}
               </div>
               {!item.locked && (
@@ -103,7 +104,8 @@ export default function GalleryPage() {
       {open && (
         <div className="lightbox" onClick={(e) => e.target === e.currentTarget && setOpen(null)}>
           <div className="view" onClick={(e) => e.target === e.currentTarget && setOpen(null)}>
-            {open.kind === "image" ? <img src={`/api/gallery/${open.id}/file/image.png`} alt="" /> :
+            {open.kind === "image" ? <img src={`/api/gallery/${open.id}/file/${open.files?.find((f) => /^image\./.test(f)) || "image.png"}`} alt="" /> :
+              open.kind === "video" ? <video src={`/api/gallery/${open.id}/file/video.mp4`} poster={`/api/gallery/${open.id}/file/thumb.jpg`} controls autoPlay style={{ maxWidth: "100%", maxHeight: "86vh", borderRadius: 12 }} /> :
               open.kind === "audio" || open.kind === "transcript" ? (
                 <div className="card" style={{ width: "min(640px, 90%)" }}>
                   <audio controls style={{ width: "100%" }} src={`/api/gallery/${open.id}/file/${open.files?.find((f) => f.endsWith(".wav"))}`} />
@@ -122,6 +124,8 @@ export default function GalleryPage() {
               <a className="btn sm" href={`/api/gallery/${open.id}/file/${mainFile(open)}?download=true`}><Download size={14} />{t("common.download")}</a>
               <button className="btn sm danger" onClick={() => remove(open)}><Trash2 size={14} />{t("common.delete")}</button>
             </div>
+            {open.kind === "video" && <button className="btn sm primary" style={{ width: "fit-content" }} onClick={() => go("video", open.id)}><Clapperboard size={14} />{t("video.edit_scenes")}</button>}
+            {open.kind === "video" && Array.isArray(open.credits) && open.credits.length > 0 && <span className="faint">{t("video.credits")}: {(open.credits as string[]).join(", ")}</span>}
             {status?.vault.enabled && <span className="tag ok" style={{ width: "fit-content" }}><Lock size={11} />{t("gallery.encrypted")}</span>}
           </aside>
         </div>

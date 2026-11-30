@@ -66,7 +66,8 @@ export const api = {
 };
 
 export interface StreamEvent {
-  type: "status" | "delta" | "model_delta" | "translated_in" | "final" | "done" | "error" | "agent_step" | "agent_result";
+  type: "status" | "delta" | "model_delta" | "translated_in" | "final" | "done" | "error" | "agent_step" | "agent_result" | "agent_progress";
+  progress?: { job: string; stage: string; percent: number; detail?: string };
   step?: AgentStep;
   result?: { tool: string; preview: string };
   text?: string;
@@ -81,21 +82,31 @@ export interface Prefs {
   ui_language: string;
   theme: string;
   onboarded: boolean;
-  llm_backend: "local" | "ollama" | "lmstudio" | "openai";
+  llm_backend: "local" | "openai";
   llm_model: string;
   llm_profile: "smart" | "context" | "speed";
   llm_context_override: number;
-  ollama_url: string;
-  lmstudio_url: string;
+  llm_context_extend: boolean;
   openai_url: string;
-  openai_key: string;
   remote_model: string;
   translate_chat: boolean;
   translate_image: boolean;
   user_language: string;
   model_language: string;
+  image_engine: "local" | "api";
+  image_pack: string;
+  image_api_url: string;
+  image_api_model: string;
+  tts_engine: "local" | "openai" | "elevenlabs";
   tts_voice: string;
+  tts_api_url: string;
+  tts_api_model: string;
+  tts_api_voice: string;
+  stt_engine: "local" | "api";
   stt_model: string;
+  stt_api_url: string;
+  stt_api_model: string;
+  video_defaults: Record<string, unknown>;
   vault_auto_lock_minutes: number;
 }
 
@@ -149,6 +160,8 @@ export interface Job {
   error: string;
 }
 
+export interface AgentForm { intro: string; questions: { id: string; question: string; options: string[] }[] }
+
 export interface AgentStep { tool: string; detail: string; ok?: boolean }
 
 export interface Message {
@@ -163,6 +176,7 @@ export interface Message {
   tps?: number;
   seconds?: number;
   steps?: AgentStep[];
+  form?: AgentForm;
 }
 
 export interface Chat {
@@ -190,7 +204,7 @@ export interface LocalModel {
 
 export interface GalleryItem {
   id: string;
-  kind: "image" | "audio" | "document" | "transcript";
+  kind: "image" | "video" | "audio" | "document" | "transcript";
   created: number;
   title?: string;
   files?: string[];
@@ -201,6 +215,8 @@ export interface GalleryItem {
   text?: string;
   locked?: boolean;
   pack?: string;
+  credits?: string[];
+  duration?: number;
 }
 
 export const fmtBytes = (n: number) => {

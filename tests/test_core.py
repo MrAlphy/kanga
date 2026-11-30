@@ -208,3 +208,73 @@ def test_auto_model_prefers_what_runs_well_on_this_pc(monkeypatch):
     settings.save({"llm_model": "small/small-Q4_K_M.gguf"})
     assert llm.default_model() == "small/small-Q4_K_M.gguf"
     settings.save({"llm_model": ""})
+
+
+# ---------------------------------------------------------------------------
+# video studio, context, providers
+# ---------------------------------------------------------------------------
+
+def test_video_options_are_clamped():
+    from kanga import video
+
+    opts = video.clean_options({"aspect": "4:3", "clip_max": 99, "count": 0, "color": "red", "transition": "x",
+                                "music_volume": 7, "font": "Comic", "gallery_items": ["../etc", "20261127-101010-abcdef"],
+                                "unknown": 1})
+    assert opts["aspect"] == "9:16" and opts["clip_max"] == 10 and opts["count"] == 1
+    assert opts["color"] == "#FFFFFF" and opts["transition"] == "none" and opts["music_volume"] == 1.0
+    assert opts["font"] == "Poppins" and opts["gallery_items"] == ["20261127-101010-abcdef"] and "unknown" not in opts
+
+
+def test_video_scenes_follow_sentences():
+    from kanga import video
+
+    scenes = video.split_sentences("Hello there, friend! This is the second sentence. Ok.\nA new line starts here? Yes")
+    assert scenes == ["Hello there, friend!", "This is the second sentence. Ok.", "A new line starts here? Yes"]
+    assert video._clean_script("**Title**\n# Heading\nNarrator: hi\nThe real text [music].") == "The real text ."
+
+
+def test_video_subtitles_are_timed_and_styled(tmp_path):
+    from kanga import video
+
+    project = {"options": video.clean_options({"aspect": "16:9", "position": "top", "color": "#FF8800"}),
+               "scenes": [{"text": "First line of the story.", "start": 0.0, "duration": 2.0},
+                          {"text": "Second, a {braced} line.", "start": 2.0, "duration": 3.0}]}
+    ass = video.write_subtitles(project, tmp_path).read_text("utf-8-sig")
+    assert "PlayResX: 1920" in ass and "&H000088FF" in ass and ",8," in ass  # BGR colour, top alignment
+    assert "Dialogue: 0,0:00:00.00," in ass and "(braced)" in ass and "{braced}" not in ass
+
+
+def test_long_documents_keep_the_relevant_passage():
+    from kanga import chat
+
+    doc = "\n\n".join(f"Section {i}. " + "Filler words about nothing. " * 40 + (" The vault code is 4417." if i == 61 else "")
+                      for i in range(120))
+    out = chat.relevant_excerpts(doc, "What is the vault code?", 9000)
+    assert "4417" in out and len(out) < 9500 and out.startswith("[Long document")
+    assert chat.relevant_excerpts("short", "q", 100) == "short"
+
+
+def test_smart_profile_uses_the_full_trained_context():
+    from kanga import hardware, optimizer
+
+    hw = hardware.Hardware(ram_total_gb=16, ram_free_gb=10, cpu="x", cpu_threads=16, platform="win",
+                           gpus=[hardware.GPU(name="GPU", vendor="nvidia", vram_gb=8, free_vram_gb=7.5)])
+    gemma = {"layers": 42, "kv_heads": 2, "key_length": 256, "value_length": 256, "context_length": 131072,
+             "kv_full_layers": 7, "kv_swa_layers": 35, "sliding_window": 512, "embedding": 2560, "vocab": 262144,
+             "size_bytes": int(5.0 * 1024 ** 3)}
+    smart = optimizer.plan(gemma, "smart", hw)
+    assert smart.ctx == 131072 and smart.cache_type in {"f16", "q8_0"}
+    extended = optimizer.plan(gemma, "context", hw, extend=True)
+    assert extended.ctx > 131072 and extended.rope_scale > 1
+    args = optimizer.server_args(extended)
+    assert "--rope-scaling" in args and "--cache-reuse" in args
+    assert optimizer.plan(gemma, "context", hw, extend=False).rope_scale == 1.0
+
+
+def test_agent_questions_become_a_form():
+    from kanga import agent
+
+    assert agent._asks_questions("Sure!\n- What topic?\n- Which language?\n- How long?")
+    assert not agent._asks_questions("Here is your answer. Is that ok?")
+    form = agent._form({"intro": "x", "questions": [{"question": "Topic?", "options": ["a", "b"]}, {"bad": 1}]})
+    assert form["questions"] == [{"id": "q1", "question": "Topic?", "options": ["a", "b"]}]

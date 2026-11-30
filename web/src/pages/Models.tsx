@@ -1,15 +1,16 @@
-import { Check, Cloud, Cpu, Download, Eye, HardDrive, Import, Loader2, Play, Power, Search, Server, Sparkles, Star, Terminal, Trash2, Zap } from "lucide-react";
+import { Check, Cloud, Cpu, Download, Eye, HardDrive, Loader2, Play, Power, Search, Sparkles, Star, Terminal, Trash2, Zap } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, fmtCtx } from "../api";
 import type { LocalModel, Plan, Prefs } from "../api";
-import { Callout, DownloadsPanel, Field } from "../components/ui";
+import { KeyField } from "../components/engines";
+import { Callout, DownloadsPanel, Field, Switch } from "../components/ui";
 import { useStore } from "../store";
 
 interface Rec { id: string; repo: string; title: string; params: number; active?: number; moe?: boolean; vision: boolean; tags: string[]; iq: number; est_size_gb: number; fit: string; plan: Plan; recommended: boolean; exact: boolean }
 interface RepoFile { path: string; name: string; size_gb: number; quant: string; plan: Plan; score: number; quality: number; best?: boolean }
 interface PlanInfo { meta: Record<string, number | string>; plan: Plan; max_context: Record<string, number>; measured: { tps?: number } }
 
-const BACKENDS: [Prefs["llm_backend"], typeof Cpu][] = [["local", Cpu], ["ollama", Server], ["lmstudio", HardDrive], ["openai", Cloud]];
+const BACKENDS: [Prefs["llm_backend"], typeof Cpu][] = [["local", Cpu], ["openai", Cloud]];
 const PROFILES = ["smart", "context", "speed"] as const;
 
 export function PlanBadges({ plan }: { plan: Plan }) {
@@ -33,8 +34,7 @@ export default function ModelsPage() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<{ id: string; downloads: number; likes: number; updated: string }[]>([]);
   const [repo, setRepo] = useState<{ repo: string; files: RepoFile[]; architecture: Record<string, unknown> } | null>(null);
-  const [external, setExternal] = useState<{ source: string; name: string; path: string; size_gb: number }[]>([]);
-  const [detected, setDetected] = useState<{ ollama: string[]; lmstudio: string[] }>({ ollama: [], lmstudio: [] });
+  const [remote, setRemote] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
   const [logs, setLogs] = useState<string[] | null>(null);
   const profile = prefs?.llm_profile || "smart";
@@ -55,11 +55,10 @@ export default function ModelsPage() {
   const done = live.downloads.filter((d) => d.status === "done").length;
   useEffect(() => { load(); }, [load, done]);
   useEffect(() => {
-    api.get<typeof detected>("/api/llm/detect").then(setDetected).catch(() => {});
-    api.get<{ items: typeof external }>("/api/hub/external").then((r) => setExternal(r.items)).catch(() => {});
+    if (prefs?.llm_backend === "openai") api.get<{ remote_models?: string[] }>("/api/llm").then((r) => setRemote(r.remote_models || [])).catch(() => {});
     const id = setTimeout(load, 8000); // catalogue warms up in the background
     return () => clearTimeout(id);
-  }, [load]);
+  }, [load, prefs?.llm_backend, prefs?.openai_url]);
 
   const act = async (key: string, fn: () => Promise<unknown>, ok?: string) => {
     setBusy(key);
@@ -77,16 +76,17 @@ export default function ModelsPage() {
     <div className="page-inner">
       <div className="head">
         <div><h1>{t("models.title")}</h1><p>{t("models.subtitle")}</p></div>
-        <div className="tabs">{PROFILES.map((p) => <button key={p} className={`tab ${profile === p ? "on" : ""}`} onClick={() => save({ llm_profile: p })} title={t(`profile.${p}_hint`)}>{t(`profile.${p}`)}</button>)}</div>
+        <div className="stack" style={{ gap: 8, alignItems: "flex-end" }}>
+          <div className="tabs">{PROFILES.map((p) => <button key={p} className={`tab ${profile === p ? "on" : ""}`} onClick={() => save({ llm_profile: p })} title={t(`profile.${p}_hint`)}>{t(`profile.${p}`)}</button>)}</div>
+          {profile === "context" && <Switch checked={!!prefs?.llm_context_extend} onChange={(v) => save({ llm_context_extend: v })} label={<span title={t("models.extend_hint")}>{t("models.extend")}</span>} />}
+        </div>
       </div>
 
-      <div className="grid-4" style={{ marginBottom: 16 }}>
+      <div className="grid-2" style={{ marginBottom: 16 }}>
         {BACKENDS.map(([id, Icon]) => (
           <button key={id} className={`option ${prefs?.llm_backend === id ? "on" : ""}`} onClick={() => save({ llm_backend: id }).then(refresh)}>
             <h4><Icon size={16} />{t(`backend.${id}`)}</h4>
             <p>{t(`backend.${id}_desc`)}</p>
-            {id === "ollama" && detected.ollama.length > 0 && <span className="tag ok" style={{ width: "fit-content" }}>{t("models.detected", { n: detected.ollama.length })}</span>}
-            {id === "lmstudio" && detected.lmstudio.length > 0 && <span className="tag ok" style={{ width: "fit-content" }}>{t("models.detected", { n: detected.lmstudio.length })}</span>}
             {id === "local" && <span className="tag" style={{ width: "fit-content" }}>{t("models.on_drive", { n: models.length })}</span>}
           </button>
         ))}
@@ -94,17 +94,15 @@ export default function ModelsPage() {
 
       {prefs && prefs.llm_backend !== "local" && (
         <section className="card grid-3" style={{ marginBottom: 16 }}>
-          <Field label={t("models.server_url")}>
-            <input className="input" defaultValue={prefs.llm_backend === "ollama" ? prefs.ollama_url : prefs.llm_backend === "lmstudio" ? prefs.lmstudio_url : prefs.openai_url}
-              onBlur={(e) => save({ [prefs.llm_backend === "ollama" ? "ollama_url" : prefs.llm_backend === "lmstudio" ? "lmstudio_url" : "openai_url"]: e.target.value } as Partial<Prefs>)} />
+          <Field label={t("models.server_url")} hint={t("models.server_url_hint")}>
+            <input className="input" defaultValue={prefs.openai_url} onBlur={(e) => e.target.value.trim() && save({ openai_url: e.target.value.trim() })} />
           </Field>
           <Field label={t("models.model")}>
-            <select className="select" value={prefs.remote_model} onChange={(e) => save({ remote_model: e.target.value })}>
-              <option value="">{t("models.first_available")}</option>
-              {(prefs.llm_backend === "ollama" ? detected.ollama : prefs.llm_backend === "lmstudio" ? detected.lmstudio : []).map((m) => <option key={m}>{m}</option>)}
-            </select>
+            <input className="input" list="remote-models" defaultValue={prefs.remote_model} placeholder={t("models.first_available")}
+              onBlur={(e) => save({ remote_model: e.target.value.trim() })} />
+            <datalist id="remote-models">{remote.map((m) => <option key={m} value={m} />)}</datalist>
           </Field>
-          {prefs.llm_backend === "openai" && <Field label="API key"><input className="input" type="password" defaultValue={prefs.openai_key} onBlur={(e) => save({ openai_key: e.target.value })} /></Field>}
+          <KeyField name="openai_key" />
         </section>
       )}
 
@@ -232,21 +230,6 @@ export default function ModelsPage() {
             {logs && <div className="log">{logs.join("\n") || "…"}</div>}
           </section>
           <DownloadsPanel kinds={["llm", "llama-runtime"]} />
-          {external.length > 0 && (
-            <section className="card">
-              <h3 className="card-title"><Import size={16} />{t("models.import")}</h3>
-              <p className="faint" style={{ marginTop: 0 }}>{t("models.import_hint")}</p>
-              <div className="list">
-                {external.map((x) => (
-                  <div key={x.path} className="list-item">
-                    <div className="grow"><b className="ellipsis" style={{ display: "block" }}>{x.name}</b><span className="faint">{x.source} · {x.size_gb} GB</span></div>
-                    <button className="btn sm" disabled={!!busy} onClick={() => act(x.path, () => api.post("/api/hub/import", { path: x.path, name: x.name }), t("models.imported"))}>
-                      {busy === x.path ? <Loader2 size={14} className="spin" /> : <Import size={14} />}</button>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
         </aside>
       </div>
     </div>

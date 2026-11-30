@@ -12,9 +12,13 @@ Decisions, in order of quality impact:
 1. Keep every layer on the GPU when at all possible (partial offload costs 3-10x speed).
 2. KV cache: F16 (lossless) -> Q8_0 (practically lossless, half the memory) ->
    Q4_0 only when the context would otherwise collapse below a useful size.
-3. Context: as large as fits, capped by what the model was trained for and by
-   the profile (``smart`` targets up to 64k, ``context`` goes to the max,
-   ``speed`` keeps 8-16k for the fastest prompt processing).
+3. Context: as large as fits, up to what the model was trained for. ``smart``
+   gets there with a lossless or near-lossless KV cache (F16/Q8) and uses Q4
+   only to reach a useful minimum; ``context`` takes whichever cache type gives
+   the most tokens and - when enabled - stretches past the trained length with
+   YaRN; ``speed`` keeps 16k for the fastest prompt processing.
+4. Sliding-window layers (Gemma, gpt-oss...) only ever hold their window, so
+   those models reach very long contexts in little memory.
 
 For a whole repository (many quantisations) :func:`rank_files` picks the
 highest-quality file that still leaves a useful context fully on the GPU -
@@ -40,7 +44,7 @@ QUANT_QUALITY = {  # rough perplexity-based ranking, higher is better
 }
 PROFILES = {
     # target context, minimum acceptable context before we trade quality for room
-    "smart": {"target": 65536, "floor": 16384},
+    "smart": {"target": 1 << 30, "floor": 16384},
     "context": {"target": 1 << 30, "floor": 32768},
     "speed": {"target": 16384, "floor": 8192},
 }
@@ -59,6 +63,8 @@ class Plan:
     budget_gb: float
     fits: bool
     note: str
+    rope_scale: float = 1.0   # > 1: YaRN context extension
+    orig_ctx: int = 0         # the trained context, when extended
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -127,25 +133,45 @@ def _round_ctx(ctx: float) -> int:
 
 
 def plan(meta: dict[str, Any], profile: str = "smart", hw: hardware.Hardware | None = None,
-         ctx_override: int = 0, size_bytes: int | None = None) -> Plan:
+         ctx_override: int = 0, size_bytes: int | None = None, extend: bool = False) -> Plan:
+    """Best plan for this model on this machine. ``extend`` (only with the
+    ``context`` profile) allows up to 4x the trained context through YaRN."""
+    p = _plan(meta, profile, hw, ctx_override, size_bytes, extend and profile == "context")
+    trained = meta.get("context_length") or 8192
+    if p.ctx > trained:
+        p.rope_scale = round(p.ctx / trained, 3)
+        p.orig_ctx = trained
+        p.note = "yarn_extended"
+    return p
+
+
+def _plan(meta: dict[str, Any], profile: str, hw: hardware.Hardware | None, ctx_override: int,
+          size_bytes: int | None, extend: bool) -> Plan:
     rules = PROFILES.get(profile, PROFILES["smart"])
     info = budget(hw)
     limit = info["limit_gb"]
     weights = (size_bytes if size_bytes is not None else meta.get("size_bytes", 0)) / GB
     trained = meta.get("context_length") or 8192
-    cap = min(trained, rules["target"])
+    ceiling = min(trained * 4, 1 << 20) if extend and not meta.get("hybrid") else trained
+    cap = min(ceiling, rules["target"])
     if ctx_override:
-        cap = min(ctx_override, trained)
+        cap = min(ctx_override, ceiling)
+    greedy = profile == "context"
 
     def fit(cache: str, room_gb: float) -> int:
         per = kv_bytes_per_token(meta, cache)
         if per <= 0:
             return cap
-        ctx = cap
-        for _ in range(3):  # overhead depends on ctx; iterate to converge
-            avail = room_gb - compute_overhead_gb(meta, ctx) - kv_fixed_gb(meta, cache)
-            ctx = min(cap, avail * GB / per)
-        return _round_ctx(ctx)
+        def need(ctx: int) -> float:
+            return ctx * per / GB + compute_overhead_gb(meta, ctx) + kv_fixed_gb(meta, cache)
+
+        if need(cap) <= room_gb:
+            return _round_ctx(cap)
+        low, high = 0, cap  # memory grows with ctx: binary search the largest that fits
+        while high - low > 256:
+            middle = (low + high) // 2
+            low, high = (middle, high) if need(middle) <= room_gb else (low, middle)
+        return _round_ctx(low)
 
     share = gpu_weight_share(meta)
     if share < 1.0 and weights > limit * 0.85 and info["device"] == "gpu":
@@ -165,7 +191,10 @@ def plan(meta: dict[str, Any], profile: str = "smart", hw: hardware.Hardware | N
     if room > 0.3:
         fits_by = {cache: fit(cache, room) for cache in ("f16", "q8_0", "q4_0")}
         floor = min(rules["floor"], cap)
-        if fits_by["f16"] >= cap:
+        if greedy:  # the most tokens; the lighter quantisation wins ties
+            best = max(fits_by.values())
+            cache = next(c for c in ("f16", "q8_0", "q4_0") if fits_by[c] >= best)
+        elif fits_by["f16"] >= cap:
             cache = "f16"                      # lossless and nothing to gain
         elif fits_by["q8_0"] >= floor:
             cache = "q8_0"                     # ~lossless, twice the context of f16
@@ -256,7 +285,7 @@ def rank_files(files: list[dict[str, Any]], meta_hint: dict[str, Any] | None = N
             score -= (rules["floor"] - p.ctx) / rules["floor"] * 20
         # Intelligence x context: a slightly smaller quant that triples the usable
         # context beats a bigger one squeezed into a short, heavily quantised cache.
-        score += min(p.ctx, 65536) / 65536 * 6
+        score += min(p.ctx, 131072) / 131072 * 6
         if p.cache_type == "q4_0":
             score -= 2.5
         ranked.append({**item, "plan": p.to_dict(), "quality": quality, "score": round(score, 1)})
@@ -273,4 +302,8 @@ def server_args(p: Plan) -> list[str]:
             "--flash-attn", "on" if p.flash_attn else "auto"]
     if p.device == "cpu":
         args += ["-ngl", "0"]
+    if p.rope_scale > 1:
+        args += ["--rope-scaling", "yarn", "--rope-scale", f"{p.rope_scale:g}", "--yarn-orig-ctx", str(p.orig_ctx)]
+    # Reuse the cached prompt even when earlier turns were trimmed or summarised.
+    args += ["--cache-reuse", "256"]
     return args
