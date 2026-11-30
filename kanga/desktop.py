@@ -20,9 +20,10 @@ def run_window(url: str) -> None:
                                    background_color="#0A0B10", text_select=True)
 
     def on_closed() -> None:
-        from . import vault
+        from . import browser, vault
         from .engines import image, llm
 
+        browser.close()
         llm.stop()
         image.stop()
         vault.lock()

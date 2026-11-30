@@ -4,7 +4,7 @@ import { api, ApiError } from "./api";
 import type { Job, LlmState, Prefs, Status, VaultState } from "./api";
 import { detectLanguage, translate } from "./i18n";
 
-export const PAGES = ["chat", "write", "image", "voice", "translate", "gallery", "models", "drive", "settings"] as const;
+export const PAGES = ["chat", "write", "image", "voice", "translate", "gallery", "models", "browser", "drive", "settings"] as const;
 export type Page = (typeof PAGES)[number];
 
 interface Toast { id: number; kind: "ok" | "error" | "info"; text: string }

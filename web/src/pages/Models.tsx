@@ -197,7 +197,11 @@ export default function ModelsPage() {
                 {results.map((r) => (
                   <div key={r.id} className="list-item">
                     <div className="grow"><b>{r.id}</b><div className="faint">{r.downloads.toLocaleString()} ↓ · ♥ {r.likes} · {r.updated}</div></div>
-                    <button className="btn sm" disabled={!!busy} onClick={() => openRepo(r.id)}>{busy === r.id ? <Loader2 size={14} className="spin" /> : t("models.files")}</button>
+                    <div className="row nowrap">
+                      <button className="btn sm ghost" disabled={!!busy} onClick={() => openRepo(r.id)}>{t("models.files")}</button>
+                      <button className="btn sm primary" disabled={!!busy} title={t("models.one_click_hint")} onClick={() => install({ repo: r.id })}>
+                        {busy === r.id ? <Loader2 size={14} className="spin" /> : <Download size={14} />}{t("models.one_click")}</button>
+                    </div>
                   </div>
                 ))}
               </div>

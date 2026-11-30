@@ -5,7 +5,7 @@
 # Kanga
 
 **Your private AI studio in your pocket.**
-Chat · Write · Paint · Speak · Translate — from a USB stick, on any Windows PC, with nothing to install.
+Chat · Agent · Browse · Write · Paint · Speak · Translate — from a USB stick, on any Windows PC, with nothing to install.
 
 [![CI](https://github.com/kanga-ai/kanga/actions/workflows/ci.yml/badge.svg)](https://github.com/kanga-ai/kanga/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/kanga-ai/kanga?color=8b7cff)](https://github.com/kanga-ai/kanga/releases)
@@ -27,6 +27,7 @@ Unzip Kanga onto a USB drive, plug it into any Windows 10/11 PC, double-click **
 | | |
 |---|---|
 | 💬 **Chat** | Any GGUF model from Hugging Face, streaming answers, Markdown & code, document Q&A (PDF, DOCX, PPTX, XLSX, code…), image understanding with vision models, personas, voice input and read-aloud, hands-free voice mode, `/img` to paint inside a chat. |
+| 🤖 **Agent + browser** | A local AI agent that picks its own tools — web search, a real Chromium on the drive (open, read, click, type), image generation, notes, calculator — and shows every step live. You and the AI share the same browser; your logins and bookmarks stay on the stick. It never types passwords or payment data and never buys, signs up, posts or sends. |
 | 🌍 **Translation bridge** | Small local models think best in English. Flip one switch: your message is translated for the model and the answer streams back in your language — code blocks, links and formatting untouched. Works for image prompts too. |
 | ✍️ **Write** | Distraction-free editor with an AI co-writer: improve, shorten, expand, formal/casual, simplify, bullets, continue, titles, e-mail, social post, translate, or any custom instruction — on a selection or the whole text. |
 | 🎨 **Image** | stable-diffusion.cpp on your GPU: Z-Image Turbo, FLUX.2 Klein, SDXL Turbo and 100+ recipes. Prompts in your language, one-click prompt enhancement, style presets, aspect ratios, seeds, img2img, live preview. |

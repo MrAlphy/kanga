@@ -12,6 +12,7 @@
       app\web\dist\        user interface
       app\bin\llama\       llama.cpp (Vulkan)       - text models
       app\bin\sd\          stable-diffusion.cpp     - image models
+      app\bin\browser\     Chromium shared by you and the AI agent
       models\  data\       empty; filled by the app (or pre-filled with -Models)
 
 .EXAMPLE
@@ -63,7 +64,7 @@ $env:UV_LINK_MODE = "copy"
 uv pip install --target "$Runtime\Lib\site-packages" --python-version ($PythonVersion -replace "\.\d+$", "") `
   --python-platform x86_64-pc-windows-msvc `
   "fastapi>=0.115" "uvicorn>=0.30" "requests>=2.31" "cryptography>=42" "numpy>=1.26" `
-  "sherpa-onnx==1.12.40" "pypdf>=4" "pywebview>=5.0"
+  "sherpa-onnx==1.12.40" "pypdf>=4" "pywebview>=5.0" "playwright==1.65.2"
 if ($LASTEXITCODE) { throw "dependency install failed" }
 
 # --- application -------------------------------------------------------------------
@@ -116,6 +117,21 @@ if (-not $SkipEngines) {
   }
 }
 
+# --- shared browser (Chromium for you and the agent) --------------------------------
+# Playwright's own Chromium build, without the headless shell: the agent drives a
+# normal visible window, so the user can watch and take over at any time.
+if (-not $SkipEngines) {
+  Step "Browser (Chromium)"
+  $BrowserCache = Join-Path $Cache "pw-browsers"
+  $env:PLAYWRIGHT_BROWSERS_PATH = $BrowserCache
+  & "$Runtime\python.exe" -m playwright install --no-shell chromium
+  if ($LASTEXITCODE) { throw "browser install failed" }
+  Remove-Item Env:PLAYWRIGHT_BROWSERS_PATH
+  New-Item -ItemType Directory -Force "$App\bin\browser" | Out-Null
+  Get-ChildItem $BrowserCache -Directory | Where-Object { $_.Name -like "chromium-*" -or $_.Name -like "ffmpeg-*" } |
+    ForEach-Object { Copy-Item $_.FullName "$App\bin\browser\$($_.Name)" -Recurse -Force }
+}
+
 # --- drive skeleton + launcher -----------------------------------------------------
 Step "Launcher and folders"
 foreach ($d in "models\llm", "models\voice", "models\stt", "models\image\diffusion_models", "models\image\checkpoints",
@@ -130,7 +146,7 @@ Copy-Item "$Root\docs\README-drive.txt" "$Out\README.txt"
 
 Step "Smoke test"
 $env:KANGA_ROOT = $Out
-& "$Runtime\python.exe" -c "import kanga.api, sherpa_onnx, webview; from kanga import paths; print('ok', paths.ROOT, paths.WEB_DIR.is_dir())"
+& "$Runtime\python.exe" -c "import kanga.api, sherpa_onnx, webview, playwright.sync_api; from kanga import paths; print('ok', paths.ROOT, paths.WEB_DIR.is_dir())"
 if ($LASTEXITCODE) { throw "smoke test failed" }
 Remove-Item Env:\KANGA_ROOT
 Remove-Item "$Out\data\*" -Recurse -Force -ErrorAction SilentlyContinue

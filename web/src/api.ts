@@ -66,7 +66,9 @@ export const api = {
 };
 
 export interface StreamEvent {
-  type: "status" | "delta" | "model_delta" | "translated_in" | "final" | "done" | "error";
+  type: "status" | "delta" | "model_delta" | "translated_in" | "final" | "done" | "error" | "agent_step" | "agent_result";
+  step?: AgentStep;
+  result?: { tool: string; preview: string };
   text?: string;
   key?: string;
   detail?: string;
@@ -147,6 +149,8 @@ export interface Job {
   error: string;
 }
 
+export interface AgentStep { tool: string; detail: string; ok?: boolean }
+
 export interface Message {
   id: string;
   role: "user" | "assistant";
@@ -158,6 +162,7 @@ export interface Message {
   model?: string;
   tps?: number;
   seconds?: number;
+  steps?: AgentStep[];
 }
 
 export interface Chat {

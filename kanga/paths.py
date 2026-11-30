@@ -34,6 +34,8 @@ PACKAGE_DIR = Path(__file__).resolve().parent
 def _root() -> Path:
     override = os.environ.get("KANGA_ROOT", "").strip()
     if override:
+        if len(override) == 2 and override[1] == ":":
+            override += os.sep  # "D:" means "current folder on D:", we want the drive root
         return Path(override).expanduser().resolve()
     # packaged: <ROOT>/app/kanga/paths.py
     if PACKAGE_DIR.parent.name == "app" and (PACKAGE_DIR.parent / "runtime").is_dir():
@@ -88,6 +90,7 @@ def confine_to_root() -> None:
     os.environ.setdefault("HF_HOME", str(DATA_DIR / "cache" / "hf"))
     os.environ.setdefault("PYTHONPYCACHEPREFIX", str(DATA_DIR / "cache" / "pyc"))
     os.environ["WEBVIEW2_USER_DATA_FOLDER"] = str(WEBVIEW_DIR)
+    os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(BIN_DIR / "browser")
 
 
 def within(base: Path, candidate: Path) -> bool:

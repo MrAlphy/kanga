@@ -1,14 +1,15 @@
 import {
-  ArrowUp, Bookmark, Check, Copy, Download, FileText, Image as ImageIcon, Languages, Loader2, Lock, MessageSquarePlus, Mic, Paperclip,
+  ArrowUp, Bookmark, Bot, Check, Copy, Download, FileText, Image as ImageIcon, Languages, Loader2, Lock, MessageSquarePlus, Mic, Paperclip,
   Pin, RefreshCw, Search, Square, Trash2, Volume2, X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, fileToDataUrl, fmtCtx } from "../api";
-import type { Chat, Message, StreamEvent } from "../api";
+import type { AgentStep, Chat, Message, StreamEvent } from "../api";
 import { Recorder } from "../audio";
 import { Markdown } from "../components/Markdown";
 import { BridgeToggle, Empty } from "../components/ui";
 import { useStore } from "../store";
+import { AGENT_TASK_KEY } from "./Browser";
 
 interface Attachment { name: string; text?: string; image?: string; chars?: number }
 interface Persona { id: string; name: string; prompt: string; custom?: boolean }
@@ -41,6 +42,9 @@ export default function ChatPage() {
   const bridge = prefs?.translate_chat ?? false;
   const [voiceMode, setVoiceMode] = useState(() => { try { return localStorage.getItem("kanga.voiceMode") === "1"; } catch { return false; } });
   const voiceModeRef = useRef(voiceMode);
+  const [agentMode, setAgentMode] = useState(() => { try { return localStorage.getItem("kanga.agent") === "1"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("kanga.agent", agentMode ? "1" : "0"); } catch { /* ignore */ } }, [agentMode]);
+  const [liveSteps, setLiveSteps] = useState<AgentStep[]>([]);
   useEffect(() => { voiceModeRef.current = voiceMode; try { localStorage.setItem("kanga.voiceMode", voiceMode ? "1" : "0"); } catch { /* ignore */ } }, [voiceMode]);
 
   /** "/img a cat on the moon" - paint inside the conversation. */
@@ -83,7 +87,18 @@ export default function ChatPage() {
     api.get<{ items: Persona[] }>("/api/personas").then((r) => setPersonas(r.items)).catch(() => {});
   }, [loadList, status?.vault.unlocked]);
 
-  useEffect(() => { if (sub) open(sub); }, [sub, open]);
+  useEffect(() => {
+    if (!sub) return;
+    let task: { chat: string; content: string } | null = null;
+    try { task = JSON.parse(sessionStorage.getItem(AGENT_TASK_KEY) || "null"); } catch { task = null; }
+    if (task && task.chat === sub) {
+      try { sessionStorage.removeItem(AGENT_TASK_KEY); } catch { /* ignore */ }
+      api.get<Chat>(`/api/chats/${sub}`).then((c) => { setCurrent(c); setAgentMode(true); send(false, task!.content, true, c); }).catch(fail);
+      return;
+    }
+    open(sub);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sub, open]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [current?.messages.length, draft]);
 
   const newChat = async (persona = current?.persona || "assistant") => {
@@ -100,6 +115,8 @@ export default function ChatPage() {
       case "status": setPhase(event.key || ""); break;
       case "translated_in": setPhase("chat.thinking"); break;
       case "delta": setDraft((d) => d + (event.text || "")); break;
+      case "agent_step": if (event.step) setLiveSteps((s) => [...s, event.step!]); setPhase("chat.agent_working"); break;
+      case "agent_result": setLiveSteps((s) => s.map((x, i) => (i === s.length - 1 ? { ...x, ok: !/^(Unknown tool|Bad arguments|The browser is not)/.test(event.result?.preview || "") } : x))); break;
       case "model_delta": setModelDraft((d) => d + (event.text || "")); break;
       case "final":
         setCurrent((c) => (c && c.id === chatId ? { ...c, title: event.title || c.title, messages: [...c.messages, event.message!] } : c));
@@ -112,10 +129,10 @@ export default function ChatPage() {
     }
   };
 
-  const send = async (regenerate = false, override?: string) => {
+  const send = async (regenerate = false, override?: string, forceAgent?: boolean, target?: Chat) => {
     const content = (override ?? input).trim();
     if (busy || (!content && !regenerate && !attachments.length)) return;
-    let chat = current;
+    let chat = target ?? current;
     if (!chat) chat = await newChat();
     if (!chat) return;
     const imageCommand = !regenerate && content.match(/^\/(img|image|resim|çiz|ciz)\s+(.+)/is);
@@ -129,15 +146,15 @@ export default function ChatPage() {
       setCurrent({ ...chat, messages: chat.messages.slice(0, chat.messages.map((m) => m.role).lastIndexOf("user") + 1) });
     }
     const sending = attachments;
-    setInput(""); setAttachments([]); setBusy(true); setDraft(""); setModelDraft(""); setPhase("chat.thinking");
+    setInput(""); setAttachments([]); setBusy(true); setDraft(""); setModelDraft(""); setLiveSteps([]); setPhase("chat.thinking");
     abort.current = new AbortController();
     try {
-      await api.stream(`/api/chats/${chatId}/send`, { content, attachments: sending, translate: bridge, regenerate },
+      await api.stream(`/api/chats/${chatId}/send`, { content, attachments: sending, translate: bridge, regenerate, options: (forceAgent ?? agentMode) ? { agent: true } : undefined },
         (e) => handleEvent(e, chatId), abort.current.signal);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) fail(e);
     } finally {
-      setBusy(false); setPhase(""); setDraft(""); setModelDraft(""); abort.current = null;
+      setBusy(false); setPhase(""); setDraft(""); setModelDraft(""); setLiveSteps([]); abort.current = null;
       open(chatId); loadList();
     }
   };
@@ -291,7 +308,10 @@ export default function ChatPage() {
                       <div className="bubble">{m.content}</div>
                     </>
                   ) : (
-                    <Markdown text={showOriginal[m.id] && m.model_content ? m.model_content : m.content} />
+                    <>
+                      {m.steps?.length ? <StepList steps={m.steps} t={t} /> : null}
+                      <Markdown text={showOriginal[m.id] && m.model_content ? m.model_content : m.content} />
+                    </>
                   )}
                   <div className="meta">
                     {m.role === "assistant" && m.tps ? <span>{m.tps} tok/s</span> : null}
@@ -320,6 +340,7 @@ export default function ChatPage() {
               <div className="msg assistant">
                 <div className="avatar">K</div>
                 <div className="body">
+                  {liveSteps.length > 0 && <StepList steps={liveSteps} t={t} live />}
                   {draft && <Markdown text={draft} />}
                   {(!draft || phase === "chat.translating_out") && (
                     <div className="thinking" style={{ marginTop: draft ? 8 : 0 }}><Loader2 size={14} className="spin" />{t(phase || "chat.thinking")}{llm?.loading ? ` · ${t("brain.loading")}` : ""}</div>
@@ -356,6 +377,7 @@ export default function ChatPage() {
                 <button className="btn ghost sm icon" title={t("chat.attach_image")} onClick={() => { if (fileInput.current) { fileInput.current.accept = "image/*"; fileInput.current.click(); fileInput.current.accept = ""; } }}><ImageIcon size={16} /></button>
                 <button className={`btn sm icon ${recording ? "primary" : "ghost"}`} title={t("chat.dictate")} onClick={toggleMic}
                   style={recording ? { boxShadow: `0 0 0 ${2 + level * 10}px rgba(139,124,255,.35)` } : undefined}><Mic size={16} /></button>
+                <button className={`btn sm ${agentMode ? "primary" : "ghost"}`} title={t("chat.agent_hint")} onClick={() => setAgentMode((v) => !v)}><Bot size={15} />{t("chat.agent")}</button>
                 <input ref={fileInput} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                 {ctx ? <span className="faint" style={{ marginLeft: 8 }}>{t("chat.context", { ctx: fmtCtx(ctx) })}</span> : null}
               </div>
@@ -369,6 +391,24 @@ export default function ChatPage() {
           <p className="faint" style={{ textAlign: "center", margin: "8px 0 0" }}>{t("chat.privacy")}</p>
         </div>
       </section>
+    </div>
+  );
+}
+
+const TOOL_ICON: Record<string, string> = { web_search: "🔎", open_page: "🌐", read_page: "📄", click: "👆", type_text: "⌨️",
+  go_back: "↩️", generate_image: "🎨", save_note: "📝", calculator: "🧮", current_time: "🕒" };
+
+function StepList({ steps, t, live }: { steps: AgentStep[]; t: (key: string, vars?: Record<string, string | number>) => string; live?: boolean }) {
+  return (
+    <div className="agent-steps">
+      {steps.map((s, i) => (
+        <div key={i} className={`agent-step ${s.ok === false ? "bad" : ""}`}>
+          <span>{TOOL_ICON[s.tool] || "🔧"}</span>
+          <b>{t(`agent.tool.${s.tool}`)}</b>
+          <span className="ellipsis faint">{s.detail}</span>
+          {live && i === steps.length - 1 && s.ok === undefined && <Loader2 size={12} className="spin" />}
+        </div>
+      ))}
     </div>
   );
 }

@@ -4,6 +4,11 @@
 
 First public preview.
 
+### Agent and browser
+- Local AI agent: the model chooses tools by itself (web search, open/read pages, click, type, back, image generation, notes, calculator, clock) through llama.cpp function calling; every step is shown live in the chat.
+- Shared browser: a real Chromium that lives on the drive (profile, bookmarks and logins stay on the drive). You browse in it, the agent works in its own tab while you watch; the Browser page shows the agent's view.
+- Safety: the agent never types into password fields, never enters payment or personal data and never buys, signs up, posts or sends.
+
 ### Studio
 - Chat with streaming, Markdown/code, personas, document attachments (PDF/DOCX/PPTX/XLSX/ODT/HTML/text/code), image understanding for vision models, read-aloud, dictation, hands-free voice mode, `/img` image generation inside a chat, export, pin, search, retry.
 - Translation bridge for chat and image prompts: user language ⇄ model language, code/links/formatting protected, translation streamed block by block.

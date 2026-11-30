@@ -16,3 +16,8 @@
 | [React](https://react.dev), [Vite](https://vitejs.dev), [Lucide](https://lucide.dev), react-markdown, highlight.js | UI | MIT / ISC / BSD-3 |
 
 Language and image models are downloaded by the user from Hugging Face and remain under their authors' licenses (e.g. Qwen, Gemma, gpt-oss, Z-Image, FLUX.2 Klein, SDXL Turbo). Kanga does not ship model weights.
+
+## Playwright and Chromium
+
+- [Playwright for Python](https://github.com/microsoft/playwright-python) — Apache-2.0, © Microsoft Corporation.
+- Chromium (Playwright build) — BSD-3-Clause and other open-source licences, © The Chromium Authors. Licence files ship inside `app/bin/browser`.

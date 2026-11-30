@@ -155,3 +155,36 @@ def test_streamed_answers_are_utf8_even_without_charset(monkeypatch):
     text = "".join(c.get("delta", "") for c in llm.stream([{"role": "user", "content": "x"}]))
     server.shutdown()
     assert text == "Karaköy'de çay içtik ☕"
+
+
+def test_agent_picks_tools_and_answers(client, monkeypatch):
+    from kanga import agent
+
+    replies = iter([
+        {"content": "", "tool_calls": [{"id": "a", "function": {"name": "calculator", "arguments": '{"expression": "6*7"}'}}]},
+        {"content": "The answer is 42."},
+    ])
+    seen = []
+
+    def fake_chat_tools(messages, tools, **_):
+        seen.append(messages[-1])
+        return next(replies)
+
+    monkeypatch.setattr(llm, "chat_tools", fake_chat_tools)
+    chat = client.post("/api/chats", json={}).json()
+    lines = client.post(f"/api/chats/{chat['id']}/send", json={"content": "6 times 7?", "translate": False,
+                                                                "options": {"agent": True}}).text.splitlines()
+    import json as _json
+
+    events = [_json.loads(line) for line in lines]
+    assert any(e["type"] == "agent_step" and e["step"]["tool"] == "calculator" for e in events)
+    final = next(e for e in events if e["type"] == "final")["message"]
+    assert final["content"] == "The answer is 42." and final["steps"][0]["ok"]
+    assert seen[-1] == {"role": "tool", "tool_call_id": "a", "content": "42"}
+    assert agent.execute("nope", {}).startswith("Unknown tool")
+    assert agent.execute("calculator", {"expression": "__import__('os')"}).startswith("ValueError")
+
+
+def test_browser_status_endpoint(client):
+    data = client.get("/api/browser").json()
+    assert set(data) == {"available", "open", "tabs"} and data["open"] is False

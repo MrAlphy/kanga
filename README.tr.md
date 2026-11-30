@@ -28,6 +28,7 @@ Kanga'yı bir USB belleğe çıkar, herhangi bir Windows 10/11 bilgisayara tak v
 | 🗣️ **Ses** | Çevrimdışı Türkçe ve İngilizce nöral sesler, Kokoro'nun 100'den fazla sesi ve 99 dilde Whisper Turbo konuşma tanıma: sesle yaz, dosyaları yazıya dök, kayıtları çevir. |
 | 🖼️ **Galeri** | Her resim, kayıt, döküm ve belge sürücüde, aranabilir tek bir yerde. Favoriler ve zip olarak dışa aktarma. |
 | 🔐 **Şifreli kasa** | AES-256-GCM ve scrypt ile türetilen anahtar. Belleği kaybetsen bile sırların güvende. Otomatik kilit, parola değiştirme; arka kapı yok. |
+| 🤖 **Ajan + tarayıcı** | Araçlarını kendisi seçen yerel bir yapay zekâ ajanı — web araması, bellekte duran gerçek bir Chromium (aç, oku, tıkla, yaz), görsel üretme, not, hesap makinesi — her adımı canlı gösterir. Tarayıcıyı sen ve yapay zekâ birlikte kullanırsınız; oturumların ve yer imlerin bellekte kalır. Asla şifre ya da ödeme bilgisi yazmaz; satın alma, üyelik, paylaşım ve gönderim yapmaz. |
 | 🧠 **Model merkezi** | Tüm Hugging Face'te arama. Kanga her dosyanın gerçek mimarisini *indirmeden önce* okur ve *bu bilgisayarda* nasıl çalışacağını, tam bağlam uzunluğuyla gösterir. LM Studio ve Ollama modellerini içe aktarabilir ya da doğrudan kullanabilirsin. |
 | 💾 **Sürücü araçları** | Hız testi, alan dağılımı, FAT32 uyarısı, güvenle çıkarma ve **"Yeni bir Kanga sürücüsü hazırla"**: stüdyoyu bir arkadaşının USB'sine kopyala. |
 

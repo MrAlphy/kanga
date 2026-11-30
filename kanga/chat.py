@@ -8,6 +8,7 @@ to the model on later turns - so the model always reasons in one language.
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from collections.abc import Iterator
@@ -119,17 +120,35 @@ def send(chat_id: str, content: str, attachments: list[dict[str, Any]] | None = 
         parts: list[str] = []
         stats: dict[str, Any] = {}
         stream_live = not (bridge and user_lang != model_lang)
-        for chunk in llm.stream(build_messages(chat), temperature=options.get("temperature", 0.7),
-                                top_p=options.get("top_p"), max_tokens=options.get("max_tokens")):
-            if "delta" in chunk:
-                parts.append(chunk["delta"])
-                yield _event("delta" if stream_live else "model_delta", text=chunk["delta"])
-            elif chunk.get("done"):
-                stats = chunk
-        answer = llm._strip_think("".join(parts))
+        steps: list[dict[str, Any]] = []
+        if options.get("agent"):
+            from . import agent
+
+            answer = ""
+            for event in agent.run(build_messages(chat), options):
+                if "step" in event:
+                    yield _event("agent_step", step=event["step"])
+                elif "result" in event:
+                    yield _event("agent_result", result=event["result"])
+                elif "answer" in event:
+                    answer, steps = llm._strip_think(event["answer"]), event["steps"]
+            if stream_live:
+                for piece in re.findall(r"\S+\s*", answer):
+                    yield _event("delta", text=piece)
+        else:
+            for chunk in llm.stream(build_messages(chat), temperature=options.get("temperature", 0.7),
+                                    top_p=options.get("top_p"), max_tokens=options.get("max_tokens")):
+                if "delta" in chunk:
+                    parts.append(chunk["delta"])
+                    yield _event("delta" if stream_live else "model_delta", text=chunk["delta"])
+                elif chunk.get("done"):
+                    stats = chunk
+            answer = llm._strip_think("".join(parts))
         reply: dict[str, Any] = {"id": uuid.uuid4().hex[:10], "role": "assistant", "created": time.time(),
                                  "model": stats.get("model"), "tps": stats.get("tps"),
                                  "seconds": round(time.time() - started, 1)}
+        if steps:
+            reply["steps"] = steps
         if not stream_live:
             yield _event("status", key="chat.translating_out")
             reply["model_content"] = answer

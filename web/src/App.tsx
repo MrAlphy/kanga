@@ -1,6 +1,7 @@
-import { Cpu, HardDrive, Image as ImageIcon, Images, Languages, Lock, MessageSquare, Mic, PenLine, Settings as Cog } from "lucide-react";
+import { Cpu, Globe, HardDrive, Image as ImageIcon, Images, Languages, Lock, MessageSquare, Mic, PenLine, Settings as Cog } from "lucide-react";
 import { api } from "./api";
 import { Toasts } from "./components/ui";
+import BrowserPage from "./pages/Browser";
 import ChatPage from "./pages/Chat";
 import DrivePage from "./pages/Drive";
 import GalleryPage from "./pages/Gallery";
@@ -17,7 +18,7 @@ import { useStore } from "./store";
 
 const NAV: [Page, typeof Cpu][] = [
   ["chat", MessageSquare], ["write", PenLine], ["image", ImageIcon], ["voice", Mic], ["translate", Languages],
-  ["gallery", Images], ["models", Cpu], ["drive", HardDrive],
+  ["gallery", Images], ["models", Cpu], ["browser", Globe], ["drive", HardDrive],
 ];
 
 export default function App() {
@@ -56,6 +57,7 @@ export default function App() {
         {page === "translate" && <TranslatePage />}
         {page === "gallery" && <GalleryPage />}
         {page === "models" && <ModelsPage />}
+        {page === "browser" && <BrowserPage />}
         {page === "drive" && <DrivePage />}
         {page === "settings" && <SettingsPage />}
       </main>

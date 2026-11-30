@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from . import (
     APP_NAME,
     __version__,
+    browser,
     chat,
     documents,
     downloads,
@@ -52,6 +53,7 @@ async def lifespan(_: FastAPI):
     hardware.refresh_async()
     downloads.resume_interrupted()
     yield
+    browser.close()
     llm.stop()
     image.stop()
     vault.lock()
@@ -723,6 +725,34 @@ def usb_clone(payload: dict = Body(...)) -> dict:
     return result
 
 
+@app.get("/api/browser")
+def browser_status() -> dict:
+    return {"available": browser.available(), "open": browser.is_open(), "tabs": browser.tabs()}
+
+
+@app.post("/api/browser/open")
+def browser_open(payload: dict = Body(default={})) -> dict:
+    if not browser.available():
+        raise ApiError("browser.missing", 409)
+    result = browser.open_window()
+    if payload.get("url"):
+        browser.goto(str(payload["url"]))
+    return result
+
+
+@app.get("/api/browser/screenshot")
+def browser_screenshot() -> Response:
+    if not browser.is_open():
+        raise ApiError("browser.closed", 409)
+    return Response(browser.screenshot(), media_type="image/jpeg")
+
+
+@app.post("/api/browser/close")
+def browser_close() -> dict:
+    browser.close()
+    return {"ok": True}
+
+
 @app.post("/api/open")
 def open_folder(payload: dict = Body(...)) -> dict:
     target = {"root": paths.ROOT, "models": paths.MODELS_DIR, "gallery": paths.GALLERY_DIR,
@@ -739,6 +769,7 @@ def shutdown() -> dict:
     """Stop engines and exit (so the drive can be ejected safely)."""
     def bye() -> None:
         time.sleep(0.5)
+        browser.close()
         llm.stop()
         image.stop()
         vault.lock()

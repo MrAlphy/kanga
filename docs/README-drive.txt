@@ -1,48 +1,38 @@
-KANGA - portable private AI studio
-==================================
+KANGA - cebindeki yapay zekâ stüdyosu
+=====================================
 
-START
-  Double-click Kanga.exe. That's it - nothing is installed on this computer.
+BAŞLAT
+  Kanga.exe'ye çift tıkla. Bilgisayara hiçbir şey kurulmaz, internet gerekmez.
+  İlk açılışta masaüstüne bir "Kanga" kısayolu konur: sonraki seferlerde belleği
+  tak ve o kısayola tıkla (bellek hangi sürücü harfini alırsa alsın çalışır).
 
-FIRST RUN
-  The setup wizard checks this computer's graphics card and memory and offers
-  the best AI model for it (one-time download onto this drive). Chat, writing,
-  image generation, voice and translation all run offline afterwards.
+İÇİNDE NELER VAR
+  Sohbet, Yazı, Resim, Ses, Çeviri, Galeri ve Şifreli kasa.
+  Yapay zekâ modelleri bellekte hazır; Kanga her bilgisayarda o makineye en
+  uygun modeli ve ayarı kendisi seçer.
 
-WHERE THINGS ARE
-  models\   AI models (text, image, voice)
-  data\     chats, gallery, settings, encrypted vault - all yours, all here
-  app\      the program itself
+NE NEREDE
+  models\   yapay zekâ modelleri
+  data\     sohbetler, galeri, ayarlar, şifreli kasa - hepsi senin, hepsi burada
 
-TIPS
-  * Use an exFAT or NTFS formatted USB 3 drive (FAT32 cannot hold files > 4 GB).
-  * Settings > Encrypted vault protects everything with a password (AES-256).
-    There is no password recovery.
-  * Drive > "Quit & eject" stops Kanga so the drive can be removed safely.
-  * Drive > "Make another Kanga drive" copies Kanga to a second USB stick.
+İPUÇLARI
+  * Ayarlar > Şifreli kasa: her şeyi parolayla korur (AES-256). Parola kurtarma yoktur.
+  * Sürücü > "Kapat ve çıkar": belleği güvenle çıkarmadan önce Kanga'yı durdurur.
+  * Sürücü > "Yeni bir Kanga sürücüsü hazırla": Kanga'yı başka bir USB'ye kopyalar.
 
 ------------------------------------------------------------------------------
 
-KANGA - taşınabilir, gizli yapay zekâ stüdyosu
-==============================================
+KANGA - your private AI studio in your pocket
 
-BAŞLAT
-  Kanga.exe'ye çift tıkla. Hepsi bu - bu bilgisayara hiçbir şey kurulmaz.
+START
+  Double-click Kanga.exe. Nothing is installed, no internet needed.
+  The first run leaves a "Kanga" shortcut on the desktop: next time just plug the
+  drive in and click it (works whatever drive letter Windows assigns).
 
-İLK AÇILIŞ
-  Kurulum sihirbazı bu bilgisayarın ekran kartını ve belleğini kontrol eder,
-  ona en uygun yapay zekâ modelini önerir (bir kez bu sürücüye indirilir).
-  Sonrasında sohbet, yazı, resim, ses ve çeviri çevrimdışı çalışır.
+WHERE THINGS ARE
+  models\   AI models          data\   chats, gallery, settings, encrypted vault
 
-NE NEREDE
-  models\   yapay zekâ modelleri (metin, resim, ses)
-  data\     sohbetler, galeri, ayarlar, şifreli kasa - hepsi senin, hepsi burada
-  app\      programın kendisi
-
-İPUÇLARI
-  * exFAT veya NTFS biçimli bir USB 3 sürücü kullan (FAT32, 4 GB'tan büyük
-    dosyaları tutamaz).
-  * Ayarlar > Şifreli kasa her şeyi parolayla korur (AES-256). Parola
-    kurtarma yoktur.
-  * Sürücü > "Kapat ve çıkar", sürücünün güvenle çıkarılması için Kanga'yı durdurur.
-  * Sürücü > "Yeni bir Kanga sürücüsü hazırla", Kanga'yı ikinci bir USB'ye kopyalar.
+TIPS
+  * Settings > Encrypted vault protects everything with a password (AES-256, no recovery).
+  * Drive > "Quit & eject" stops Kanga so the drive can be removed safely.
+  * Drive > "Make another Kanga drive" copies Kanga to a second USB stick.

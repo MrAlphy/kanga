@@ -433,3 +433,20 @@ def tokenize_count(text: str) -> int:
 
 
 downloads.register_handler("llama-runtime", _on_runtime)
+
+
+def chat_tools(messages: list[dict[str, Any]], tools: list[dict[str, Any]], **options: Any) -> dict[str, Any]:
+    """One non-streaming turn with OpenAI-style tool calling. Returns the
+    assistant message (``content`` and/or ``tool_calls``)."""
+    url, headers, model = endpoint()
+    body = _payload(messages, model, options, False)
+    body["tools"] = tools
+    body["tool_choice"] = "auto"
+    response = requests.post(url.rstrip("/") + "/chat/completions", headers=headers, json=body, timeout=900)
+    if response.status_code >= 400:
+        raise Unavailable("llm.request_failed", response.text[:300])
+    response.encoding = "utf-8"
+    message = response.json()["choices"][0]["message"]
+    if message.get("content"):
+        message["content"] = _strip_think(message["content"])
+    return message
