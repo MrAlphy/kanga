@@ -4,14 +4,20 @@
   ``.part`` file with an HTTP Range request.
 * When the source publishes a SHA-256 (Hugging Face LFS does), the finished
   file is verified before it is moved into place.
-* One worker thread per job, at most ``MAX_PARALLEL`` running at once.
+* One worker thread per job. Big files (models) download one at a time and
+  small ones (voices, engines) at most two at a time: USB sticks write far
+  slower when several large files are interleaved.
+* The network and the drive are decoupled by a bounded in-memory buffer, so a
+  USB stick flushing its write cache does not stall the connection.
 """
 
 from __future__ import annotations
 
+import collections
 import hashlib
 import json
 import os
+import queue
 import threading
 import time
 import uuid
@@ -23,9 +29,12 @@ import requests
 
 from . import paths
 
-MAX_PARALLEL = 2
+MAX_PARALLEL = 2           # small files at once
+BIG_FILE = 256 * 1024 ** 2  # bigger than this: one at a time
 RETRIES = 6
 CHUNK = 1024 * 1024
+BUFFER_CHUNKS = 96          # up to ~96 MB in memory while the drive catches up
+SPEED_WINDOW = 8.0          # seconds the displayed speed is averaged over
 
 _lock = threading.RLock()
 _jobs: dict[str, dict[str, Any]] = {}
@@ -33,6 +42,40 @@ _cancel: dict[str, threading.Event] = {}
 _on_done: dict[str, Callable[[dict[str, Any]], None]] = {}
 _handlers: dict[str, Callable[[dict[str, Any]], None]] = {}
 _slots = threading.Semaphore(MAX_PARALLEL)
+_big_slot = threading.Semaphore(1)
+
+
+class _Writer(threading.Thread):
+    """Writes chunks to disk on its own thread so slow drives never block the socket."""
+
+    def __init__(self, path: Path, append: bool) -> None:
+        super().__init__(name="dl-writer", daemon=True)
+        self.queue: queue.Queue[bytes | None] = queue.Queue(maxsize=BUFFER_CHUNKS)
+        self.handle = open(path, "ab" if append else "wb", buffering=8 * 1024 * 1024)  # noqa: SIM115
+        self.error: BaseException | None = None
+        self.start()
+
+    def run(self) -> None:
+        try:
+            while (chunk := self.queue.get()) is not None:
+                self.handle.write(chunk)
+        except BaseException as exc:  # noqa: BLE001 - reported to the downloading thread
+            self.error = exc
+            while self.queue.get() is not None:  # drain so the producer never blocks forever
+                pass
+        finally:
+            self.handle.close()
+
+    def put(self, chunk: bytes) -> None:
+        if self.error:
+            raise self.error
+        self.queue.put(chunk)
+
+    def finish(self) -> None:
+        self.queue.put(None)
+        self.join()
+        if self.error:
+            raise self.error
 _loaded = False
 
 
@@ -207,7 +250,9 @@ def _sha256(path: Path, job_id: str) -> str:
 
 def _run(job_id: str) -> None:
     stop = _cancel[job_id]
-    _slots.acquire()
+    big = int((get(job_id) or {}).get("total") or 0) >= BIG_FILE
+    slot = _big_slot if big else _slots
+    slot.acquire()
     try:
         if stop.is_set():
             return
@@ -231,28 +276,34 @@ def _run(job_id: str) -> None:
                 length = int(response.headers.get("content-length") or 0)
                 total = received + length if length else int(job.get("total") or 0)
                 _set(job_id, total=total)
-                window_start, window_bytes = time.time(), 0
-                last_persist = time.time()
-                with open(part, "ab" if received else "wb") as handle:
+                samples: collections.deque[tuple[float, int]] = collections.deque([(time.time(), received)])
+                last_report = last_persist = time.time()
+                writer = _Writer(part, append=bool(received))
+                try:
                     for chunk in response.iter_content(chunk_size=CHUNK):
                         if stop.is_set():
                             raise InterruptedError
                         if not chunk:
                             continue
-                        handle.write(chunk)
+                        writer.put(chunk)
                         received += len(chunk)
-                        window_bytes += len(chunk)
                         now = time.time()
-                        if now - window_start >= 1.0:
-                            speed = window_bytes / (now - window_start)
+                        if now - last_report >= 0.5:
+                            last_report = now
+                            samples.append((now, received))
+                            while len(samples) > 2 and now - samples[0][0] > SPEED_WINDOW:
+                                samples.popleft()
+                            span = now - samples[0][0]
+                            speed = (received - samples[0][1]) / span if span > 0 else 0.0
                             eta = int((total - received) / speed) if speed and total else 0
-                            _set(job_id, speed=round(speed / 1024 ** 2, 2), eta=eta)
-                            window_start, window_bytes = now, 0
-                        _set(job_id, received=received,
-                             percent=round(received * 100 / total, 1) if total else 0.0)
+                            _set(job_id, speed=round(speed / 1024 ** 2, 1), eta=eta, received=received,
+                                 percent=round(received * 100 / total, 1) if total else 0.0)
                         if now - last_persist > 5:
                             _persist()
                             last_persist = now
+                finally:
+                    writer.finish()  # everything received is on disk before we verify or resume
+                _set(job_id, received=received, percent=round(received * 100 / total, 1) if total else 0.0)
         if job.get("sha256"):
             _set(job_id, status="verifying", percent=0.0, speed=0.0)
             if _sha256(part, job_id) != job["sha256"].lower():
@@ -287,5 +338,5 @@ def _run(job_id: str) -> None:
     except Exception as exc:  # noqa: BLE001
         _set(job_id, status="error", error=str(exc)[:300], speed=0.0)
     finally:
-        _slots.release()
+        slot.release()
         _persist()
