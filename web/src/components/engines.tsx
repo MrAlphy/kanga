@@ -51,14 +51,21 @@ export function KeyField({ name, label, link }: { name: string; label?: ReactNod
   const { keys, reload } = useKeys();
   const [value, setValue] = useState("");
   const saved = keys[name] || "";
-  const store = async (next: string) => {
+  const store = useCallback(async (next: string) => {
     try {
       await api.post("/api/settings", { [name]: next });
       setValue("");
       await reload();
       toast(next ? t("keys.saved") : t("keys.removed"));
     } catch (e) { fail(e); }
-  };
+  }, [name, reload, t, toast, fail]);
+  // no need to press Enter: a pasted key is stored a moment later
+  useEffect(() => {
+    const key = value.trim();
+    if (key.length < 8 || /\s/.test(key)) return;
+    const id = setTimeout(() => store(key), 900);
+    return () => clearTimeout(id);
+  }, [value, store]);
   return (
     <div className="field">
       <label className="row between nowrap">
@@ -68,11 +75,27 @@ export function KeyField({ name, label, link }: { name: string; label?: ReactNod
       <div className="row nowrap">
         <input className="input" type="password" autoComplete="off" spellCheck={false} value={value}
           placeholder={saved ? `${t("keys.saved_as")} ${saved}` : t("keys.paste")}
-          onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && value.trim()) store(value.trim()); }} />
+          onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && value.trim()) store(value.trim()); }}
+          onBlur={() => { if (value.trim()) store(value.trim()); }} />
         <button className="btn sm" disabled={!value.trim()} onClick={() => store(value.trim())}><Check size={14} /></button>
         {saved && <button className="btn sm ghost danger" onClick={() => store("")}>{t("common.delete")}</button>}
       </div>
     </div>
+  );
+}
+
+/** A text field that saves itself a moment after typing stops (and when it is left). */
+function AutoInput({ value, onSave, placeholder, list }: { value: string; onSave: (v: string) => void; placeholder?: string; list?: string }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  useEffect(() => {
+    if (draft.trim() === value) return;
+    const id = setTimeout(() => onSave(draft.trim()), 900);
+    return () => clearTimeout(id);
+  }, [draft, value, onSave]);
+  return (
+    <input className="input" list={list} value={draft} placeholder={placeholder} spellCheck={false}
+      onChange={(e) => setDraft(e.target.value)} onBlur={() => draft.trim() !== value && onSave(draft.trim())} />
   );
 }
 
@@ -88,6 +111,11 @@ function ModelField({ provider, cap, url, value, onSave }: { provider: string; c
   const [loading, setLoading] = useState(false);
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
+  useEffect(() => {
+    if (draft.trim() === value) return;
+    const id = setTimeout(() => onSave(draft.trim()), 900);
+    return () => clearTimeout(id);
+  }, [draft, value, onSave]);
   const hasKey = providers[provider]?.has_key;
   useEffect(() => {
     let alive = true;
@@ -159,15 +187,13 @@ export function EnginePicker({ cap, children, localLabel, localHint, compact }: 
           {entry.provider === "custom" && (
             <div className="field">
               <label>{t("models.server_url")}</label>
-              <input className="input" defaultValue={entry.url} placeholder="http://192.168.1.20:8080/v1" spellCheck={false}
-                onBlur={(e) => e.target.value.trim() !== entry.url && update({ url: e.target.value.trim() })} />
+              <AutoInput value={entry.url} placeholder="http://192.168.1.20:8080/v1" onSave={(url) => update({ url })} />
             </div>
           )}
           {base === "tts" && (
             <div className="field">
               <label>{entry.provider === "elevenlabs" ? t("engines.voice_id") : t("engines.voice")}</label>
-              <input className="input" list={`voices-${cap}`} defaultValue={entry.voice} placeholder={provider?.voices?.[0] || ""}
-                onBlur={(e) => e.target.value.trim() !== entry.voice && update({ voice: e.target.value.trim() })} />
+              <AutoInput value={entry.voice} list={`voices-${cap}`} placeholder={provider?.voices?.[0] || ""} onSave={(voice) => update({ voice })} />
               <datalist id={`voices-${cap}`}>{(provider?.voices || []).map((v) => <option key={v} value={v} />)}</datalist>
             </div>
           )}

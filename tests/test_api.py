@@ -236,3 +236,15 @@ def test_agent_refuses_invented_urls(monkeypatch):
     monkeypatch.setattr(llm, "chat_tools", lambda *a, **k: next(replies))
     events = list(agent.run([{"role": "user", "content": "hi"}]))
     assert events[1]["result"]["preview"].startswith("Refused") and events[-1]["steps"][0]["ok"] is False
+
+
+def test_drafts_roundtrip_and_limits(client):
+    assert client.get("/api/drafts/video").json() == {"draft": None}
+    draft = {"opts": {"subject": "Kapadokya", "script": "x" * 1000}, "results": ["a"], "tab": "scenes"}
+    assert client.put("/api/drafts/video", json={"draft": draft}).json() == {"ok": True}
+    assert client.get("/api/drafts/video").json()["draft"] == draft
+    assert client.put("/api/drafts/../keys", json={"draft": 1}).status_code in {400, 404}
+    assert client.put("/api/drafts/unknown", json={"draft": 1}).status_code == 400
+    assert client.put("/api/drafts/write", json={"draft": {"text": "y" * 500_000}}).status_code == 400
+    assert client.put("/api/drafts/video", json={"draft": None}).json() == {"ok": True}
+    assert client.get("/api/drafts/video").json() == {"draft": None}

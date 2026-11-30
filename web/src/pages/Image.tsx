@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, fileToDataUrl } from "../api";
 import { EnginePicker } from "../components/engines";
 import { Callout, DownloadsPanel, Field, Progress, Switch } from "../components/ui";
+import { useDraft } from "../components/draft";
 import { useStore } from "../store";
 
 interface Pack { id: string; title: string; recipe: string; tags: string[]; steps: number; vram_gb: number; installed: boolean }
@@ -49,9 +50,18 @@ export default function ImagePage() {
   const initInput = useRef<HTMLInputElement | null>(null);
   const translateOn = prefs?.translate_image ?? true;
 
-  useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify({ pack, prompt, negative, style, ratio, steps, cfg, count, enhance })); } catch { /* ignore */ }
-  }, [pack, prompt, negative, style, ratio, steps, cfg, count, enhance]);
+  useDraft("image", { pack, prompt, negative, style, ratio, steps, cfg, count, enhance, results }, (d) => {
+    if (d.pack !== undefined) setPack(d.pack);
+    if (d.prompt !== undefined) setPrompt(d.prompt);
+    if (d.negative !== undefined) setNegative(d.negative);
+    if (d.style !== undefined) setStyle(d.style);
+    if (d.ratio !== undefined) setRatio(d.ratio);
+    if (d.steps !== undefined) setSteps(d.steps);
+    if (d.cfg !== undefined) setCfg(d.cfg);
+    if (d.count !== undefined) setCount(d.count);
+    if (d.enhance !== undefined) setEnhance(d.enhance);
+    if (Array.isArray(d.results)) setResults(d.results);
+  });
 
   const loadPacks = useCallback(() => api.get<{ items: Pack[] }>("/api/hub/image-packs").then((r) => {
     setPacks(r.items);

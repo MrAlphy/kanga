@@ -218,7 +218,7 @@ const en: Record<string, string> = {
   "engines.stt": "Speech recognition",
   "engines.stt_local": "Whisper on this computer, offline",
   "engines.stock": "Stock video for the video studio",
-  "engines.stock_text": "Free keys from Pexels or Pixabay let the video studio use real footage. Without them it paints every scene with your image model.",
+  "engines.stock_text": "Free keys from Pexels or Pixabay let the video studio use real stock video. Without them it uses freely licensed Wikimedia Commons photos or your image model.",
   "agent.tools": "Agent tools",
   "agent.tools_hint": "The agent picks tools by itself. Switch off any you don't want it to use.",
   "agent.all_tools": "Enable all",

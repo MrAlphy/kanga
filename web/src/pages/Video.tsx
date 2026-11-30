@@ -38,7 +38,7 @@ function thumbOf(item: GalleryItem): string {
 }
 
 export default function VideoPage() {
-  const { t, fail, toast, go, sub, lang, prefs, live } = useStore();
+  const { t, fail, toast, go, sub, lang, prefs, live, page } = useStore();
   const [info, setInfo] = useState<Info | null>(null);
   const [opts, setOpts] = useState<Options | null>(null);
   const [tab, setTab] = useState<"studio" | "scenes">("studio");
@@ -50,13 +50,33 @@ export default function VideoPage() {
   const [audioItems, setAudioItems] = useState<GalleryItem[]>([]);
   const voiceAudio = useRef<HTMLAudioElement | null>(null);
 
+  // the page stays open in the background: refresh voices / models / keys whenever it is shown again
+  useEffect(() => {
+    if (page !== "video" || !restored.current) return;
+    api.get<Info>("/api/video/options").then(setInfo).catch(() => {});
+  }, [page]);
+
+  // save the whole studio as you go: subject, script, keywords, scenes, every option
+  useEffect(() => {
+    if (!opts || !restored.current) return;
+    const id = setTimeout(() => api.put("/api/drafts/video", { draft: { opts, results, tab } }).catch(() => {}), 700);
+    return () => clearTimeout(id);
+  }, [opts, results, tab]);
+
   const set = useCallback(<K extends keyof Options>(key: K, value: Options[K]) => setOpts((o) => (o ? { ...o, [key]: value } : o)), []);
 
+  const restored = useRef(false);
   useEffect(() => {
-    api.get<Info>("/api/video/options").then((data) => {
-      setInfo(data);
-      setOpts((current) => current ?? { ...data.defaults, ...data.saved, language: (data.saved.language as string) || prefs?.user_language || lang, scenes: [] } as Options);
-    }).catch(fail);
+    Promise.all([api.get<Info>("/api/video/options"),
+      api.get<{ draft: { opts?: Partial<Options>; results?: string[]; tab?: "studio" | "scenes" } | null }>("/api/drafts/video").catch(() => ({ draft: null }))])
+      .then(([data, saved]) => {
+        setInfo(data);
+        const draft = restored.current ? null : saved.draft;
+        restored.current = true;
+        setOpts((current) => current ?? { ...data.defaults, ...data.saved, language: (data.saved.language as string) || prefs?.user_language || lang, scenes: [], ...(draft?.opts || {}) } as Options);
+        if (draft?.results?.length) setResults((r) => (r.length ? r : draft.results!));
+        if (draft?.tab) setTab(draft.tab);
+      }).catch(fail);
     api.get<{ items: GalleryItem[] }>("/api/gallery?kind=audio").then((r) => setAudioItems(r.items.filter((i) => !i.locked))).catch(() => {});
   }, [fail, lang, prefs?.user_language]);
 

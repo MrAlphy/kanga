@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -67,7 +68,46 @@ def read_json(path: Path) -> Any:
     return json.loads(read(path).decode("utf-8"))
 
 
-USER_FILES = ("keys.json",)  # single files under data/ that hold user secrets
+USER_FILES = ("keys.json", "drafts.json")  # single files under data/ that hold user data
+
+
+# ---------------------------------------------------------------------------
+# drafts: what is typed and chosen on each page, saved as you go
+# ---------------------------------------------------------------------------
+
+DRAFT_PAGES = {"video", "image", "write", "voice", "translate", "chat"}
+DRAFT_LIMIT = 400_000  # bytes per page
+
+
+_drafts_lock = threading.Lock()
+
+
+def load_drafts() -> dict[str, Any]:
+    path = paths.DATA_DIR / "drafts.json"
+    if not exists(path):
+        return {}
+    try:
+        data = read_json(path)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def get_draft(page: str) -> Any:
+    return load_drafts().get(page) if page in DRAFT_PAGES else None
+
+
+def save_draft(page: str, value: Any) -> bool:
+    if page not in DRAFT_PAGES or len(json.dumps(value, ensure_ascii=False)) > DRAFT_LIMIT:
+        return False
+    with _drafts_lock:
+        drafts = load_drafts()
+        if value is None:
+            drafts.pop(page, None)
+        else:
+            drafts[page] = value
+        write_json(paths.DATA_DIR / "drafts.json", drafts)
+    return True
 
 
 def encrypt_everything() -> int:

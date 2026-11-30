@@ -5,6 +5,7 @@ import { fileToWav, Recorder } from "../audio";
 import { EnginePicker } from "../components/engines";
 import { Callout, DownloadsPanel, Field } from "../components/ui";
 import { BRIDGE_LANGUAGES, languageName } from "../i18n";
+import { useDraft } from "../components/draft";
 import { useStore } from "../store";
 
 interface VoiceEntry { id: string; lang?: string; label: string; size_mb: number; installed: boolean }
@@ -25,6 +26,15 @@ export default function VoicePage() {
   const [sttLang, setSttLang] = useState(prefs?.user_language || "");
   const [sttTranslate, setSttTranslate] = useState("");
   const [recording, setRecording] = useState(false);
+  useDraft("voice", { tab, text, speed, speaker, translateTo, sttLang, sttTranslate }, (d) => {
+    if (d.tab) setTab(d.tab);
+    if (typeof d.text === "string") setText(d.text);
+    if (typeof d.speed === "number") setSpeed(d.speed);
+    if (typeof d.speaker === "number") setSpeaker(d.speaker);
+    if (typeof d.translateTo === "string") setTranslateTo(d.translateTo);
+    if (typeof d.sttLang === "string") setSttLang(d.sttLang);
+    if (typeof d.sttTranslate === "string") setSttTranslate(d.sttTranslate);
+  });
   const [level, setLevel] = useState(0);
   const recorder = useRef<Recorder | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);

@@ -1,5 +1,5 @@
 import { AudioLines, Clapperboard, Image as ImageIcon, KeyRound, Languages, Lock, MessageSquare, Mic, Palette, Plus, ShieldCheck, Trash2, UserRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { Prefs } from "../api";
 import { EnginePicker, KeyField } from "../components/engines";
@@ -38,6 +38,13 @@ export default function SettingsPage() {
     if (!confirm(t("vault.disable_confirm"))) return;
     try { await api.post("/api/vault/disable", { password: pw.old }); toast(t("vault.disabled")); setPw({ a: "", b: "", old: "" }); refresh(); } catch (e) { fail(e); }
   };
+  // personas save themselves a moment after typing stops
+  const personasLoaded = useRef(false);
+  useEffect(() => {
+    if (!personasLoaded.current) { personasLoaded.current = personas.length > 0; return; }
+    const id = setTimeout(() => api.post("/api/personas", { items: personas }).catch(() => {}), 900);
+    return () => clearTimeout(id);
+  }, [personas]);
   const savePersonas = (items: Persona[]) => {
     setPersonas(items);
     api.post("/api/personas", { items }).catch(fail);

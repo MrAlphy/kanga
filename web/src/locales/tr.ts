@@ -219,7 +219,7 @@ const tr: Record<string, string> = {
   "engines.stt": "Konuşma tanıma",
   "engines.stt_local": "Bu bilgisayarda Whisper, çevrimdışı",
   "engines.stock": "Video stüdyosu için stok video",
-  "engines.stock_text": "Pexels veya Pixabay'den alınan ücretsiz anahtarlar video stüdyosunun gerçek görüntüler kullanmasını sağlar. Anahtar yoksa her sahneyi resim modelinle çizer.",
+  "engines.stock_text": "Pexels ya da Pixabay'den alınan ücretsiz anahtarlarla video stüdyosu gerçek stok video kullanır. Anahtar yoksa serbest lisanslı Wikimedia Commons fotoğraflarını ya da resim modelini kullanır.",
   "agent.tools": "Ajan araçları",
   "agent.tools_hint": "Ajan araçları kendisi seçer. Kullanmasını istemediklerini kapat.",
   "agent.all_tools": "Tümünü aç",

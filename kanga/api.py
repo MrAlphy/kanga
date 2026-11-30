@@ -853,6 +853,26 @@ def shutdown() -> dict:
 # video studio
 # ---------------------------------------------------------------------------
 
+@app.get("/api/drafts/{page}")
+def get_draft(page: str) -> dict:
+    """What was typed and chosen on a page last time (restored when the page opens)."""
+    try:
+        return {"draft": store.get_draft(page)}
+    except vault.Locked:
+        return {"draft": None}
+
+
+@app.put("/api/drafts/{page}")
+def put_draft(page: str, payload: dict = Body(...)) -> dict:
+    try:
+        ok = store.save_draft(page, payload.get("draft"))
+    except vault.Locked as exc:
+        raise ApiError("vault.locked", 423) from exc
+    if not ok:
+        raise ApiError("drafts.invalid", 400)
+    return {"ok": True}
+
+
 @app.get("/api/video/options")
 def video_options() -> dict:
     return video.options_info()

@@ -2,6 +2,7 @@ import { ArrowLeftRight, Copy, FileUp, Loader2, Volume2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "../api";
 import { BRIDGE_LANGUAGES, languageName } from "../i18n";
+import { useDraft } from "../components/draft";
 import { useStore } from "../store";
 
 export default function TranslatePage() {
@@ -12,6 +13,12 @@ export default function TranslatePage() {
   const [to, setTo] = useState(prefs?.user_language === "en" ? "tr" : "en");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
+  useDraft("translate", { source, result, from, to }, (d) => {
+    if (typeof d.source === "string") setSource(d.source);
+    if (typeof d.result === "string") setResult(d.result);
+    if (d.from) setFrom(d.from);
+    if (d.to) setTo(d.to);
+  });
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const run = async (text = source) => {

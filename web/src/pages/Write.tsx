@@ -1,8 +1,9 @@
 import { Check, Copy, Download, Loader2, Replace, Save, Sparkles, Square, Wand2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../api";
 import { Markdown } from "../components/Markdown";
 import { BRIDGE_LANGUAGES, languageName } from "../i18n";
+import { useDraft } from "../components/draft";
 import { useStore } from "../store";
 
 const ACTIONS = ["improve", "shorten", "expand", "formal", "casual", "simplify", "bullets", "continue", "title", "email", "social", "translate", "custom"];
@@ -20,7 +21,13 @@ export default function WritePage() {
   const editor = useRef<HTMLTextAreaElement | null>(null);
   const abort = useRef<AbortController | null>(null);
 
-  useEffect(() => { try { localStorage.setItem(KEY, text); } catch { /* storage may be blocked */ } }, [text]);
+  useDraft("write", { text, result, action, instruction, target }, (d) => {
+    if (typeof d.text === "string") setText(d.text);
+    if (typeof d.result === "string") setResult(d.result);
+    if (d.action) setAction(d.action);
+    if (typeof d.instruction === "string") setInstruction(d.instruction);
+    if (d.target) setTarget(d.target);
+  });
 
   const selection = () => {
     const el = editor.current;
