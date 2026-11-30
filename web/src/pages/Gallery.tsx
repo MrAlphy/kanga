@@ -1,10 +1,15 @@
-import { Clapperboard, Copy, Download, FileAudio, FileText, Heart, Images, Lock, Package, Search, Trash2, X, Youtube } from "lucide-react";
+import { Clapperboard, Copy, Download, FileAudio, FileText, Heart, Images, Lock, Package, Play, Search, Trash2, X, Youtube } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import type { GalleryItem } from "../api";
 import { Markdown } from "../components/Markdown";
 import { Empty } from "../components/ui";
 import { useStore } from "../store";
+
+function clock(seconds: number): string {
+  const s = Math.round(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
 
 const KINDS = ["", "image", "video", "audio", "transcript", "document"];
 
@@ -81,7 +86,7 @@ export default function GalleryPage() {
             <div key={item.id} className="tile" onClick={() => !item.locked && setOpen(item)}>
               <div className="media">
                 {item.locked ? <Lock size={28} /> : item.kind === "image" ? <img src={`/api/gallery/${item.id}/file/${item.files?.find((f) => /^image\./.test(f)) || "image.png"}`} loading="lazy" alt="" /> :
-                  item.kind === "video" ? <span className="video-thumb"><img src={`/api/gallery/${item.id}/file/thumb.jpg`} loading="lazy" alt="" /><Clapperboard size={18} /></span> :
+                  item.kind === "video" ? <span className="video-thumb"><img src={`/api/gallery/${item.id}/file/thumb.jpg`} loading="lazy" alt="" /><span className="play"><Play size={20} fill="currentColor" /></span>{Number(item.duration) > 0 && <span className="duration">{clock(Number(item.duration))}</span>}{item.files?.includes("youtube.txt") && <span className="yt"><Youtube size={13} /></span>}</span> :
                   item.kind === "audio" || item.kind === "transcript" ? <FileAudio size={34} /> : <FileText size={34} />}
               </div>
               {!item.locked && (

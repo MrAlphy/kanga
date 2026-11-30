@@ -267,7 +267,7 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 [dir="rtl"] .agent-step, [dir="rtl"] .row { direction: rtl; }
 .video-thumb { position: relative; width: 100%; height: 100%; display: block; }
 .video-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.video-thumb svg { position: absolute; right: 8px; bottom: 8px; color: #fff; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); }
+.video-thumb .play svg, .video-thumb .yt svg { position: static; filter: none; }
 
 /* ---------- local-or-cloud engine picker ---------- */
 .engine-picker { display: flex; flex-direction: column; gap: 8px; }
@@ -303,3 +303,12 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .palette-item .faint { font-size: 12px; }
 .rail .palette-btn { font-size: 10px; opacity: .75; }
 .badge.live { background: var(--grad); }
+
+/* gallery video tiles: a play button, the length and a YouTube-pack mark */
+.video-thumb { position: relative; width: 100%; height: 100%; display: block; }
+.video-thumb .play { position: absolute; inset: 0; margin: auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(10, 12, 20, .55); color: #fff; backdrop-filter: blur(4px); transition: transform .15s ease, background .15s ease; }
+.tile:hover .video-thumb .play { transform: scale(1.08); background: rgba(139, 124, 255, .85); }
+.video-thumb .duration { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, .7);
+  color: #fff; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.video-thumb .yt { position: absolute; left: 8px; bottom: 8px; padding: 3px 5px; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #ff4d5e; display: grid; }
