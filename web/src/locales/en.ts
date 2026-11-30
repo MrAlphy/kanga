@@ -186,6 +186,7 @@ const en: Record<string, string> = {
   "agent.tool.save_note": "Save note",
   "agent.tool.calculator": "Calculate",
   "agent.tool.current_time": "Clock",
+  "agent.tool.weather": "Weather",
   "browser.title": "Browser",
   "browser.subtitle": "A real Chromium on the drive that you and the AI share. Bookmarks and logins stay on the drive.",
   "browser.open": "Open browser",

@@ -75,6 +75,16 @@ def installed() -> dict[str, list[str]]:
     return {"voices": names(paths.VOICE_DIR), "stt": names(paths.STT_DIR)}
 
 
+def default_voice(language: str = "") -> str:
+    """The voice to use when none was chosen: one matching ``language`` if installed, else any."""
+    voices = installed()["voices"]
+    language = (language or "").lower()
+    for name in voices:
+        if language and (f"-{language}_" in name.lower() or f"-{language}-" in name.lower()):
+            return name
+    return voices[0] if voices else ""
+
+
 def catalog() -> dict[str, Any]:
     have = installed()
     return {

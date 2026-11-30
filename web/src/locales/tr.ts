@@ -186,6 +186,7 @@ const tr: Record<string, string> = {
   "agent.tool.save_note": "Not kaydet",
   "agent.tool.calculator": "Hesapla",
   "agent.tool.current_time": "Saat",
+  "agent.tool.weather": "Hava durumu",
   "browser.title": "Tarayıcı",
   "browser.subtitle": "Bellekte duran, seninle yapay zekânın ortak kullandığı gerçek bir Chromium. Yer imleri ve oturumlar bellekte kalır.",
   "browser.open": "Tarayıcıyı aç",

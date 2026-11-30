@@ -116,7 +116,7 @@ export default function ChatPage() {
       case "translated_in": setPhase("chat.thinking"); break;
       case "delta": setDraft((d) => d + (event.text || "")); break;
       case "agent_step": if (event.step) setLiveSteps((s) => [...s, event.step!]); setPhase("chat.agent_working"); break;
-      case "agent_result": setLiveSteps((s) => s.map((x, i) => (i === s.length - 1 ? { ...x, ok: !/^(Unknown tool|Bad arguments|The browser is not)/.test(event.result?.preview || "") } : x))); break;
+      case "agent_result": setLiveSteps((s) => s.map((x, i) => (i === s.length - 1 ? { ...x, ok: !/^(Unknown tool|Bad arguments|The browser is not|Refused)/.test(event.result?.preview || "") } : x))); break;
       case "model_delta": setModelDraft((d) => d + (event.text || "")); break;
       case "final":
         setCurrent((c) => (c && c.id === chatId ? { ...c, title: event.title || c.title, messages: [...c.messages, event.message!] } : c));
@@ -396,7 +396,7 @@ export default function ChatPage() {
 }
 
 const TOOL_ICON: Record<string, string> = { web_search: "🔎", open_page: "🌐", read_page: "📄", click: "👆", type_text: "⌨️",
-  go_back: "↩️", generate_image: "🎨", save_note: "📝", calculator: "🧮", current_time: "🕒" };
+  go_back: "↩️", generate_image: "🎨", save_note: "📝", calculator: "🧮", weather: "🌤️", current_time: "🕒" };
 
 function StepList({ steps, t, live }: { steps: AgentStep[]; t: (key: string, vars?: Record<string, string | number>) => string; live?: boolean }) {
   return (

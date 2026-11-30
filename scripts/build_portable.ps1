@@ -158,6 +158,8 @@ if ($Zip) {
   Step "Zip"
   $ZipFile = Join-Path (Split-Path -Parent $Out) "Kanga-$Version-portable-win64.zip"
   if (Test-Path $ZipFile) { Remove-Item $ZipFile }
-  Compress-Archive -Path $Out -DestinationPath $ZipFile -CompressionLevel Optimal
+  # .NET zip: faster than Compress-Archive and handles the large browser tree
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [IO.Compression.ZipFile]::CreateFromDirectory($Out, $ZipFile, [IO.Compression.CompressionLevel]::Optimal, $true)
   Write-Host "Zip: $ZipFile" -ForegroundColor Green
 }

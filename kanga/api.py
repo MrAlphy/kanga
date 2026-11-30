@@ -599,7 +599,12 @@ def voice_install(payload: dict = Body(...)) -> dict:
 @app.post("/api/voice/tts")
 def voice_tts(payload: dict = Body(...)) -> Response:
     text = str(payload.get("text") or "").strip()
-    voice_id = str(payload.get("voice") or settings.load()["tts_voice"] or "")
+    prefs = settings.load()
+    language = str(payload.get("translate_to") or prefs["user_language"] or "")
+    available = voice.installed()["voices"]
+    # the requested voice, else the saved one, else an installed voice in the user's language
+    voice_id = next((v for v in (str(payload.get("voice") or ""), prefs["tts_voice"]) if v in available), "") \
+        or voice.default_voice(language)
     if not text or not voice_id:
         raise ApiError("voice.missing")
     if payload.get("translate_to"):

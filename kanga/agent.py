@@ -7,6 +7,7 @@ itself (search and pages in the shared browser).
 from __future__ import annotations
 
 import ast
+import base64
 import html
 import json
 import operator
@@ -26,11 +27,13 @@ RESULT_LIMIT = 7000
 
 SYSTEM = (
     "You are Kanga Agent, a capable assistant that works by using tools. Think about which tool gets you "
-    "closer to the goal, call it, read the result, and repeat. Prefer web_search to find sources, then "
-    "open_page to read the best one. Only state facts that appear in tool results - never guess dates, "
+    "closer to the goal, call it, read the result, and repeat. For weather use the weather tool. Otherwise prefer web_search to find sources, then "
+    "open_page to read the best one. Open only URLs that appeared in search results or on pages you read "
+    "(or that the user gave you) - never invent URLs. If a site fails, try another result. Only state facts that appear in tool results - never guess dates, "
     "numbers or versions; if a page does not show something, open another page or say you could not "
     "confirm it. Cite the URLs you used. When you have enough information, answer clearly in Markdown, "
-    "in the language the user wrote in, without calling more tools. Safety rules: never enter passwords, payment or "
+    "in the language the user wrote in, without calling more tools. The final message is only the answer for "
+    "the user - no notes about your own process. Safety rules: never enter passwords, payment or "
     "personal data; never buy, sign up, post or send anything - tell the user to do those steps "
     "themselves in the browser. Current date: {date}."
 )
@@ -59,6 +62,8 @@ TOOLS = [
           {"prompt": {"type": "string"}}, ["prompt"]),
     _tool("save_note", "Save a Markdown note/document to the user's gallery.",
           {"title": {"type": "string"}, "text": {"type": "string"}}, ["title", "text"]),
+    _tool("weather", "Current weather and a 3-day forecast for a city (reliable; use this for any weather question).",
+          {"city": {"type": "string", "description": "city name, e.g. Istanbul"}}, ["city"]),
     _tool("calculator", "Evaluate an arithmetic expression exactly, e.g. (1250*0.18)+99.",
           {"expression": {"type": "string"}}, ["expression"]),
     _tool("current_time", "Get the current local date and time.", {}, []),
@@ -69,19 +74,98 @@ TOOLS = [
 # tool implementations
 # ---------------------------------------------------------------------------
 
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+
+def _strip(text: str) -> str:
+    return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+
+
+def _unwrap(href: str) -> str:
+    href = html.unescape(href)
+    if href.startswith("//"):
+        href = "https:" + href
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(href).query)
+    if "uddg" in query:  # DuckDuckGo redirect
+        return query["uddg"][0]
+    if "bing.com/ck/" in href and query.get("u", [""])[0].startswith("a1"):  # Bing redirect
+        encoded = query["u"][0][2:]
+        try:
+            return base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)).decode("utf-8")
+        except ValueError:
+            return href
+    return href
+
+
+def _ddg_html(query: str) -> list[tuple[str, str, str]]:
+    text = requests.post("https://html.duckduckgo.com/html/", data={"q": query}, timeout=20,
+                         headers={"User-Agent": UA}).text
+    return re.findall(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>.*?class="result__snippet"[^>]*>(.*?)</a>',
+                      text, re.S)
+
+
+def _ddg_lite(query: str) -> list[tuple[str, str, str]]:
+    text = requests.get("https://lite.duckduckgo.com/lite/", params={"q": query}, timeout=20,
+                        headers={"User-Agent": UA}).text
+    return re.findall(r"href=\"([^\"]+)\" class='result-link'>(.*?)</a>.*?class='result-snippet'>(.*?)</td>", text, re.S)
+
+
+def _bing(query: str) -> list[tuple[str, str, str]]:
+    text = requests.get("https://www.bing.com/search", params={"q": query}, timeout=20,
+                        headers={"User-Agent": UA}).text
+    found = []
+    for block in text.split('class="b_algo"')[1:]:
+        link = re.search(r'<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', block, re.S)
+        snippet = re.search(r"<p[^>]*>(.*?)</p>", block, re.S)
+        if link:
+            found.append((link.group(1), link.group(2), snippet.group(1) if snippet else ""))
+    return found
+
+
 def web_search(query: str) -> str:
-    response = requests.post("https://html.duckduckgo.com/html/", data={"q": query}, timeout=20,
-                             headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Kanga"})
-    response.raise_for_status()
-    results = []
-    blocks = re.findall(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>.*?class="result__snippet"[^>]*>(.*?)</a>',
-                        response.text, re.S)
-    for href, title, snippet in blocks[:8]:
-        if "uddg=" in href:
-            href = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlparse(href).query).get("uddg", [href])[0])
-        strip = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s)).strip()  # noqa: E731
-        results.append(f"- {strip(title)}\n  {href}\n  {strip(snippet)}")
-    return "\n".join(results) or "No results."
+    """DuckDuckGo, then DuckDuckGo Lite, then Bing - whichever answers first."""
+    for engine in (_ddg_html, _ddg_lite, _bing):
+        try:
+            hits = engine(query)
+        except requests.RequestException:
+            continue
+        results = [f"- {_strip(title)}\n  {_unwrap(href)}\n  {_strip(snippet)}" for href, title, snippet in hits[:8]]
+        if results:
+            return "\n".join(results)
+    return "Search is unavailable right now. Open a site you know from earlier results, or try again later."
+
+
+WEATHER_CODES = {0: "clear", 1: "mainly clear", 2: "partly cloudy", 3: "overcast", 45: "fog", 48: "fog",
+                 51: "light drizzle", 53: "drizzle", 55: "dense drizzle", 61: "light rain", 63: "rain",
+                 65: "heavy rain", 66: "freezing rain", 67: "freezing rain", 71: "light snow", 73: "snow",
+                 75: "heavy snow", 77: "snow grains", 80: "rain showers", 81: "rain showers",
+                 82: "violent rain showers", 85: "snow showers", 86: "snow showers", 95: "thunderstorm",
+                 96: "thunderstorm with hail", 99: "thunderstorm with hail"}
+
+
+def weather(city: str) -> str:
+    """Open-Meteo: free, no key, no account."""
+    geo = requests.get("https://geocoding-api.open-meteo.com/v1/search",
+                       params={"name": city, "count": 1, "format": "json"}, timeout=20).json()
+    if not geo.get("results"):
+        return f"No place called '{city}' was found."
+    place = geo["results"][0]
+    data = requests.get("https://api.open-meteo.com/v1/forecast", timeout=20, params={
+        "latitude": place["latitude"], "longitude": place["longitude"], "timezone": "auto", "forecast_days": 3,
+        "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+    }).json()
+    now = data["current"]
+    lines = [f"{place['name']}, {place.get('country', '')} - now ({now['time']} local): "
+             f"{WEATHER_CODES.get(now['weather_code'], 'code ' + str(now['weather_code']))}, "
+             f"{now['temperature_2m']} °C (feels {now['apparent_temperature']} °C), humidity "
+             f"{now['relative_humidity_2m']} %, wind {now['wind_speed_10m']} km/h, precipitation {now['precipitation']} mm"]
+    daily = data["daily"]
+    for i, day in enumerate(daily["time"]):
+        lines.append(f"{day}: {WEATHER_CODES.get(daily['weather_code'][i], '')}, {daily['temperature_2m_min'][i]}"
+                     f"-{daily['temperature_2m_max'][i]} °C, rain chance {daily['precipitation_probability_max'][i]} %")
+    lines.append("Source: Open-Meteo (https://open-meteo.com)")
+    return "\n".join(lines)
 
 
 def _page(result: dict[str, Any]) -> str:
@@ -153,6 +237,7 @@ HANDLERS: dict[str, Callable[..., str]] = {
     "go_back": lambda: _page(browser.back()),
     "generate_image": lambda prompt: generate_image(prompt),
     "save_note": lambda title, text: save_note(title, text),
+    "weather": lambda city: weather(city),
     "calculator": lambda expression: calculator(expression),
     "current_time": lambda: time.strftime("%A %Y-%m-%d %H:%M"),
 }
@@ -190,7 +275,21 @@ def _summary(name: str, args: dict[str, Any]) -> str:
         return args.get("prompt", "")[:80]
     if name == "calculator":
         return args.get("expression", "")
+    if name == "weather":
+        return args.get("city", "")
     return ""
+
+
+URL_RE = re.compile(r"https?://[^\s<>\"')\]]+")
+
+
+def _host(url: str) -> str:
+    host = urllib.parse.urlparse(url if "://" in url else "https://" + url).netloc.lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def _hosts_in(text: str) -> set[str]:
+    return {_host(u) for u in URL_RE.findall(text or "")}
 
 
 def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -> Iterator[dict[str, Any]]:
@@ -198,8 +297,15 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
     convo = [{"role": "system", "content": SYSTEM.format(date=time.strftime("%Y-%m-%d"))}]
     convo += [m for m in messages if m["role"] != "system"]
     steps: list[dict[str, Any]] = []
+    known: set[str] = {"wikipedia.org", "en.wikipedia.org", "tr.wikipedia.org", "github.com", "bing.com",
+                       "duckduckgo.com"}
+    done_calls: set[tuple[str, str]] = set()
+    for m in messages:
+        if m["role"] == "user":
+            known |= _hosts_in(m["content"] if isinstance(m["content"], str) else json.dumps(m["content"]))
     for _ in range(MAX_STEPS):
-        reply = llm.chat_tools(convo, TOOLS, temperature=(options or {}).get("temperature", 0.3))
+        reply = llm.chat_tools(convo, TOOLS, temperature=(options or {}).get("temperature", 0.3),
+                               frequency_penalty=0.4, max_tokens=3000)
         calls = reply.get("tool_calls") or []
         if not calls:
             yield {"answer": reply.get("content") or "", "steps": steps}
@@ -213,12 +319,21 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
                 args = {}
             step = {"tool": name, "detail": _summary(name, args)}
             yield {"step": step}
-            result = execute(name, args if isinstance(args, dict) else {})
-            step["ok"] = not result.startswith(("Unknown tool", "Bad arguments", "The browser is not"))
+            signature = (name, json.dumps(args, sort_keys=True))
+            if signature in done_calls and name not in {"read_page", "current_time"}:
+                result = "You already did exactly this. Use the results you have, or try something different."
+            elif name == "open_page" and _host(str(args.get("url", ""))) not in known:
+                result = ("Refused: that address did not appear in any search result or page. Use web_search "
+                          "and open one of the URLs it returns.")
+            else:
+                result = execute(name, args if isinstance(args, dict) else {})
+                known |= _hosts_in(result)
+            done_calls.add(signature)
+            step["ok"] = not result.startswith(("Unknown tool", "Bad arguments", "The browser is not", "Refused"))
             steps.append(step)
             yield {"result": {"tool": name, "preview": result[:240]}}
             convo.append({"role": "tool", "tool_call_id": call.get("id", name), "content": result})
     # out of steps: ask for the best answer with what we have
     convo.append({"role": "user", "content": "Stop using tools now and give your best final answer."})
-    final = llm.complete(convo, temperature=0.3)
+    final = llm.complete(convo, temperature=0.3, frequency_penalty=0.4, max_tokens=3000)
     yield {"answer": final, "steps": steps}

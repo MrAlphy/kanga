@@ -347,7 +347,8 @@ def remote_models(url: str, headers: dict[str, str] | None = None) -> list[str]:
 
 def _payload(messages: list[dict[str, Any]], model: str, options: dict[str, Any], stream: bool) -> dict:
     body = {"model": model, "messages": messages, "stream": stream}
-    for key in ("temperature", "top_p", "max_tokens", "seed", "stop", "response_format"):
+    for key in ("temperature", "top_p", "max_tokens", "seed", "stop", "response_format",
+                "frequency_penalty", "presence_penalty"):
         if options.get(key) is not None:
             body[key] = options[key]
     if stream:

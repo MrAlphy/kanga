@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Turn a USB drive into a Kanga drive (simple root layout).
 
@@ -16,11 +16,12 @@
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Drive,
-  [string]$Build = (Join-Path (Split-Path -Parent $PSScriptRoot) "..\kanga-release\Kanga"),
+  [string]$Build = "",
   [string]$ModelsFrom = "",
   [string[]]$Llm = @()
 )
 
+if (-not $Build) { $Build = Join-Path (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)) "..\kanga-release\Kanga" }
 $ErrorActionPreference = "Stop"
 $letter = $Drive.TrimEnd("\", ":")
 $Root = "${letter}:"

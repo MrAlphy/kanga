@@ -104,6 +104,10 @@ def _snapshot(page, limit: int = TEXT_LIMIT) -> dict[str, Any]:
         page.wait_for_load_state("domcontentloaded", timeout=15000)
     except Exception:  # noqa: BLE001
         pass
+    try:  # let script-rendered content (weather widgets, SPAs) arrive, but never wait long
+        page.wait_for_load_state("networkidle", timeout=6000)
+    except Exception:  # noqa: BLE001
+        pass
     try:
         text = page.inner_text("body", timeout=8000)
     except Exception:  # noqa: BLE001

@@ -124,7 +124,10 @@ def submit(request: dict[str, Any]) -> dict[str, Any]:
 
 
 def job(job_id: str) -> dict[str, Any]:
-    response = requests.get(url(f"/sdcpp/v1/jobs/{job_id}"), timeout=20)
+    try:
+        response = requests.get(url(f"/sdcpp/v1/jobs/{job_id}"), timeout=20)
+    except requests.RequestException:  # engine stopped (e.g. unloaded for the text model)
+        return {"status": "missing"}
     if response.status_code >= 400:
         return {"status": "missing"}
     return response.json()

@@ -188,3 +188,15 @@ def test_agent_picks_tools_and_answers(client, monkeypatch):
 def test_browser_status_endpoint(client):
     data = client.get("/api/browser").json()
     assert set(data) == {"available", "open", "tabs"} and data["open"] is False
+
+
+def test_agent_refuses_invented_urls(monkeypatch):
+    from kanga import agent
+
+    replies = iter([
+        {"tool_calls": [{"id": "x", "function": {"name": "open_page", "arguments": '{"url": "https://made-up.example/x"}'}}]},
+        {"content": "ok"},
+    ])
+    monkeypatch.setattr(llm, "chat_tools", lambda *a, **k: next(replies))
+    events = list(agent.run([{"role": "user", "content": "hi"}]))
+    assert events[1]["result"]["preview"].startswith("Refused") and events[-1]["steps"][0]["ok"] is False
