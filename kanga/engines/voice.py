@@ -1,0 +1,206 @@
+"""Offline voice with sherpa-onnx (Apache-2.0): text-to-speech (Piper/VITS,
+Kokoro) and speech-to-text (Whisper). Models live in ``models/voice`` and
+``models/stt``; the browser sends 16 kHz mono WAV so no ffmpeg is needed.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import tarfile
+import threading
+import wave
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from .. import downloads, paths
+
+RELEASES = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
+
+VOICES = [
+    {"id": "vits-piper-tr_TR-fahrettin-medium", "lang": "tr", "label": "Fahrettin (Türkçe, erkek)", "size_mb": 64},
+    {"id": "vits-piper-tr_TR-fettah-medium", "lang": "tr", "label": "Fettah (Türkçe, erkek)", "size_mb": 64},
+    {"id": "vits-piper-tr_TR-dfki-medium", "lang": "tr", "label": "DFKI (Türkçe, erkek)", "size_mb": 64},
+    {"id": "vits-piper-en_US-lessac-high", "lang": "en", "label": "Lessac (English, female)", "size_mb": 110},
+    {"id": "vits-piper-en_US-ryan-high", "lang": "en", "label": "Ryan (English, male)", "size_mb": 110},
+    {"id": "kokoro-multi-lang-v1_1", "lang": "en", "label": "Kokoro (English/中文, 100+ voices)", "size_mb": 348},
+]
+STT_MODELS = [
+    {"id": "sherpa-onnx-whisper-turbo", "label": "Whisper Turbo (99 languages, best)", "size_mb": 538},
+    {"id": "sherpa-onnx-whisper-base", "label": "Whisper Base (fast)", "size_mb": 198},
+    {"id": "sherpa-onnx-whisper-small", "label": "Whisper Small", "size_mb": 610},
+]
+
+_lock = threading.Lock()
+_tts: dict[str, Any] = {}
+_stt: dict[str, Any] = {}
+
+
+# ---------------------------------------------------------------------------
+# install
+# ---------------------------------------------------------------------------
+
+def _extract(job: dict[str, Any]) -> None:
+    archive = Path(job["target"])
+    dest = Path(job["meta"]["dest"])
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive, "r:bz2") as bundle:
+        bundle.extractall(dest, filter="data")
+    archive.unlink(missing_ok=True)
+
+
+downloads.register_handler("voice-model", _extract)
+
+
+def install(model_id: str) -> dict[str, Any]:
+    if any(v["id"] == model_id for v in VOICES):
+        url, dest, size = f"{RELEASES}/tts-models/{model_id}.tar.bz2", paths.VOICE_DIR, \
+            next(v["size_mb"] for v in VOICES if v["id"] == model_id)
+    elif any(m["id"] == model_id for m in STT_MODELS):
+        url, dest, size = f"{RELEASES}/asr-models/{model_id}.tar.bz2", paths.STT_DIR, \
+            next(m["size_mb"] for m in STT_MODELS if m["id"] == model_id)
+    else:
+        return {"ok": False, "error": "voice.unknown_model"}
+    job = downloads.start(url, paths.DOWNLOADS_DIR / f"{model_id}.tar.bz2", kind="voice-model",
+                          label=model_id, size=size * 1024 * 1024, meta={"dest": str(dest)})
+    return {"ok": True, "job": job}
+
+
+def installed() -> dict[str, list[str]]:
+    def names(root: Path) -> list[str]:
+        return sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
+
+    return {"voices": names(paths.VOICE_DIR), "stt": names(paths.STT_DIR)}
+
+
+def catalog() -> dict[str, Any]:
+    have = installed()
+    return {
+        "voices": [{**v, "installed": v["id"] in have["voices"]} for v in VOICES],
+        "stt": [{**m, "installed": m["id"] in have["stt"]} for m in STT_MODELS],
+    }
+
+
+# ---------------------------------------------------------------------------
+# text-to-speech
+# ---------------------------------------------------------------------------
+
+def _tts_engine(voice_id: str):
+    import sherpa_onnx
+
+    with _lock:
+        if voice_id in _tts:
+            return _tts[voice_id]
+        root = paths.VOICE_DIR / voice_id
+        if not root.is_dir():
+            raise FileNotFoundError(voice_id)
+        threads = 4
+        if voice_id.startswith("kokoro"):
+            model_cfg = sherpa_onnx.OfflineTtsModelConfig(
+                kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
+                    model=str(root / "model.onnx"), voices=str(root / "voices.bin"),
+                    tokens=str(root / "tokens.txt"), data_dir=str(root / "espeak-ng-data"),
+                    lexicon=",".join(str(p) for p in sorted(root.glob("lexicon-*.txt"))),
+                    dict_dir=str(root / "dict") if (root / "dict").is_dir() else ""),
+                num_threads=threads)
+        else:
+            onnx = next((p for p in root.glob("*.onnx")), None)
+            if onnx is None:
+                raise FileNotFoundError(f"{voice_id}: no .onnx")
+            model_cfg = sherpa_onnx.OfflineTtsModelConfig(
+                vits=sherpa_onnx.OfflineTtsVitsModelConfig(
+                    model=str(onnx), tokens=str(root / "tokens.txt"),
+                    data_dir=str(root / "espeak-ng-data")),
+                num_threads=threads)
+        engine = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=model_cfg, max_num_sentences=2))
+        _tts[voice_id] = engine
+        return engine
+
+
+def speakers(voice_id: str) -> int:
+    try:
+        return int(_tts_engine(voice_id).num_speakers)
+    except Exception:  # noqa: BLE001
+        return 1
+
+
+def synthesize(text: str, voice_id: str, speed: float = 1.0, speaker: int = 0) -> bytes:
+    engine = _tts_engine(voice_id)
+    audio = engine.generate(text.strip(), sid=int(speaker), speed=float(speed))
+    samples = np.asarray(audio.samples, dtype=np.float32)
+    if not samples.size or not audio.sample_rate:
+        raise RuntimeError("voice.no_audio")
+    return wav_bytes(samples, int(audio.sample_rate))
+
+
+def wav_bytes(samples: np.ndarray, rate: int) -> bytes:
+    pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes(pcm.tobytes())
+    return buffer.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# speech-to-text
+# ---------------------------------------------------------------------------
+
+def _stt_engine(model_id: str, language: str):
+    import sherpa_onnx
+
+    key = f"{model_id}:{language}"
+    with _lock:
+        if key in _stt:
+            return _stt[key]
+        root = paths.STT_DIR / model_id
+        encoder = next((p for p in sorted(root.glob("*encoder*.onnx")) if "int8" in p.name),
+                       next(iter(sorted(root.glob("*encoder*.onnx"))), None))
+        decoder = next((p for p in sorted(root.glob("*decoder*.onnx")) if "int8" in p.name),
+                       next(iter(sorted(root.glob("*decoder*.onnx"))), None))
+        tokens = next(iter(root.glob("*tokens.txt")), None)
+        if not (encoder and decoder and tokens):
+            raise FileNotFoundError(model_id)
+        recognizer = sherpa_onnx.OfflineRecognizer.from_whisper(
+            encoder=str(encoder), decoder=str(decoder), tokens=str(tokens),
+            language=language or "", task="transcribe", num_threads=4)
+        _stt[key] = recognizer
+        return recognizer
+
+
+def read_wav(data: bytes) -> tuple[np.ndarray, int]:
+    with wave.open(io.BytesIO(data), "rb") as source:
+        rate, channels, width = source.getframerate(), source.getnchannels(), source.getsampwidth()
+        frames = source.readframes(source.getnframes())
+    if width == 2:
+        samples = np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768
+    elif width == 4:
+        samples = np.frombuffer(frames, dtype="<f4").astype(np.float32)
+    else:
+        raise ValueError("unsupported wav sample width")
+    if channels > 1:
+        samples = samples.reshape(-1, channels).mean(axis=1)
+    return samples, rate
+
+
+def transcribe(wav: bytes, model_id: str, language: str = "") -> dict[str, Any]:
+    samples, rate = read_wav(wav)
+    # Whisper tends to drop the last word when speech runs to the very end.
+    samples = np.concatenate([samples, np.zeros(int(rate * 0.6), dtype=np.float32)])
+    recognizer = _stt_engine(model_id, language)
+    # Whisper works on 30 s windows; feed long audio in chunks.
+    window = rate * 28
+    parts = []
+    for start in range(0, len(samples), window):
+        stream = recognizer.create_stream()
+        stream.accept_waveform(rate, samples[start:start + window])
+        recognizer.decode_stream(stream)
+        text = stream.result.text.strip()
+        if text:
+            parts.append(text)
+    return {"text": " ".join(parts), "seconds": round(len(samples) / rate, 1),
+            "language": json.loads(json.dumps(language or "auto"))}

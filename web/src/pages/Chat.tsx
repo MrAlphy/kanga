@@ -1,0 +1,346 @@
+import {
+  ArrowUp, Bookmark, Check, Copy, Download, FileText, Image as ImageIcon, Languages, Loader2, Lock, MessageSquarePlus, Mic, Paperclip,
+  Pin, RefreshCw, Search, Square, Trash2, Volume2, X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api, ApiError, fileToDataUrl, fmtCtx } from "../api";
+import type { Chat, Message, StreamEvent } from "../api";
+import { Recorder } from "../audio";
+import { Markdown } from "../components/Markdown";
+import { BridgeToggle, Empty } from "../components/ui";
+import { useStore } from "../store";
+
+interface Attachment { name: string; text?: string; image?: string; chars?: number }
+interface Persona { id: string; name: string; prompt: string; custom?: boolean }
+
+const SUGGESTIONS = ["chat.s1", "chat.s2", "chat.s3", "chat.s4"];
+const IMAGE_EXT = /\.(png|jpe?g|webp|gif|bmp)$/i;
+
+export default function ChatPage() {
+  const { t, fail, toast, prefs, save, live, status, go, sub } = useStore();
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [current, setCurrent] = useState<Chat | null>(null);
+  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [input, setInput] = useState("");
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState("");
+  const [draft, setDraft] = useState("");
+  const [modelDraft, setModelDraft] = useState("");
+  const [filter, setFilter] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [level, setLevel] = useState(0);
+  const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
+  const [speaking, setSpeaking] = useState("");
+  const abort = useRef<AbortController | null>(null);
+  const recorder = useRef<Recorder | null>(null);
+  const bottom = useRef<HTMLDivElement | null>(null);
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const llm = live.llm ?? status?.llm;
+  const bridge = prefs?.translate_chat ?? false;
+
+  const loadList = useCallback(async () => {
+    try { setChats((await api.get<{ items: Chat[] }>("/api/chats")).items); } catch (e) { fail(e); }
+  }, [fail]);
+
+  const open = useCallback(async (id: string) => {
+    try { setCurrent(await api.get<Chat>(`/api/chats/${id}`)); } catch (e) { fail(e); }
+  }, [fail]);
+
+  useEffect(() => {
+    loadList();
+    api.get<{ items: Persona[] }>("/api/personas").then((r) => setPersonas(r.items)).catch(() => {});
+  }, [loadList, status?.vault.unlocked]);
+
+  useEffect(() => { if (sub) open(sub); }, [sub, open]);
+  useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [current?.messages.length, draft]);
+
+  const newChat = async (persona = current?.persona || "assistant") => {
+    try {
+      const chat = await api.post<Chat>("/api/chats", { persona });
+      setCurrent(chat);
+      loadList();
+      return chat;
+    } catch (e) { fail(e); return null; }
+  };
+
+  const handleEvent = (event: StreamEvent, chatId: string) => {
+    switch (event.type) {
+      case "status": setPhase(event.key || ""); break;
+      case "translated_in": setPhase("chat.thinking"); break;
+      case "delta": setDraft((d) => d + (event.text || "")); break;
+      case "model_delta": setModelDraft((d) => d + (event.text || "")); break;
+      case "final":
+        setCurrent((c) => (c && c.id === chatId ? { ...c, title: event.title || c.title, messages: [...c.messages, event.message!] } : c));
+        setDraft("");
+        setModelDraft("");
+        break;
+      case "error": toast(t(event.key || "error.generic") + (event.detail ? ` — ${event.detail}` : ""), "error"); break;
+      default: break;
+    }
+  };
+
+  const send = async (regenerate = false) => {
+    const content = input.trim();
+    if (busy || (!content && !regenerate && !attachments.length)) return;
+    let chat = current;
+    if (!chat) chat = await newChat();
+    if (!chat) return;
+    const chatId = chat.id;
+    if (!regenerate) {
+      const optimistic: Message = { id: `tmp-${Date.now()}`, role: "user", content, created: Date.now() / 1000,
+        images: attachments.filter((a) => a.image).map((a) => a.image!), attachments: attachments.filter((a) => a.text).map((a) => ({ name: a.name, chars: a.chars || 0 })) };
+      setCurrent({ ...chat, messages: [...chat.messages, optimistic] });
+    } else {
+      setCurrent({ ...chat, messages: chat.messages.slice(0, chat.messages.map((m) => m.role).lastIndexOf("user") + 1) });
+    }
+    const sending = attachments;
+    setInput(""); setAttachments([]); setBusy(true); setDraft(""); setModelDraft(""); setPhase("chat.thinking");
+    abort.current = new AbortController();
+    try {
+      await api.stream(`/api/chats/${chatId}/send`, { content, attachments: sending, translate: bridge, regenerate },
+        (e) => handleEvent(e, chatId), abort.current.signal);
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) fail(e);
+    } finally {
+      setBusy(false); setPhase(""); setDraft(""); setModelDraft(""); abort.current = null;
+      open(chatId); loadList();
+    }
+  };
+
+  const addFiles = async (files: FileList | File[] | null) => {
+    for (const file of Array.from(files || [])) {
+      try {
+        if (IMAGE_EXT.test(file.name) || file.type.startsWith("image/")) {
+          setAttachments((a) => [...a, { name: file.name, image: "" }]);
+          const url = await fileToDataUrl(file);
+          setAttachments((a) => a.map((x) => (x.name === file.name && x.image === "" ? { ...x, image: url } : x)));
+        } else {
+          const result = await api.raw<{ text: string; chars: number; tokens: number }>(`/api/documents/extract?name=${encodeURIComponent(file.name)}`, file);
+          setAttachments((a) => [...a, { name: file.name, text: result.text, chars: result.chars }]);
+          if (llm?.plan && result.tokens > llm.plan.ctx * 0.8) toast(t("chat.doc_too_long", { tokens: result.tokens, ctx: llm.plan.ctx }), "info");
+        }
+      } catch (e) { fail(e); }
+    }
+  };
+
+  const toggleMic = async () => {
+    if (recording && recorder.current) {
+      setRecording(false);
+      try {
+        const wav = await recorder.current.stop();
+        setPhase("chat.transcribing");
+        const result = await api.raw<{ text: string }>(`/api/voice/stt?lang=${prefs?.user_language || ""}`, wav);
+        setInput((v) => (v ? `${v} ${result.text}` : result.text));
+      } catch (e) { fail(e); } finally { setPhase(""); }
+      return;
+    }
+    try {
+      recorder.current = new Recorder();
+      await recorder.current.start(setLevel);
+      setRecording(true);
+    } catch (e) {
+      if (e instanceof ApiError) fail(e); else toast(t("voice.mic_denied"), "error");
+    }
+  };
+
+  const speak = async (message: Message) => {
+    if (speaking === message.id) { audio.current?.pause(); setSpeaking(""); return; }
+    try {
+      setSpeaking(message.id);
+      const blob = await api.blob("/api/voice/tts", { text: message.content.replace(/```[\s\S]*?```/g, "").slice(0, 6000) });
+      audio.current?.pause();
+      audio.current = new Audio(URL.createObjectURL(blob));
+      audio.current.onended = () => setSpeaking("");
+      await audio.current.play();
+    } catch (e) { setSpeaking(""); fail(e); }
+  };
+
+  const saveToGallery = (message: Message) =>
+    api.post("/api/gallery", { text: message.content, title: current?.title }).then(() => toast(t("chat.saved"))).catch(fail);
+
+  const update = async (changes: Partial<Chat>) => {
+    if (!current) return;
+    try { setCurrent(await api.patch<Chat>(`/api/chats/${current.id}`, changes)); loadList(); } catch (e) { fail(e); }
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm(t("chat.confirm_delete"))) return;
+    await api.del(`/api/chats/${id}`).catch(fail);
+    if (current?.id === id) setCurrent(null);
+    loadList();
+  };
+
+  const visible = useMemo(() => chats.filter((c) => !filter || (c.title || "").toLowerCase().includes(filter.toLowerCase())), [chats, filter]);
+  const ctx = llm?.plan?.ctx;
+  const lastAssistant = current?.messages.map((m) => m.role).lastIndexOf("assistant") ?? -1;
+  const noBrain = prefs?.llm_backend === "local" && (status?.models ?? 0) === 0;
+
+  return (
+    <div className="chat">
+      <aside className="chat-list">
+        <div className="chat-list-head">
+          <button className="btn primary grow" onClick={() => newChat()}><MessageSquarePlus size={16} />{t("chat.new")}</button>
+        </div>
+        <div style={{ padding: "0 14px 10px" }}>
+          <div className="row nowrap" style={{ position: "relative" }}>
+            <Search size={14} style={{ position: "absolute", left: 10, color: "var(--text-3)" }} />
+            <input className="input" style={{ paddingLeft: 30, height: 34 }} placeholder={t("chat.search")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+          </div>
+        </div>
+        <div className="chat-list-items">
+          {visible.map((c) => (
+            <div key={c.id} className={`chat-item ${current?.id === c.id ? "on" : ""}`} onClick={() => !c.locked && open(c.id)}>
+              {c.locked ? <Lock size={13} /> : c.pinned ? <Pin size={13} /> : null}
+              <span className="ellipsis grow">{c.locked ? t("vault.locked_item") : c.title || t("chat.untitled")}</span>
+              {!c.locked && <button className="btn ghost sm icon" onClick={(e) => { e.stopPropagation(); remove(c.id); }}><Trash2 size={13} /></button>}
+            </div>
+          ))}
+          {!visible.length && <p className="faint" style={{ padding: 12 }}>{t("chat.empty_list")}</p>}
+        </div>
+      </aside>
+
+      <section className="chat-main">
+        <div className="chat-top">
+          <b className="ellipsis" style={{ maxWidth: 320 }}>{current?.title || t("chat.new")}</b>
+          <select className="select" style={{ width: 180, height: 32, padding: "4px 30px 4px 10px" }} value={current?.persona || "assistant"}
+            onChange={(e) => current ? update({ persona: e.target.value }) : newChat(e.target.value)}>
+            {personas.map((p) => <option key={p.id} value={p.id}>{p.custom ? p.name : t(p.name)}</option>)}
+          </select>
+          <span className="grow" />
+          <BridgeToggle value={bridge} onChange={(v) => save({ translate_chat: v })} />
+          <button className="chip" onClick={() => go("models")} title={t("chat.brain")}>
+            <span className={`dot ${llm?.loading ? "warn pulse" : llm?.running ? "ok" : ""}`} />
+            {prefs?.llm_backend !== "local" ? t(`backend.${prefs?.llm_backend}`) : llm?.model ? llm.model.split("/").pop()?.replace(/\.gguf$/i, "") : t("brain.idle")}
+            {ctx ? <span className="faint">{fmtCtx(ctx)}</span> : null}
+          </button>
+          {current && (
+            <>
+              <button className="btn ghost sm icon" title={t("chat.pin")} onClick={() => update({ pinned: !current.pinned })}><Pin size={15} /></button>
+              <a className="btn ghost sm icon" title={t("chat.export")} href={`/api/chats/${current.id}/export?fmt=md`}><Download size={15} /></a>
+            </>
+          )}
+        </div>
+
+        <div className="messages">
+          <div className="messages-inner">
+            {noBrain && (
+              <div className="callout accent">
+                <span className="grow">{t("chat.no_model")}</span>
+                <button className="btn sm primary" onClick={() => go("models")}>{t("chat.get_model")}</button>
+              </div>
+            )}
+            {!current?.messages.length && !busy && (
+              <Empty icon={<img src="/icon.svg" width={56} height={56} alt="" />} title={t("chat.hello")}>
+                <p>{t("chat.hello_text")}</p>
+                <div className="chips" style={{ justifyContent: "center", marginTop: 12 }}>
+                  {SUGGESTIONS.map((key) => <button key={key} className="chip" onClick={() => setInput(t(key))}>{t(key)}</button>)}
+                </div>
+              </Empty>
+            )}
+            {current?.messages.map((m, index) => (
+              <div key={m.id} className={`msg ${m.role}`}>
+                <div className="avatar">{m.role === "user" ? (prefs?.user_language || "U").toUpperCase().slice(0, 2) : "K"}</div>
+                <div className="body">
+                  {m.role === "user" ? (
+                    <>
+                      {(m.images?.length || m.attachments?.length) ? (
+                        <div className="row" style={{ marginBottom: 6 }}>
+                          {m.images?.map((src, i) => <img key={i} src={src} alt="" style={{ width: 120, borderRadius: 10 }} />)}
+                          {m.attachments?.map((a) => <span key={a.name} className="attach"><FileText size={13} />{a.name}</span>)}
+                        </div>
+                      ) : null}
+                      <div className="bubble">{m.content}</div>
+                    </>
+                  ) : (
+                    <Markdown text={showOriginal[m.id] && m.model_content ? m.model_content : m.content} />
+                  )}
+                  <div className="meta">
+                    {m.role === "assistant" && m.tps ? <span>{m.tps} tok/s</span> : null}
+                    {m.role === "assistant" && m.seconds ? <span>{m.seconds}s</span> : null}
+                    {m.model_content && <button className="btn ghost sm" style={{ height: 22 }} onClick={() => setShowOriginal((s) => ({ ...s, [m.id]: !s[m.id] }))}><Languages size={12} />{showOriginal[m.id] ? t("chat.show_translated") : t("chat.show_original")}</button>}
+                  </div>
+                  <div className="msg-actions">
+                    <CopyButton text={m.content} />
+                    {m.role === "assistant" && (
+                      <>
+                        <button className="btn ghost sm icon" title={t("chat.read_aloud")} onClick={() => speak(m)}>{speaking === m.id ? <Square size={13} /> : <Volume2 size={14} />}</button>
+                        <button className="btn ghost sm icon" title={t("chat.save")} onClick={() => saveToGallery(m)}><Bookmark size={14} /></button>
+                        {index === lastAssistant && !busy && <button className="btn ghost sm icon" title={t("chat.regenerate")} onClick={() => send(true)}><RefreshCw size={14} /></button>}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {!busy && current?.messages.length && current.messages[current.messages.length - 1].role === "user" ? (
+              <div className="row" style={{ justifyContent: "center" }}>
+                <button className="btn sm" onClick={() => send(true)}><RefreshCw size={14} />{t("chat.retry")}</button>
+              </div>
+            ) : null}
+            {busy && (
+              <div className="msg assistant">
+                <div className="avatar">K</div>
+                <div className="body">
+                  {draft && <Markdown text={draft} />}
+                  {(!draft || phase === "chat.translating_out") && (
+                    <div className="thinking" style={{ marginTop: draft ? 8 : 0 }}><Loader2 size={14} className="spin" />{t(phase || "chat.thinking")}{llm?.loading ? ` · ${t("brain.loading")}` : ""}</div>
+                  )}
+                  {modelDraft && !draft && <div className="original"><Markdown text={modelDraft} /></div>}
+                </div>
+              </div>
+            )}
+            <div ref={bottom} />
+          </div>
+        </div>
+
+        <div className="composer-wrap">
+          <div className="composer" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
+            {attachments.length > 0 && (
+              <div className="row" style={{ padding: "2px 4px 8px" }}>
+                {attachments.map((a, i) => (
+                  <span key={i} className="attach">
+                    {a.image ? <img src={a.image} alt="" /> : a.image === "" ? <Loader2 size={13} className="spin" /> : <FileText size={13} />}
+                    <span className="ellipsis" style={{ maxWidth: 160 }}>{a.name}</span>
+                    {a.chars ? <span className="faint">{Math.round(a.chars / 4).toLocaleString()} tok</span> : null}
+                    <X size={13} style={{ cursor: "pointer" }} onClick={() => setAttachments((all) => all.filter((_, j) => j !== i))} />
+                  </span>
+                ))}
+              </div>
+            )}
+            <textarea rows={Math.min(8, Math.max(1, input.split("\n").length))} placeholder={recording ? t("chat.listening") : t("chat.placeholder")} value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onPaste={(e) => { const files = Array.from(e.clipboardData.files); if (files.length) { e.preventDefault(); addFiles(files); } }}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
+            <div className="row between">
+              <div className="row" style={{ gap: 2 }}>
+                <button className="btn ghost sm icon" title={t("chat.attach")} onClick={() => fileInput.current?.click()}><Paperclip size={16} /></button>
+                <button className="btn ghost sm icon" title={t("chat.attach_image")} onClick={() => { if (fileInput.current) { fileInput.current.accept = "image/*"; fileInput.current.click(); fileInput.current.accept = ""; } }}><ImageIcon size={16} /></button>
+                <button className={`btn sm icon ${recording ? "primary" : "ghost"}`} title={t("chat.dictate")} onClick={toggleMic}
+                  style={recording ? { boxShadow: `0 0 0 ${2 + level * 10}px rgba(139,124,255,.35)` } : undefined}><Mic size={16} /></button>
+                <input ref={fileInput} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+                {ctx ? <span className="faint" style={{ marginLeft: 8 }}>{t("chat.context", { ctx: fmtCtx(ctx) })}</span> : null}
+              </div>
+              {busy ? (
+                <button className="btn sm" onClick={() => abort.current?.abort()}><Square size={14} />{t("chat.stop")}</button>
+              ) : (
+                <button className="btn primary sm icon" disabled={!input.trim() && !attachments.length} onClick={() => send()}><ArrowUp size={17} /></button>
+              )}
+            </div>
+          </div>
+          <p className="faint" style={{ textAlign: "center", margin: "8px 0 0" }}>{t("chat.privacy")}</p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button className="btn ghost sm icon" onClick={() => navigator.clipboard.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1400); })}>
+      {done ? <Check size={14} /> : <Copy size={14} />}
+    </button>
+  );
+}

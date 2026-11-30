@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.portable/
+.pytest_cache/
+.ruff_cache/
+web/node_modules/
+web/dist/
+build/
+dist/
+*.log
+.env
