@@ -8,7 +8,7 @@ import { UI_LANGUAGES } from "../i18n";
 import { useStore } from "../store";
 import { PlanBadges } from "./Models";
 
-interface Rec { id: string; title: string; est_size_gb: number; recommended: boolean; plan: Plan; vision: boolean; tags: string[] }
+interface Rec { id: string; repo: string; title: string; est_size_gb: number; recommended: boolean; plan: Plan; vision: boolean; tags: string[] }
 interface Voice { id: string; lang: string; label: string; size_mb: number; installed: boolean }
 
 const STEPS = 4;
@@ -23,23 +23,35 @@ export default function Welcome() {
   const [voices, setVoices] = useState<Voice[]>([]);
   const [extras, setExtras] = useState({ voice: true, stt: true, image: false });
   const [busy, setBusy] = useState(false);
+  const [installed, setInstalled] = useState<string[]>([]);
+  const [sttReady, setSttReady] = useState(false);
+  const onDrive = (r: Rec) => installed.includes((r.repo || "").replace("/", "__"));
   const hw = system?.hardware;
 
   useEffect(() => {
     if (step !== 1) return;
-    const load = () => api.get<{ items: Rec[] }>("/api/hub/recommend").then((r) => {
+    const load = () => Promise.all([api.get<{ items: Rec[] }>("/api/hub/recommend"),
+      api.get<{ items: { id: string }[] }>("/api/llm/models").catch(() => ({ items: [] }))]).then(([r, have]) => {
+      const repos = have.items.map((m) => m.id.split("/")[0]);
+      setInstalled(repos);
       setRecs(r.items);
-      setBrain((b) => b || r.items.find((x) => x.recommended)?.id || "");
+      // a model already on the drive is the default: nothing to download
+      const onDrive = r.items.find((x) => x.plan.fits && repos.includes(x.repo.replace("/", "__")));
+      setBrain((b) => b || onDrive?.id || r.items.find((x) => x.recommended)?.id || "");
     }).catch(() => {});
     load();
     const timer = setTimeout(load, 6000); // real architectures arrive in the background
-    api.get<{ voices: Voice[] }>("/api/voice/catalog").then((r) => setVoices(r.voices)).catch(() => {});
+    api.get<{ voices: Voice[]; stt: Voice[] }>("/api/voice/catalog").then((r) => {
+      setVoices(r.voices);
+      setSttReady((r.stt || []).some((m) => m.installed));
+    }).catch(() => {});
     return () => clearTimeout(timer);
   }, [step]);
 
   const pickLanguage = (code: string) => save({ ui_language: code, user_language: code.split("-")[0] }).catch(fail);
   const local = prefs?.engines?.chat.mode === "local";
-  const top = recs.filter((r) => r.plan.fits && !r.tags.includes("translation")).slice(0, 5);
+  const top = recs.filter((r) => r.plan.fits && !r.tags.includes("translation"))
+    .sort((a, b) => Number(onDrive(b)) - Number(onDrive(a))).slice(0, 5);  // models on the drive first
   const userLang = (prefs?.user_language || lang).split("-")[0];
   const voice = voices.find((v) => v.lang === userLang) || voices.find((v) => v.lang === "en");
   const jobs = live.downloads.filter((d) => ["queued", "running", "verifying", "paused", "error"].includes(d.status));
@@ -47,9 +59,10 @@ export default function Welcome() {
   const install = async () => {
     setBusy(true);
     try {
-      if (local && brain) await api.post("/api/hub/install", { id: brain });
+      const chosen = recs.find((r) => r.id === brain);
+      if (local && brain && !(chosen && onDrive(chosen))) await api.post("/api/hub/install", { id: brain });
       if (extras.voice && voice && !voice.installed) await api.post("/api/voice/install", { id: voice.id });
-      if (extras.stt) await api.post("/api/voice/install", { id: "sherpa-onnx-whisper-turbo" });
+      if (extras.stt && !sttReady) await api.post("/api/voice/install", { id: "sherpa-onnx-whisper-turbo" });
       if (extras.image) await api.post("/api/hub/image-install", { id: "z-image-turbo" });
       setStep(2);
     } catch (e) { fail(e); } finally { setBusy(false); }
@@ -102,7 +115,7 @@ export default function Welcome() {
                   {!top.length && <span className="faint">{t("welcome.loading_recs")}</span>}
                   {top.map((r) => (
                     <button key={r.id} className={`option ${brain === r.id ? "on" : ""}`} onClick={() => setBrain(r.id)}>
-                      <h4><Cpu size={15} />{r.title} {r.recommended && <span className="tag accent">{t("models.best_for_you")}</span>}{brain === r.id && <Check size={15} style={{ marginInlineStart: "auto", color: "var(--accent)" }} />}</h4>
+                      <h4><Cpu size={15} />{r.title} {r.recommended && <span className="tag accent">{t("models.best_for_you")}</span>}{onDrive(r) && <span className="tag ok">{t("common.installed")}</span>}{brain === r.id && <Check size={15} style={{ marginInlineStart: "auto", color: "var(--accent)" }} />}</h4>
                       <p>~{r.est_size_gb} GB{r.vision ? ` · ${t("models.vision")}` : ""}</p>
                       <PlanBadges plan={r.plan} />
                     </button>
