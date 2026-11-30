@@ -1,6 +1,6 @@
 ## Kanga 1.0 - your private AI studio on a USB stick
 
-Unzip onto a USB drive (exFAT or NTFS), plug it into any Windows 10/11 PC and run **Kanga.exe**. No installer, no admin rights, no account.
+Unpack onto a USB drive (exFAT) or a disk and start it - **Windows, macOS and Linux**. No installer, no admin rights, no account.
 
 ### Highlights
 
@@ -14,8 +14,12 @@ Unzip onto a USB drive (exFAT or NTFS), plug it into any Windows 10/11 PC and ru
 
 ### Download
 
-`Kanga-1.0.0-portable-win64.zip` below (≈450 MB, models are downloaded from inside the app).
+| System | File | Start |
+|---|---|---|
+| Windows 10/11 64-bit | `Kanga-1.0.0-portable-win64.zip` | **Kanga.exe** |
+| macOS 13+ on Apple Silicon | `Kanga-1.0.0-portable-macos-arm64.zip` | right-click **Kanga.command → Open** (first time) |
+| Linux x64 | `Kanga-1.0.0-portable-linux-x64.tar.gz` | **Kanga.sh** |
 
-> Windows may show a SmartScreen notice the first time because the app is not code-signed: **More info → Run anyway**.
+Models are downloaded from inside the app. The apps are not code-signed: Windows may show SmartScreen (**More info → Run anyway**), macOS asks once before opening (**right-click → Open**).
 
 Full list of changes: [CHANGELOG.md](https://github.com/MrAlphy/kanga/blob/main/CHANGELOG.md)

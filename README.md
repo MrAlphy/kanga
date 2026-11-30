@@ -6,7 +6,7 @@
 
 **Your private AI studio, on a USB stick.**<br/>
 Chat · Agent · Documentaries & Shorts · Images · Voice · Translate · Browse<br/>
-Plug it into any Windows PC and double-click. Nothing to install, nothing leaves the drive.
+Windows, macOS and Linux. Plug it in and double-click. Nothing to install, nothing leaves the drive.
 
 [![CI](https://github.com/MrAlphy/kanga/actions/workflows/ci.yml/badge.svg)](https://github.com/MrAlphy/kanga/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/MrAlphy/kanga?color=8b7cff)](https://github.com/MrAlphy/kanga/releases)
@@ -25,7 +25,7 @@ Plug it into any Windows PC and double-click. Nothing to install, nothing leaves
 
 ---
 
-Kanga puts a complete AI studio on a USB drive: the AI models, the engines that run them, the interface, a web browser and a video renderer. Plug the drive into a Windows 10/11 PC, double-click **Kanga.exe**, and you are working - no installer, no admin rights, no account, no subscription.
+Kanga puts a complete AI studio on a USB drive: the AI models, the engines that run them, the interface, a web browser and a video renderer. Plug the drive into a Windows PC, a Mac or a Linux computer, double-click the launcher, and you are working - no installer, no admin rights, no account, no subscription.
 
 It reads the computer's graphics card and tunes every model for that machine, so the same drive runs well on a gaming laptop and on an office PC. Everything you make stays on the drive, optionally encrypted. Any part can also use a cloud AI of your choice (OpenAI, Claude, Gemini and 20 more) - one switch per feature.
 
@@ -105,19 +105,26 @@ Type a topic. Kanga writes a documentary chapter by chapter, narrates it, finds 
 
 ## Quick start
 
-1. Download `Kanga-x.y.z-portable-win64.zip` from [Releases](https://github.com/MrAlphy/kanga/releases/latest).
-2. Unzip it onto a USB 3 drive formatted as **exFAT or NTFS** (FAT32 cannot hold files over 4 GB). An internal disk works the same.
-3. Run `Kanga.exe`, pick your language, and install a recommended model - the first start suggests the best ones for that PC.
+1. Download the file for your computer from [Releases](https://github.com/MrAlphy/kanga/releases/latest):
 
-> Windows may show a SmartScreen notice the first time (the app is not code-signed): **More info → Run anyway**.
+   | System | Download | Start |
+   |---|---|---|
+   | Windows 10 / 11 (64-bit) | `Kanga-x.y.z-portable-win64.zip` | double-click **Kanga.exe** |
+   | macOS 13+ on Apple Silicon (M1-M5) | `Kanga-x.y.z-portable-macos-arm64.zip` | right-click **Kanga.command** → **Open** (first time only) |
+   | Linux x64 (Ubuntu 22.04+, Fedora, Mint…) | `Kanga-x.y.z-portable-linux-x64.tar.gz` | double-click **Kanga.sh** or run `./Kanga.sh` |
+
+2. Unpack it onto a USB 3 drive formatted as **exFAT** (works on all three systems; FAT32 cannot hold files over 4 GB) - or onto the computer's own disk.
+3. Start it, pick your language, and install a recommended model - the first start suggests the best ones for that computer.
+
+> The apps are not code-signed. **Windows** may show a SmartScreen notice the first time: **More info → Run anyway**. **macOS** asks once whether to open an app from the internet: right-click **Kanga.command → Open → Open**. On **Linux** the agent's browser needs the usual desktop libraries (present on desktop installs; on minimal systems: `sudo apt install libnss3 libgbm1 libasound2`), and GPU acceleration uses Vulkan (`libvulkan1`, installed with most graphics drivers).
 
 ### What PC do I need?
 
 | | Works | Comfortable |
 |---|---|---|
-| Windows | 10 or 11, 64-bit | 11 |
+| System | Windows 10/11 64-bit · macOS 13+ (Apple Silicon) · Linux x64 | Windows 11, macOS 14+, a recent Linux |
 | Memory | 8 GB | 16 GB+ |
-| Graphics | none (CPU only, slower) | any GPU with 6-8 GB+ (NVIDIA, AMD or Intel - Vulkan) |
+| Graphics | none (CPU only, slower) | a GPU with 6-8 GB+ (NVIDIA, AMD, Intel via Vulkan) or an Apple Silicon Mac with 16 GB+ (Metal) |
 | Drive | USB 3, 16 GB | fast USB 3.2 / SSD stick, 64 GB+ |
 
 Measured on an RTX 4060 laptop (8 GB): Gemma 4 E4B answers at about 50 tokens a second, Qwen3.5 9B at about 40.
@@ -149,7 +156,7 @@ powershell -File scripts\build_portable.ps1 -Zip   # the portable drive image
 
 ```mermaid
 flowchart LR
-    U[Kanga.exe] --> P[embedded Python · FastAPI]
+    U[Kanga.exe / .command / .sh] --> P[embedded Python · FastAPI]
     P --> L[llama.cpp server<br/>text & vision]
     P --> S[sd-server<br/>images]
     P --> V[sherpa-onnx<br/>TTS & Whisper]
@@ -171,7 +178,8 @@ flowchart LR
 | `kanga/chat.py`, `translate.py` | conversations, summaries, document excerpts, translation bridge |
 | `kanga/vault.py`, `store.py` | encryption and on-drive storage |
 | `web/` | the interface (34 languages) |
-| `launcher/Kanga.cs` | the 35 KB launcher, compiled with the `csc.exe` that ships with Windows |
+| `launcher/Kanga.cs`, `launcher/Kanga.sh` | the launchers: a 35 KB Windows exe (built with the `csc.exe` that ships with Windows) and one shell script for macOS and Linux |
+| `scripts/build_portable.ps1`, `build_portable.py` | the portable builds (Windows; macOS and Linux) - the GitHub workflow builds and starts each one on a real machine |
 
 ## Privacy & security
 

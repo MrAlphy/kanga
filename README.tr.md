@@ -6,7 +6,7 @@
 
 **Cebindeki özel yapay zekâ stüdyosu - bir USB bellekte.**<br/>
 Sohbet · Ajan · Belgesel ve Shorts · Görsel · Ses · Çeviri · Tarayıcı<br/>
-Herhangi bir Windows bilgisayara tak, çift tıkla. Kurulum yok, hiçbir şey bellekten çıkmaz.
+Windows, macOS ve Linux. Tak, çift tıkla. Kurulum yok, hiçbir şey bellekten çıkmaz.
 
 [**⬇ İndir**](https://github.com/MrAlphy/kanga/releases/latest) · [Neler yapar](#neler-yapabilirsin) · [Belgesel](#youtube-için-belgesel-yap) · [SSS](#sss) · [English](README.md)
 
@@ -19,7 +19,7 @@ Herhangi bir Windows bilgisayara tak, çift tıkla. Kurulum yok, hiçbir şey be
 
 ---
 
-Kanga eksiksiz bir yapay zekâ stüdyosunu USB belleğe sığdırır: yapay zekâ modelleri, onları çalıştıran motorlar, arayüz, bir tarayıcı ve video oluşturucu. Belleği Windows 10/11 bir bilgisayara tak, **Kanga.exe**'ye çift tıkla ve çalışmaya başla - kurulum, yönetici izni, hesap ya da abonelik yok.
+Kanga eksiksiz bir yapay zekâ stüdyosunu USB belleğe sığdırır: yapay zekâ modelleri, onları çalıştıran motorlar, arayüz, bir tarayıcı ve video oluşturucu. Belleği bir Windows bilgisayara, Mac'e ya da Linux bilgisayara tak, başlatıcıya çift tıkla ve çalışmaya başla - kurulum, yönetici izni, hesap ya da abonelik yok.
 
 Bilgisayarın ekran kartını okur ve her modeli o makineye göre ayarlar; aynı bellek oyun bilgisayarında da ofis bilgisayarında da iyi çalışır. Ürettiğin her şey bellekte kalır, istersen şifreli. Her özellik ayrı ayrı istediğin bir bulut yapay zekâsına da (OpenAI, Claude, Gemini ve 20'den fazlası) bağlanabilir.
 
@@ -76,15 +76,22 @@ Bir konu yaz. Kanga belgeseli bölüm bölüm yazar, seslendirir, serbest lisans
 
 ## Hızlı başlangıç
 
-1. [Sürümler](https://github.com/MrAlphy/kanga/releases/latest) sayfasından `Kanga-x.y.z-portable-win64.zip` dosyasını indir.
-2. **exFAT ya da NTFS** biçimli bir USB 3 belleğe çıkar (FAT32 4 GB'tan büyük dosya tutamaz). Bilgisayarın kendi diski de olur.
-3. `Kanga.exe`'yi çalıştır, dilini seç ve önerilen bir modeli kur - ilk açılış o bilgisayar için en iyilerini önerir.
+1. [Sürümler](https://github.com/MrAlphy/kanga/releases/latest) sayfasından bilgisayarına uygun dosyayı indir:
 
-> Windows ilk seferde SmartScreen uyarısı gösterebilir (uygulama imzalı değil): **Ek bilgi → Yine de çalıştır**.
+   | Sistem | İndir | Başlat |
+   |---|---|---|
+   | Windows 10 / 11 (64 bit) | `Kanga-x.y.z-portable-win64.zip` | **Kanga.exe**'ye çift tıkla |
+   | Apple Silicon'lı macOS 13+ (M1-M5) | `Kanga-x.y.z-portable-macos-arm64.zip` | **Kanga.command**'a sağ tıkla → **Aç** (yalnızca ilk sefer) |
+   | Linux x64 (Ubuntu 22.04+, Fedora, Mint…) | `Kanga-x.y.z-portable-linux-x64.tar.gz` | **Kanga.sh**'ye çift tıkla ya da `./Kanga.sh` çalıştır |
+
+2. **exFAT** biçimli bir USB 3 belleğe (üç sistemde de çalışır; FAT32 4 GB'tan büyük dosya tutamaz) ya da bilgisayarın kendi diskine çıkar.
+3. Başlat, dilini seç ve önerilen bir modeli kur - ilk açılış o bilgisayar için en iyilerini önerir.
+
+> Uygulamalar imzalı değil. **Windows** ilk seferde SmartScreen uyarısı gösterebilir: **Ek bilgi → Yine de çalıştır**. **macOS** internetten gelen uygulamayı açmak isteyip istemediğini bir kez sorar: **Kanga.command → sağ tık → Aç → Aç**. **Linux**'ta ajanın tarayıcısı masaüstü kütüphanelerine ihtiyaç duyar (masaüstü kurulumlarında zaten var; minimal sistemlerde: `sudo apt install libnss3 libgbm1 libasound2`), ekran kartı hızlandırması Vulkan kullanır (`libvulkan1`, çoğu sürücüyle gelir).
 
 | | Çalışır | Rahat |
 |---|---|---|
-| Windows | 10 ya da 11, 64 bit | 11 |
+| Sistem | Windows 10/11 64 bit · macOS 13+ (Apple Silicon) · Linux x64 | Windows 11, macOS 14+, güncel bir Linux |
 | Bellek (RAM) | 8 GB | 16 GB+ |
 | Ekran kartı | yok (yalnızca işlemci, daha yavaş) | 6-8 GB+ herhangi bir kart (NVIDIA, AMD, Intel - Vulkan) |
 | Bellek (USB) | USB 3, 16 GB | hızlı USB 3.2 / SSD bellek, 64 GB+ |
