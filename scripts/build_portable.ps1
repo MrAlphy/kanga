@@ -99,6 +99,23 @@ if (-not $SkipEngines) {
   Install-Release "leejet/stable-diffusion.cpp" "bin-win-vulkan-x64\.zip$" "$App\bin\sd" "" | Out-Null
 }
 
+# --- zero host dependencies --------------------------------------------------------
+# The engines link against the Visual C++ runtime, which a clean Windows does not
+# have. Microsoft allows app-local deployment of these redistributable DLLs, so
+# ship them next to each engine (vulkan-1.dll comes with GPU drivers; without it
+# the engines fall back to their CPU backends).
+if (-not $SkipEngines) {
+  Step "Visual C++ runtime (app-local)"
+  $Crt = "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "msvcp140_atomic_wait.dll", "msvcp140_codecvt_ids.dll",
+         "vcruntime140.dll", "vcruntime140_1.dll", "vcomp140.dll", "concrt140.dll"
+  foreach ($dir in "$App\bin\llama", "$App\bin\sd") {
+    foreach ($dll in $Crt) {
+      $source = Join-Path "$env:WINDIR\System32" $dll
+      if ((Test-Path $source) -and -not (Test-Path (Join-Path $dir $dll))) { Copy-Item $source $dir }
+    }
+  }
+}
+
 # --- drive skeleton + launcher -----------------------------------------------------
 Step "Launcher and folders"
 foreach ($d in "models\llm", "models\voice", "models\stt", "models\image\diffusion_models", "models\image\checkpoints",

@@ -140,12 +140,49 @@ def model_path(model_id: str) -> Path | None:
     return candidate if paths.within(paths.LLM_DIR, candidate) and candidate.is_file() else None
 
 
+_SPECIALISTS = ("hy-mt", "-mt-", "translator", "embed", "rerank")
+
+
+def host_score(model_id: str) -> float:
+    """How well a model suits *this* computer: bigger is smarter, but only
+    while it runs fast (fully on the GPU, or MoE with experts in RAM)."""
+    path = model_path(model_id)
+    if path is None:
+        return -1e9
+    meta = gguf.read_metadata(path)
+    plan = optimizer.plan(meta, settings.load()["llm_profile"], hardware.snapshot())
+    size = meta.get("size_bytes", 0) / optimizer.GB
+    if not plan.fits:
+        return -1e6 - size
+    if plan.device == "gpu":
+        return 1000 + size * 10 + min(plan.ctx, 65536) / 8192
+    if plan.device == "moe_offload":
+        return 900 + size * 5
+    if plan.device == "partial":
+        return 400 + size
+    return 300 - size * 10  # CPU only: smaller is faster
+
+
+def best_for_host() -> str:
+    models = [m for m in local_models() if not any(s in m["id"].lower() for s in _SPECIALISTS)]
+    if not models:
+        models = local_models()
+    if not models:
+        return ""
+    return max(models, key=lambda m: host_score(m["id"]))["id"]
+
+
 def default_model() -> str:
+    """The user's choice when it runs well on this computer; otherwise the best
+    model on the drive for this computer. A Kanga drive moves between PCs, so a
+    9B model chosen on a gaming laptop must not crawl on an office PC."""
     chosen = settings.load()["llm_model"]
     if model_path(chosen):
-        return chosen
-    models = local_models()
-    return models[0]["id"] if models else ""
+        if host_score(chosen) >= 900:
+            return chosen
+        best = best_for_host()
+        return best if host_score(best) > host_score(chosen) else chosen
+    return best_for_host()
 
 
 # ---------------------------------------------------------------------------
@@ -241,7 +278,6 @@ def start(model_id: str = "", wait: float = 300) -> dict[str, Any]:
                 _state["error"] = diagnose(log.tail(80))
                 return {"ok": False, "reason": "exited", "detail": _state["error"], "log": log.tail(40)}
             if procs.healthy(f"http://127.0.0.1:{port}/health"):
-                settings.save({"llm_model": model_id})
                 return {"ok": True, **state(), "running": True, "loading": False}
             time.sleep(0.4)
         _state["error"] = "timeout"

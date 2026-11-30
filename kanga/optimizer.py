@@ -254,6 +254,11 @@ def rank_files(files: list[dict[str, Any]], meta_hint: dict[str, Any] | None = N
             score -= 100
         if p.ctx < rules["floor"]:
             score -= (rules["floor"] - p.ctx) / rules["floor"] * 20
+        # Intelligence x context: a slightly smaller quant that triples the usable
+        # context beats a bigger one squeezed into a short, heavily quantised cache.
+        score += min(p.ctx, 65536) / 65536 * 6
+        if p.cache_type == "q4_0":
+            score -= 2.5
         ranked.append({**item, "plan": p.to_dict(), "quality": quality, "score": round(score, 1)})
     ranked.sort(key=lambda r: r["score"], reverse=True)
     if ranked:

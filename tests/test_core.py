@@ -190,3 +190,21 @@ def test_translate_blocks_keeps_code_in_place(monkeypatch):
 def test_live_stats_shape():
     data = hardware.live()
     assert data["ram_total_gb"] > 0 and "gpu" in data
+
+
+def test_auto_model_prefers_what_runs_well_on_this_pc(monkeypatch):
+    from kanga import settings
+    from kanga.engines import llm
+
+    big = write_gguf(paths.LLM_DIR / "big" / "big-Q4_K_M.gguf", "llama", pad=1)
+    small = write_gguf(paths.LLM_DIR / "small" / "small-Q4_K_M.gguf", "llama", pad=1)
+    sizes = {str(big): 30 * GB, str(small): 2 * GB}
+    real = gguf.read_metadata
+    monkeypatch.setattr(gguf, "read_metadata", lambda p: {**real(p), "size_bytes": sizes.get(str(p), 1)})
+    monkeypatch.setattr(hardware, "snapshot", lambda: _hw(8.0, 16.0))
+    monkeypatch.setattr(llm, "local_models", lambda: [{"id": "big/big-Q4_K_M.gguf"}, {"id": "small/small-Q4_K_M.gguf"}])
+    settings.save({"llm_model": "big/big-Q4_K_M.gguf"})
+    assert llm.default_model() == "small/small-Q4_K_M.gguf"  # 30 GB cannot run here
+    settings.save({"llm_model": "small/small-Q4_K_M.gguf"})
+    assert llm.default_model() == "small/small-Q4_K_M.gguf"
+    settings.save({"llm_model": ""})
