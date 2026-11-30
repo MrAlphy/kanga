@@ -4,3 +4,5 @@
 *.txt text eol=crlf
 *.png binary
 *.ico binary
+*.sh text eol=lf
+*.command text eol=lf
