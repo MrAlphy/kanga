@@ -12,6 +12,9 @@ Herhangi bir Windows bilgisayara tak, çift tıkla. Kurulum yok, hiçbir şey be
 
 <img src="docs/demo.gif" alt="Kanga: sohbet, video stüdyosu, galeri, 34 dil" width="900" />
 
+<sub>▶ <a href="docs/promo.mp4">70 saniyelik tanıtım filmini izle (1080p, sesli)</a></sub>
+
+
 </div>
 
 ---

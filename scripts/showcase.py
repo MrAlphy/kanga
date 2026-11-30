@@ -65,15 +65,16 @@ def screenshots(page: Page, url: str) -> None:
                 first.click()
                 settle(page)
         if name == "video":
-            option = page.get_by_text("Documentary", exact=True)
+            slot = page.locator(".page-slot:not([hidden])")
+            option = slot.get_by_text("Documentary", exact=True)
             if option.count():
                 option.first.click()
-            page.locator("input.input").first.fill("The story of Cappadocia's fairy chimneys")
+            slot.locator("input.input").first.fill("The story of Cappadocia's fairy chimneys")
             settle(page, 0.6)
         page.screenshot(path=str(SHOTS / f"{name}.png"))
         print("shot", name)
-        if name == "gallery" and page.locator(".tile").count():  # a finished documentary with its YouTube pack
-            page.locator(".tile").first.click()
+        if name == "gallery" and page.locator(".page-slot:not([hidden]) .tile").count():  # a finished documentary with its YouTube pack
+            page.locator(".page-slot:not([hidden]) .tile").first.click()
             settle(page, 1.5)
             page.locator("video").first.evaluate("v => { v.pause(); v.currentTime = 20; }")
             settle(page, 1)

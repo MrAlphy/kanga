@@ -2,6 +2,14 @@
 
 ## [1.0.0] - 2026-11-28
 
+### Everyday polish
+- **Ctrl+K** command palette: every page, a new chat, a documentary or a short, themes - in two keystrokes.
+- Long renders show live progress on the Video icon and chime (with a ✓ in the window title) when they finish.
+- Nothing is lost between pages: pages stay alive and drafts are saved to the drive as you type.
+- API keys are added where they are used: the model button in chat, write and translate; stock keys in the video studio.
+- Switching the interface language no longer flashes an empty screen.
+- Weather falls back to a second free service when the first does not answer.
+
 ### Documentaries for YouTube
 - **Documentary** mode next to short videos: 3-20 minutes, 16:9. The script is planned as chapters and each chapter is written with the story so far in mind, so small local models (Gemma 4 E4B) stay coherent; scripts can be edited with `## Chapter` lines.
 - Cloud voices (Gemini, OpenAI, ElevenLabs, Deepgram...) record whole paragraphs instead of single sentences - far fewer requests on free tiers, automatic waiting on rate limits - and subtitles are timed by snapping sentence boundaries to the pauses in the speech. Gemini and OpenAI gpt-4o voices get a "documentary narrator" delivery hint.

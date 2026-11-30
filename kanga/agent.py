@@ -249,13 +249,40 @@ WEATHER_CODES = {0: "clear", 1: "mainly clear", 2: "partly cloudy", 3: "overcast
 
 
 def weather(city: str) -> str:
-    """Open-Meteo: free, no key, no account."""
+    """Open-Meteo (free, no key); wttr.in when Open-Meteo does not answer."""
+    try:
+        return _open_meteo(city)
+    except (requests.RequestException, ValueError, KeyError):
+        pass
+    try:
+        return _wttr(city)
+    except (requests.RequestException, ValueError, KeyError, IndexError):
+        return ("The weather services could not be reached (no internet connection?). "
+                "Tell the user plainly; do not guess the weather.")
+
+
+def _wttr(city: str) -> str:
+    data = requests.get(f"https://wttr.in/{requests.utils.quote(city)}", params={"format": "j1"}, timeout=8,
+                        headers={"User-Agent": "curl/8"}).json()
+    now = data["current_condition"][0]
+    area = (data.get("nearest_area") or [{}])[0]
+    place = ", ".join(x[0]["value"] for x in (area.get("areaName"), area.get("country")) if x)
+    lines = [f"{place or city} - now: {now['weatherDesc'][0]['value']}, {now['temp_C']} °C (feels {now['FeelsLikeC']} °C), "
+             f"humidity {now['humidity']} %, wind {now['windspeedKmph']} km/h, precipitation {now['precipMM']} mm"]
+    for day in data.get("weather", [])[:3]:
+        rain = max((int(h.get("chanceofrain", 0)) for h in day.get("hourly", [])), default=0)
+        lines.append(f"{day['date']}: {day['mintempC']}-{day['maxtempC']} °C, rain chance {rain} %")
+    lines.append("Source: wttr.in")
+    return "\n".join(lines)
+
+
+def _open_meteo(city: str) -> str:
     geo = requests.get("https://geocoding-api.open-meteo.com/v1/search",
-                       params={"name": city, "count": 1, "format": "json"}, timeout=20).json()
+                       params={"name": city, "count": 1, "format": "json"}, timeout=8).json()
     if not geo.get("results"):
         return f"No place called '{city}' was found."
     place = geo["results"][0]
-    data = requests.get("https://api.open-meteo.com/v1/forecast", timeout=20, params={
+    data = requests.get("https://api.open-meteo.com/v1/forecast", timeout=8, params={
         "latitude": place["latitude"], "longitude": place["longitude"], "timezone": "auto", "forecast_days": 3,
         "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",

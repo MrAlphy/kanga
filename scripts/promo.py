@@ -26,6 +26,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from showcase import ffmpeg_exe, launch  # noqa: E402
 
 W, H = 1920, 1080
+# The app is filmed at 1440x810 (laptop-sized, easy to read) and scaled to 1080p.
+VW, VH = 1440, 810
 
 # Captions and the cursor live in the page during recording only.
 OVERLAY = """
@@ -35,7 +37,7 @@ OVERLAY = """
     border-radius: 50%; background: rgba(139,124,255,.28); border: 2px solid rgba(139,124,255,.95);
     box-shadow: 0 0 0 6px rgba(139,124,255,.12); pointer-events: none; transition: transform .12s ease; }
   #kp-cursor.down { transform: scale(.7); background: rgba(34,211,238,.45); }
-  #kp-cap { position: fixed; left: 50%; bottom: 46px; transform: translate(-50%, 20px); opacity: 0; z-index: 2147483646;
+  #kp-cap { direction: ltr; position: fixed; left: 50%; top: 64px; transform: translate(-50%, -16px); opacity: 0; z-index: 2147483646;
     padding: 16px 30px 18px; border-radius: 18px; background: rgba(12,14,22,.82); backdrop-filter: blur(10px);
     color: #fff; font: 600 30px/1.25 Inter, "Segoe UI", system-ui, sans-serif; text-align: center; pointer-events: none;
     box-shadow: 0 18px 60px rgba(0,0,0,.35); transition: opacity .35s ease, transform .35s ease; max-width: 78vw; }
@@ -65,7 +67,7 @@ OVERLAY = """
 class Tour:
     def __init__(self, page: Page, url: str) -> None:
         self.page, self.url = page, url
-        self.mouse = (W / 2, H / 2)
+        self.mouse = (VW / 2, VH / 2)
 
     def wait(self, seconds: float) -> None:
         self.page.wait_for_timeout(int(seconds * 1000))
@@ -95,6 +97,16 @@ class Tour:
         self.click(locator, 0.2)
         self.page.keyboard.type(text, delay=delay)
 
+    def until_answered(self, limit: float = 40) -> None:
+        """Wait until the answer has finished streaming."""
+        self.wait(1.5)
+        try:
+            self.page.wait_for_function(
+                "() => !document.querySelector('.page-slot:not([hidden]) .thinking') && "
+                "![...document.querySelectorAll('.page-slot:not([hidden]) button')].some(b => b.textContent.trim() === 'Stop')", timeout=limit * 1000)
+        except Exception:  # noqa: BLE001 - keep filming
+            pass
+
     def rail(self, label: str) -> None:
         self.click(self.page.locator(".rail-btn", has_text=label), 1.2)
 
@@ -105,8 +117,8 @@ class Tour:
 def record(url: str, out: Path) -> Path:
     with sync_playwright() as pw:
         browser = launch(pw)
-        context = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=1,
-                                      record_video_dir=str(out), record_video_size={"width": W, "height": H})
+        context = browser.new_context(viewport={"width": VW, "height": VH}, device_scale_factor=1,
+                                      record_video_dir=str(out), record_video_size={"width": VW, "height": VH})
         context.add_init_script(OVERLAY)
         page = context.new_page()
         page.goto(url + "/#chat")
@@ -121,15 +133,17 @@ def record(url: str, out: Path) -> Path:
         page.keyboard.press("Enter")
         tour.wait(2)
         tour.caption("Answers stream in, here, offline", "Gemma 4 E4B on an 8 GB laptop GPU")
-        tour.wait(9)
+        tour.until_answered()
+        tour.wait(2.5)
 
         # 2 - the agent uses tools on its own
-        tour.caption("The agent picks its own tools", "Web research, a real browser, weather, images, videos")
+        tour.caption("The agent picks its own tools", "Web research, a real browser, this PC, weather, images, videos")
         tour.click(page.get_by_role("button", name="New chat"), 0.8)
         tour.click(tour.visible("button", ).filter(has_text="Agent"), 0.4)
-        tour.type(tour.visible("textarea"), "What's the weather in Istanbul tomorrow?")
+        tour.type(tour.visible("textarea"), "Which graphics card does this PC have, and how much memory?")
         page.keyboard.press("Enter")
-        tour.wait(9)
+        tour.until_answered(limit=14)  # a slow weather service must not stall the film
+        tour.wait(2.5)
 
         # 3 - Ctrl+K and the documentary studio
         tour.caption("Press Ctrl+K to go anywhere", "")
@@ -143,15 +157,15 @@ def record(url: str, out: Path) -> Path:
         tour.caption("Type a topic. Get a documentary.", "Chapters, narration, licensed photos, music and subtitles")
         tour.type(tour.visible("input.input"), "The story of Cappadocia's fairy chimneys", 38)
         tour.wait(1.2)
-        tour.move(W * 0.55, H * 0.45)
+        tour.move(VW * 0.55, VH * 0.45)
         page.mouse.wheel(0, 380)
         tour.wait(2.2)
         page.mouse.wheel(0, -380)
         tour.wait(1)
 
         # 4 - the finished film and its YouTube pack
-        tour.rail("Gallery")
         tour.caption("…and a ready-to-upload YouTube pack", "Title, description with chapters, credits, subtitles, thumbnail")
+        tour.rail("Gallery")
         tile = tour.visible(".tile")
         if tile.count():
             tour.click(tile, 1.2)
@@ -163,13 +177,13 @@ def record(url: str, out: Path) -> Path:
                 tour.click(close, 0.6)
 
         # 5 - tuned for this PC
-        tour.rail("Models")
         tour.caption("Tuned for every PC it's plugged into", "Picks the models that fit, measures free graphics memory")
+        tour.rail("Models")
         tour.wait(3.5)
 
         # 6 - 34 languages
-        tour.rail("Settings")
         tour.caption("34 languages", "Right-to-left included")
+        tour.rail("Settings")
         select = tour.visible("select").first
         for code in ("tr", "ja", "ar", "en"):
             select.select_option(code)
@@ -217,7 +231,7 @@ def compose(recording: Path, out_dir: Path, work: Path) -> None:
     outro = card(ff, work, "outro", "Free. Open source. Offline.", "github.com/kanga-ai/kanga", 3.6, font)
     tour = work / "tour.mp4"
     subprocess.run([ff, "-y", "-loglevel", "error", "-i", str(recording), "-vf",
-                    f"scale={W}:{H},fps=30,format=yuv420p,fade=t=in:st=0:d=0.4", "-c:v", "libx264", "-crf", "18",
+                    f"scale={W}:{H}:flags=lanczos,unsharp=5:5:0.6,fps=30,format=yuv420p,fade=t=in:st=0:d=0.4", "-c:v", "libx264", "-crf", "18",
                     tour.name], cwd=work, check=True)
     (work / "list.txt").write_text("".join(f"file '{p.name}'\n" for p in (intro, tour, outro)), "utf-8")
     silent = work / "silent.mp4"
@@ -243,7 +257,7 @@ def compose(recording: Path, out_dir: Path, work: Path) -> None:
                     str(promo)], cwd=work, check=True)
     # README GIF: the tour only, a bit faster and smaller
     gif = out_dir / "demo.gif"
-    scale = "setpts=PTS/1.6,fps=9,scale=880:-1:flags=lanczos"
+    scale = "setpts=PTS/1.7,fps=8,scale=800:-1:flags=lanczos"
     subprocess.run([ff, "-y", "-loglevel", "error", "-i", tour.name, "-vf", f"{scale},palettegen=stats_mode=diff",
                     "pal.png"], cwd=work, check=True)
     subprocess.run([ff, "-y", "-loglevel", "error", "-i", tour.name, "-i", "pal.png", "-lavfi",

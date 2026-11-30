@@ -18,6 +18,9 @@ Plug it into any Windows PC and double-click. Nothing to install, nothing leaves
 
 <img src="docs/demo.gif" alt="Kanga in action: chat, video studio, gallery, 34 languages" width="900" />
 
+<sub>▶ <a href="docs/promo.mp4">Watch the 70-second film (1080p, with sound)</a></sub>
+
+
 </div>
 
 ---
@@ -95,6 +98,7 @@ Type a topic. Kanga writes a documentary chapter by chapter, narrates it, finds 
 | ✍️ **Write** | An editor with an AI co-writer: improve, shorten, expand, change tone, summarise, continue, titles, e-mail, social post, translate. |
 | 🧠 **Models** | Six picks for *this* PC on first start, 61 curated models, or all of Hugging Face - split models included. Kanga reads each file's architecture *before downloading* and measures free graphics memory before loading, so models never spill out and slow to a crawl. |
 | ☁️ **Local or cloud, per feature** | Every feature shows the local engine first and a cloud provider right below it. 24 providers built in (OpenAI, Claude, Gemini, OpenRouter, Groq, Mistral, DeepSeek, xAI, Hugging Face, Together, Perplexity, Qwen, Kimi, GLM, Cohere, ElevenLabs, Deepgram… or any OpenAI-compatible URL). |
+| ⌨️ **Ctrl+K** | A command palette: jump to any page or start a chat, a documentary or a short in two keystrokes. Long jobs show live progress in the sidebar and chime when they finish. |
 | 🔐 **Encrypted vault** | AES-256-GCM with a scrypt-derived key for chats, gallery, documents and API keys. Auto-lock, no backdoor. |
 | 🌐 **34 languages** | English, Türkçe, Deutsch, Français, Español, Português, Italiano, Nederlands, Polski, Čeština, Română, Magyar, Ελληνικά, Svenska, Dansk, Suomi, Norsk, Русский, Українська, Azərbaycan, العربية, فارسی, עברית, اردو, हिन्दी, বাংলা, Indonesia, Melayu, Tiếng Việt, ไทย, 日本語, 한국어, 简体中文, 繁體中文 - right-to-left included. |
 | 💾 **Drive tools** | Speed test, storage breakdown, FAT32 warning, safe eject, "make another Kanga drive". |

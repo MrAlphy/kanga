@@ -136,7 +136,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const go = useCallback((next: Page, subRoute = "") => { window.location.hash = `/${next}${subRoute ? `/${subRoute}` : ""}`; }, []);
 
-  const langReady = !prefs || lang === wanted || !isSupportedUi(wanted);
+  // the boot screen only covers the very first load; a later language switch keeps the
+  // current language on screen for the split second the new one takes to load
+  const firstReady = useRef(false);
+  if (prefs && (lang === wanted || !isSupportedUi(wanted))) firstReady.current = true;
+  const langReady = !prefs || firstReady.current;
   const value = useMemo<Store>(() => ({ status, prefs, system, live, page, sub, lang, langReady, go, t, toast, fail, refresh, save, toasts }),
     [status, prefs, system, live, page, sub, lang, langReady, go, t, toast, fail, refresh, save, toasts]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
