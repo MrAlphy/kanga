@@ -382,3 +382,29 @@ def test_failed_regenerate_keeps_the_previous_answer(monkeypatch):
     assert saved == []
     chat._save_after_error({"messages": [1]}, regenerate=False)
     assert saved == [{"messages": [1]}]
+
+
+def test_pause_stays_paused_and_cancel_marks_discard(monkeypatch, tmp_path):
+    import threading
+
+    from kanga import downloads
+
+    monkeypatch.setattr(downloads, "_persist", lambda: None)
+    for job_id in ("p1", "c1"):
+        downloads._jobs[job_id] = {"id": job_id, "status": "running", "target": str(tmp_path / f"{job_id}.bin")}
+        downloads._cancel[job_id] = threading.Event()
+    assert downloads.pause("p1") and downloads._jobs["p1"]["status"] == "paused"
+    assert downloads._cancel["p1"].is_set() and "p1" not in downloads._discard
+    assert downloads.cancel("c1") and downloads._jobs["c1"]["status"] == "cancelled" and "c1" in downloads._discard
+    for job_id in ("p1", "c1"):
+        downloads._jobs.pop(job_id)
+        downloads._cancel.pop(job_id)
+    downloads._discard.discard("c1")
+
+
+def test_ask_user_accepts_plain_text_questions():
+    from kanga import agent
+
+    form = agent._form({"intro": "", "questions": ["Which city?", {"question": "How long?", "options": ["1 day"]}]})
+    assert [q["question"] for q in form["questions"]] == ["Which city?", "How long?"]
+    assert len(agent._form({"questions": "Which city? How long?"})["questions"]) == 2
