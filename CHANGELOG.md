@@ -23,7 +23,8 @@
 
 ### Local or cloud, per engine
 - Every capability - chat, images, voice, speech recognition and the video studio's script, voice and footage - offers the local engine first and a cloud provider right below it.
-- 23 providers built in: OpenAI, Anthropic (Claude), Google Gemini, OpenRouter (hundreds of models), Groq, Mistral, DeepSeek, xAI, Hugging Face Inference, Together, Fireworks, Perplexity, Cerebras, SambaNova, DeepInfra, NVIDIA NIM, Qwen, Moonshot, Z.ai, Cohere, SiliconFlow, ElevenLabs and any OpenAI-compatible URL. Model lists are fetched live.
+- 24 providers built in: OpenAI, Anthropic (Claude), Google Gemini, OpenRouter (hundreds of models), Groq, Mistral, DeepSeek, xAI, Hugging Face Inference, Together, Fireworks, Perplexity, Cerebras, SambaNova, DeepInfra, NVIDIA NIM, Qwen, Moonshot, Z.ai, Cohere, SiliconFlow, ElevenLabs, Deepgram and any OpenAI-compatible URL. Model lists are fetched live.
+- Cloud voice and speech recognition: OpenAI, Google Gemini (30 voices), ElevenLabs (voices + Scribe), Deepgram (Aura + Nova), Groq, Mistral Voxtral, SiliconFlow or any OpenAI-compatible server.
 - One key per provider in an encrypted, write-only key store.
 - LM Studio and Ollama import/backends removed: models come from Hugging Face, one by one.
 

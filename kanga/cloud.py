@@ -32,8 +32,11 @@ PROVIDERS: dict[str, dict[str, Any]] = {
                   "key_url": "https://console.anthropic.com/settings/keys",
                   "suggest": {"chat": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]}},
     "gemini": {"name": "Google Gemini", "url": "https://generativelanguage.googleapis.com/v1beta/openai",
-               "caps": {"chat", "image"}, "key_url": "https://aistudio.google.com/apikey",
-               "suggest": {"chat": ["gemini-2.5-pro", "gemini-2.5-flash"], "image": ["imagen-4.0-generate-001"]}},
+               "caps": {"chat", "image", "tts", "stt"}, "key_url": "https://aistudio.google.com/apikey",
+               "suggest": {"chat": ["gemini-2.5-pro", "gemini-2.5-flash"], "image": ["imagen-4.0-generate-001"],
+                           "tts": ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"],
+                           "stt": ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite"]},
+               "voices": ['Kore', 'Puck', 'Charon', 'Zephyr', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat']},
     "openrouter": {"name": "OpenRouter (300+ models)", "url": "https://openrouter.ai/api/v1", "caps": {"chat"},
                    "key_url": "https://openrouter.ai/keys",
                    "suggest": {"chat": ["openrouter/auto", "anthropic/claude-sonnet-5-5", "google/gemini-2.5-pro",
@@ -87,9 +90,15 @@ PROVIDERS: dict[str, dict[str, Any]] = {
                     "suggest": {"chat": ["deepseek-ai/DeepSeek-V3", "Qwen/Qwen3-235B-A22B-Instruct-2507"],
                                 "image": ["black-forest-labs/FLUX.1-schnell"], "tts": ["FunAudioLLM/CosyVoice2-0.5B"],
                                 "stt": ["FunAudioLLM/SenseVoiceSmall"]}},
-    "elevenlabs": {"name": "ElevenLabs", "url": "https://api.elevenlabs.io/v1", "caps": {"tts"},
+    "elevenlabs": {"name": "ElevenLabs", "url": "https://api.elevenlabs.io/v1", "caps": {"tts", "stt"},
                    "key_url": "https://elevenlabs.io/app/settings/api-keys",
-                   "suggest": {"tts": ["eleven_multilingual_v2", "eleven_flash_v2_5"]}},
+                   "suggest": {"tts": ["eleven_multilingual_v2", "eleven_v3", "eleven_flash_v2_5", "eleven_turbo_v2_5"],
+                               "stt": ["scribe_v1"]}},
+    "deepgram": {"name": "Deepgram", "url": "https://api.deepgram.com/v1", "caps": {"tts", "stt"},
+                 "key_url": "https://console.deepgram.com",
+                 "suggest": {"tts": ["aura-2-thalia-en", "aura-2-andromeda-en", "aura-2-apollo-en",
+                                     "aura-2-arcas-en", "aura-2-helena-en", "aura-2-celeste-es", "aura-2-nestor-es"],
+                             "stt": ["nova-3", "nova-2", "whisper-large"]}},
     "custom": {"name": "Custom (OpenAI-compatible URL)", "url": "", "caps": {"chat", "image", "tts", "stt"},
                "key_url": "", "suggest": {}},
 }
@@ -154,7 +163,11 @@ def headers(provider: str, required: bool = True) -> dict[str, str]:
         return {}
     if provider == "elevenlabs":
         return {"xi-api-key": key}
+    if provider == "deepgram":
+        return {"Authorization": f"Token {key}"}
     out = {"Authorization": f"Bearer {key}"}
+    if provider == "gemini":
+        out["x-goog-api-key"] = key
     if provider == "anthropic":
         out.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
     if provider == "openrouter":

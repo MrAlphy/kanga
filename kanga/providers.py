@@ -75,6 +75,14 @@ def tts(text: str, voice_id: str = "", speed: float = 1.0, speaker: int = 0, lan
                 json={"text": text[:5000], "model_id": model or "eleven_multilingual_v2",
                       "voice_settings": {"speed": max(0.7, min(float(speed), 1.2))}})
             return pcm16_to_wav(_check(response).content, 24000)
+        if entry["provider"] == "gemini":
+            return _gemini_tts(text, model, voice, headers)
+        if entry["provider"] == "deepgram":
+            voice_model = voice if voice.startswith("aura") else (model or "aura-2-thalia-en")
+            response = requests.post(f"{url}/speak", headers=headers, timeout=TIMEOUT, json={"text": text[:2000]},
+                                     params={"model": voice_model, "encoding": "linear16", "sample_rate": 24000,
+                                             "container": "wav"})
+            return _check(response).content
         voices = cloud.PROVIDERS[entry["provider"]].get("voices") or ["alloy"]
         body = {"model": model, "input": text[:4096], "voice": voice or voices[0], "response_format": "wav",
                 "speed": max(0.25, min(float(speed), 4.0))}
@@ -90,13 +98,68 @@ def tts(text: str, voice_id: str = "", speed: float = 1.0, speaker: int = 0, lan
     return voice.synthesize(text, chosen, speed, speaker)
 
 
+GEMINI_NATIVE = "https://generativelanguage.googleapis.com/v1beta"
+
+
+def _gemini(model: str, body: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
+    model = model.removeprefix("models/")
+    response = requests.post(f"{GEMINI_NATIVE}/models/{model}:generateContent", json=body, timeout=TIMEOUT,
+                             headers={k: v for k, v in headers.items() if k != "Authorization"})
+    return _check(response).json()
+
+
+def _gemini_parts(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    candidates = payload.get("candidates") or []
+    if not candidates:
+        raise ProviderError("provider.empty_reply")
+    return (candidates[0].get("content") or {}).get("parts") or []
+
+
+def _gemini_tts(text: str, model: str, voice: str, headers: dict[str, str]) -> bytes:
+    """Gemini speech: 24 kHz 16-bit mono PCM, wrapped as WAV."""
+    body = {"contents": [{"parts": [{"text": text[:8000]}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
+                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice or "Kore"}}}}}
+    for part in _gemini_parts(_gemini(model or "gemini-2.5-flash-preview-tts", body, headers)):
+        data = (part.get("inlineData") or part.get("inline_data") or {}).get("data")
+        if data:
+            return pcm16_to_wav(base64.b64decode(data), 24000)
+    raise ProviderError("provider.no_audio")
+
+
+def _gemini_stt(wav: bytes, model: str, language: str, headers: dict[str, str]) -> dict[str, Any]:
+    ask = "Transcribe this audio exactly, word for word. Reply with the transcript only."
+    if language:
+        ask += f" The speech is in language code '{language}'."
+    audio = {"inline_data": {"mime_type": "audio/wav", "data": base64.b64encode(wav).decode()}}
+    body = {"contents": [{"parts": [audio, {"text": ask}]}], "generationConfig": {"temperature": 0}}
+    text = "".join(p.get("text", "") for p in _gemini_parts(_gemini(model or "gemini-2.5-flash", body, headers)))
+    return {"text": text.strip(), "language": language, "seconds": 0}
+
+
 # ---------------------------------------------------------------------------
 # speech to text
 # ---------------------------------------------------------------------------
 
 def stt(wav: bytes, language: str = "", model_id: str = "", cap: str = "stt") -> dict[str, Any]:
     if not is_local(cap):
-        url, headers, model, _ = _cloud(cap)
+        url, headers, model, entry = _cloud(cap)
+        if entry["provider"] == "gemini":
+            return _gemini_stt(wav, model, language, headers)
+        if entry["provider"] == "deepgram":
+            params = {"model": model or "nova-3", "smart_format": "true", "punctuate": "true"}
+            params.update({"language": language} if language else {"detect_language": "true"})
+            response = requests.post(f"{url}/listen", params=params, data=wav, timeout=TIMEOUT,
+                                     headers={**headers, "Content-Type": "audio/wav"})
+            channel = (_check(response).json().get("results", {}).get("channels") or [{}])[0]
+            text = ((channel.get("alternatives") or [{}])[0]).get("transcript", "")
+            return {"text": text, "language": channel.get("detected_language", language), "seconds": 0}
+        if entry["provider"] == "elevenlabs":
+            data = {"model_id": model or "scribe_v1", **({"language_code": language} if language else {})}
+            response = requests.post(f"{url}/speech-to-text", files={"file": ("audio.wav", wav, "audio/wav")},
+                                     data=data, headers=headers, timeout=TIMEOUT)
+            payload = _check(response).json()
+            return {"text": payload.get("text", ""), "language": payload.get("language_code", language), "seconds": 0}
         data = {"model": model}
         if language:
             data["language"] = language

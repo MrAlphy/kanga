@@ -303,3 +303,58 @@ def test_page_reader_extracts_main_text():
     assert parser.links == [("Link B", "https://example.com/b")] and parser.title == "T"
     assert "Selanik" in webread.best_passages("Intro text that is long enough to count here.\n\n"
                                                "Atatürk 1881'de Selanik'te doğdu ve büyüdü burada.", "Atatürk nerede doğdu", 60)
+
+
+class _Reply:
+    def __init__(self, payload=None, content=b""):
+        self.status_code, self._payload, self.content = 200, payload, content
+
+    def json(self):
+        return self._payload
+
+
+def _cloud_voice(monkeypatch, provider, model="", voice=""):
+    from kanga import cloud, providers
+
+    entry = {"mode": "api", "provider": provider, "model": model, "url": "", "voice": voice}
+    monkeypatch.setattr(cloud, "engine", lambda cap: entry)
+    monkeypatch.setattr(cloud.keys, "get", lambda name: "k-123")
+    sent = []
+
+    def post(url, **kw):
+        sent.append((url, kw))
+        return _Reply(*providers_reply[0])
+
+    providers_reply = [((), b"")]
+    monkeypatch.setattr(providers.requests, "post", post)
+    return providers, sent, providers_reply
+
+
+def test_gemini_voice_and_transcription(monkeypatch):
+    import base64
+
+    providers, sent, reply = _cloud_voice(monkeypatch, "gemini", voice="Puck")
+    reply[0] = ({"candidates": [{"content": {"parts": [{"inlineData": {"data": base64.b64encode(b"\0\0" * 240).decode()}}]}}]},)
+    wav = providers.tts("Merhaba", cap="tts")
+    assert wav[:4] == b"RIFF"
+    url, kw = sent[-1]
+    assert url.endswith("/models/gemini-2.5-flash-preview-tts:generateContent")
+    assert kw["headers"]["x-goog-api-key"] == "k-123" and "Authorization" not in kw["headers"]
+    assert kw["json"]["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Puck"
+    reply[0] = ({"candidates": [{"content": {"parts": [{"text": " Merhaba dünya "}]}}]},)
+    assert providers.stt(wav, "tr", cap="stt")["text"] == "Merhaba dünya"
+    assert sent[-1][0].endswith("/models/gemini-2.5-flash:generateContent")
+
+
+def test_deepgram_and_elevenlabs_speech(monkeypatch):
+    providers, sent, reply = _cloud_voice(monkeypatch, "deepgram")
+    reply[0] = ({"results": {"channels": [{"alternatives": [{"transcript": "hello"}], "detected_language": "en"}]}},)
+    assert providers.stt(b"RIFF", cap="stt") == {"text": "hello", "language": "en", "seconds": 0}
+    assert sent[-1][1]["headers"]["Authorization"] == "Token k-123"
+    reply[0] = (None, b"RIFFwav")
+    assert providers.tts("hi", cap="tts") == b"RIFFwav"
+    assert sent[-1][1]["params"]["model"] == "aura-2-thalia-en"
+    providers, sent, reply = _cloud_voice(monkeypatch, "elevenlabs")
+    reply[0] = ({"text": "selam", "language_code": "tr"},)
+    assert providers.stt(b"RIFF", cap="stt")["text"] == "selam"
+    assert sent[-1][0].endswith("/speech-to-text")
