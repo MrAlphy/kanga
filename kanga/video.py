@@ -22,6 +22,7 @@ from __future__ import annotations
 import io
 import json
 import math
+import os
 import random
 import re
 import shutil
@@ -38,7 +39,17 @@ import requests
 from . import cloud, keys, paths, providers, settings, store, translate
 from .engines import llm, procs
 
-FFMPEG = paths.BIN_DIR / "ffmpeg" / "ffmpeg.exe"
+
+def _ffmpeg_path() -> Path:
+    """The ffmpeg on the drive; on macOS / Linux an installed one (Homebrew, apt) also works."""
+    bundled = paths.BIN_DIR / "ffmpeg" / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
+    if bundled.is_file():
+        return bundled
+    found = shutil.which("ffmpeg") if os.name != "nt" else None
+    return Path(found) if found else bundled
+
+
+FFMPEG = _ffmpeg_path()
 FONTS_DIR = paths.APP_DIR / "assets" / "fonts"
 MUSIC_DIR = paths.MODELS_DIR / "music"
 CACHE_DIR = paths.DATA_DIR / "cache" / "video"
@@ -60,16 +71,71 @@ FONTS = {  # family name -> file in assets/fonts
     "Poppins": "Poppins-Bold.ttf", "Poppins ExtraBold": "Poppins-ExtraBold.ttf",
     "Anton": "Anton-Regular.ttf", "Bebas Neue": "BebasNeue-Regular.ttf",
 }
-# Scripts our bundled fonts do not cover use a font that ships with Windows.
+# Scripts our bundled fonts do not cover use a font of the operating system:
+# for each script, (family, font files) candidates for Windows, macOS and Linux.
+_UNICODE = [("Arial Unicode MS", ["Arial Unicode.ttf"])]  # macOS: covers most scripts
+_NOTO = lambda *names: [(f"Noto Sans {n}", [f"NotoSans{n.replace(' ', '')}-Bold.ttf",  # noqa: E731
+                                            f"NotoSans{n.replace(' ', '')}-Regular.ttf"]) for n in names]
+_DEJAVU = [("DejaVu Sans", ["DejaVuSans-Bold.ttf", "DejaVuSans.ttf"])]
+_CJK = [("Noto Sans CJK JP", ["NotoSansCJK-Bold.ttc", "NotoSansCJK-Regular.ttc", "NotoSansCJKjp-Bold.otf"])]
 SYSTEM_FONTS = [
-    (re.compile(r"[\u0600-\u06FF\u0590-\u05FF]"), "Segoe UI", ["segoeuib.ttf", "segoeui.ttf"]),
-    (re.compile(r"[\u3040-\u30FF]"), "Yu Gothic", ["YuGothB.ttc", "yugothb.ttc", "msgothic.ttc"]),
-    (re.compile(r"[\uAC00-\uD7AF]"), "Malgun Gothic", ["malgunbd.ttf", "malgun.ttf"]),
-    (re.compile(r"[\u4E00-\u9FFF]"), "Microsoft YaHei", ["msyhbd.ttc", "msyh.ttc"]),
-    (re.compile(r"[\u0E00-\u0E7F]"), "Leelawadee UI", ["LeelaUIb.ttf", "LeelawUI.ttf"]),
-    (re.compile(r"[\u0900-\u097F\u0980-\u09FF]"), "Nirmala UI", ["NirmalaB.ttf", "Nirmala.ttf"]),
-    (re.compile(r"[\u0400-\u04FF\u0370-\u03FF]"), "Segoe UI", ["segoeuib.ttf", "segoeui.ttf"]),
+    (re.compile(r"[\u0600-\u06FF\u0590-\u05FF]"),
+     [("Segoe UI", ["segoeuib.ttf", "segoeui.ttf"]), ("Geeza Pro", ["GeezaPro.ttc"]), *_UNICODE,
+      *_NOTO("Arabic", "Hebrew"), *_DEJAVU]),
+    (re.compile(r"[\u3040-\u30FF]"),
+     [("Yu Gothic", ["YuGothB.ttc", "yugothb.ttc", "msgothic.ttc"]), ("Hiragino Sans", ["Hiragino Sans GB.ttc"]),
+      *_UNICODE, *_CJK]),
+    (re.compile(r"[\uAC00-\uD7AF]"),
+     [("Malgun Gothic", ["malgunbd.ttf", "malgun.ttf"]), ("Apple SD Gothic Neo", ["AppleSDGothicNeo.ttc"]),
+      *_UNICODE, *_CJK]),
+    (re.compile(r"[\u4E00-\u9FFF]"),
+     [("Microsoft YaHei", ["msyhbd.ttc", "msyh.ttc"]), ("PingFang SC", ["PingFang.ttc"]), *_UNICODE, *_CJK]),
+    (re.compile(r"[\u0E00-\u0E7F]"),
+     [("Leelawadee UI", ["LeelaUIb.ttf", "LeelawUI.ttf"]), ("Thonburi", ["Thonburi.ttc"]), *_UNICODE,
+      *_NOTO("Thai")]),
+    (re.compile(r"[\u0900-\u097F\u0980-\u09FF]"),
+     [("Nirmala UI", ["NirmalaB.ttf", "Nirmala.ttf"]), ("Kohinoor Devanagari", ["KohinoorDevanagari.ttc"]),
+      *_UNICODE, *_NOTO("Devanagari", "Bengali")]),
+    (re.compile(r"[\u0400-\u04FF\u0370-\u03FF]"),
+     [("Segoe UI", ["segoeuib.ttf", "segoeui.ttf"]), ("Arial", ["Arial Bold.ttf", "Arial.ttf"]), *_DEJAVU]),
 ]
+FONT_DIRS = [Path(r"C:\Windows\Fonts"), Path("/System/Library/Fonts"), Path("/System/Library/Fonts/Supplemental"),
+             Path("/Library/Fonts"), Path.home() / "Library" / "Fonts", Path("/usr/share/fonts"),
+             Path("/usr/local/share/fonts"), Path.home() / ".local" / "share" / "fonts", Path.home() / ".fonts"]
+_font_cache: dict[str, Path | None] = {}
+
+
+def find_system_font(name: str) -> Path | None:
+    """A font file by name in the system font folders (Linux keeps them in subfolders)."""
+    if name in _font_cache:
+        return _font_cache[name]
+    found = None
+    for folder in FONT_DIRS:
+        if not folder.is_dir():
+            continue
+        direct = folder / name
+        if direct.is_file():
+            found = direct
+            break
+        if str(folder).startswith(("/usr", str(Path.home()))):
+            found = next(folder.rglob(name), None)
+            if found:
+                break
+    _font_cache[name] = found
+    return found
+
+
+def system_font_for(text: str) -> tuple[str, Path] | None:
+    """(family, file) of an installed font for the first script in ``text`` our fonts lack."""
+    for pattern, candidates in SYSTEM_FONTS:
+        if pattern.search(text):
+            for family, files in candidates:
+                for name in files:
+                    path = find_system_font(name)
+                    if path:
+                        return family, path
+            return None
+    return None
 
 DEFAULTS: dict[str, Any] = {
     "style": "short", "minutes": 5,
@@ -651,14 +717,11 @@ def subtitle_font(text: str, chosen: str, work: Path) -> str:
     """Copy the font file(s) into the working dir and return the family name."""
     fonts = work / "fonts"
     fonts.mkdir(exist_ok=True)
-    for pattern, family, files in SYSTEM_FONTS:
-        if pattern.search(text):
-            for name in files:
-                source = Path(r"C:\Windows\Fonts") / name
-                if source.is_file():
-                    shutil.copy2(source, fonts / name)
-                    return family
-            break
+    system = system_font_for(text)
+    if system:
+        family, source = system
+        shutil.copy2(source, fonts / source.name)
+        return family
     source = FONTS_DIR / FONTS[chosen]
     if source.is_file():
         shutil.copy2(source, fonts / source.name)
@@ -702,13 +765,8 @@ def write_subtitles(project: dict[str, Any], work: Path) -> Path:
 
 def thumbnail_font(project: dict[str, Any]) -> Path:
     text = (project["options"].get("subject") or "") + " ".join(s["text"] for s in project["scenes"][:3])
-    for pattern, _family, files in SYSTEM_FONTS:
-        if pattern.search(text):
-            for name in files:
-                path = Path(r"C:\Windows\Fonts") / name
-                if path.is_file():
-                    return path
-    return FONTS_DIR / FONTS["Anton"]
+    system = system_font_for(text)
+    return system[1] if system else FONTS_DIR / FONTS["Anton"]
 
 
 def pick_music(opts: dict[str, Any], work: Path) -> Path | None:

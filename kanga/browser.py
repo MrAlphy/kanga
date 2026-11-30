@@ -31,7 +31,9 @@ _state: dict[str, Any] = {"pw": None, "ctx": None, "agent_page": None}
 
 
 def available() -> bool:
-    return any(BROWSERS_DIR.glob("chromium-*/chrome-win*/chrome.exe")) or any(BROWSERS_DIR.glob("chromium-*/chrome-*/chrome"))
+    patterns = ("chromium-*/chrome-win*/chrome.exe", "chromium-*/chrome-linux*/chrome",
+                "chromium-*/chrome-mac*/*.app/Contents/MacOS/*")
+    return any(any(BROWSERS_DIR.glob(p)) for p in patterns)
 
 
 def _loop() -> None:

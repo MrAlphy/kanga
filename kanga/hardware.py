@@ -7,10 +7,12 @@ read the cache and never block on a probe.
 
 from __future__ import annotations
 
+import glob
 import os
 import platform
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import asdict, dataclass, field
@@ -79,6 +81,16 @@ def memory() -> tuple[float, float]:
             stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
             if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
                 return stat.ullTotalPhys / 1024 ** 3, stat.ullAvailPhys / 1024 ** 3
+        elif sys.platform == "darwin":
+            return _mac_memory()
+        elif os.path.exists("/proc/meminfo"):
+            info = {}
+            with open("/proc/meminfo", encoding="ascii") as handle:
+                for line in handle:
+                    key, _, value = line.partition(":")
+                    info[key] = int(value.split()[0]) * 1024  # kB
+            free = info.get("MemAvailable", info.get("MemFree", 0))
+            return info.get("MemTotal", 0) / 1024 ** 3, free / 1024 ** 3
         elif hasattr(os, "sysconf"):
             page = os.sysconf("SC_PAGE_SIZE")
             total = os.sysconf("SC_PHYS_PAGES") * page
@@ -87,6 +99,45 @@ def memory() -> tuple[float, float]:
     except Exception:  # noqa: BLE001
         pass
     return 0.0, 0.0
+
+
+def _mac_memory() -> tuple[float, float]:
+    """macOS: total from sysctl, available = free + inactive + speculative pages (vm_stat)."""
+    total = int(_run(["sysctl", "-n", "hw.memsize"]).strip() or 0)
+    stats = _run(["vm_stat"])
+    page = 16384 if platform.machine() == "arm64" else 4096
+    first = stats.splitlines()[0] if stats else ""
+    if "page size of" in first:
+        page = int(first.split("page size of")[1].split()[0])
+    pages = 0
+    for line in stats.splitlines():
+        if line.startswith(("Pages free", "Pages inactive", "Pages speculative")):
+            pages += int(line.split(":")[1].strip().rstrip("."))
+    return total / 1024 ** 3, pages * page / 1024 ** 3
+
+
+def _linux_gpus() -> list[GPU]:
+    """AMD / Intel / NVIDIA cards from sysfs; AMD reports its VRAM there (NVIDIA comes from nvidia-smi)."""
+    gpus = []
+    for card in sorted(glob.glob("/sys/class/drm/card[0-9]")):
+        device = os.path.join(card, "device")
+        try:
+            with open(os.path.join(device, "vendor"), encoding="ascii") as handle:
+                vendor_id = handle.read().strip()
+        except OSError:
+            continue
+        vendor = {"0x1002": "amd", "0x10de": "nvidia", "0x8086": "intel"}.get(vendor_id, "other")
+        vram = 0.0
+        try:
+            with open(os.path.join(device, "mem_info_vram_total"), encoding="ascii") as handle:
+                vram = round(int(handle.read()) / 1024 ** 3, 1)
+        except (OSError, ValueError):
+            pass
+        if vendor == "intel" or (vendor == "amd" and vram < 1):
+            vram = 0.0  # integrated graphics share system RAM
+        name = {"amd": "AMD Radeon", "nvidia": "NVIDIA GPU", "intel": "Intel Graphics"}.get(vendor, "GPU")
+        gpus.append(GPU(f"{name} ({os.path.basename(card)})", vendor, vram, 0.0))
+    return gpus
 
 
 def _run(command: list[str], timeout: float = 8.0) -> str:
@@ -163,6 +214,10 @@ def probe() -> Hardware:
     if os.name == "nt":
         for gpu in _windows_gpus():
             gpus[gpu.name] = gpu
+    elif sys.platform.startswith("linux"):
+        for gpu in _linux_gpus():
+            if gpu.vendor != "nvidia":  # nvidia-smi below has the exact names and numbers
+                gpus[gpu.name] = gpu
     for gpu in _nvidia_gpus():  # authoritative numbers when available
         gpus[gpu.name] = gpu
     if not gpus and platform.system() == "Darwin" and platform.machine() == "arm64":

@@ -1,0 +1,64 @@
+name: Portable (macOS, Linux)
+
+# Builds the portable drive for macOS and Linux on real machines and checks
+# that it starts: engines load, the server answers, the UI is served.
+on:
+  workflow_dispatch:
+  push:
+    branches: [cross-platform]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS (Apple Silicon), os: macos-14 }
+          - { name: Linux x64, os: ubuntu-22.04 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Web UI
+        working-directory: web
+        run: npm ci && npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build portable Kanga
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/build_portable.py --out "$RUNNER_TEMP/Kanga" --cache "$RUNNER_TEMP/cache" --archive
+      - name: Start the drive like a user would
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/Kanga"
+          ls -la
+          ./Kanga.* doctor | head -40
+          ./Kanga.* serve --no-browser --port 8311 > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8311/api/health && break; sleep 1; done
+          curl -fs http://127.0.0.1:8311/ | grep -q '<div id="root"' && echo "UI served"
+          curl -fs http://127.0.0.1:8311/api/status | head -c 400; echo
+          curl -fs http://127.0.0.1:8311/api/video/options | head -c 200; echo
+          curl -fs -X POST http://127.0.0.1:8311/api/shutdown -H "Content-Type: application/json" -d '{}' || true
+          sleep 2; cat server.log | tail -20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kanga-${{ matrix.os }}
+          path: ${{ runner.temp }}/Kanga-*-portable-*
+          if-no-files-found: error
+          retention-days: 7
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ runner.temp }}/Kanga-*-portable-*

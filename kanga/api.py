@@ -843,6 +843,12 @@ def open_folder(payload: dict = Body(...)) -> dict:
         raise ApiError("open.not_found", 404)
     if os.name == "nt":
         os.startfile(str(target))
+    else:
+        import subprocess
+        import sys
+
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(target)],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return {"ok": True}
 
 

@@ -48,8 +48,8 @@ def install() -> dict[str, Any]:
     system, arch = procs.platform_tags()
     patterns = {
         "win": [rf"-bin-win-vulkan-{arch}\.zip$", rf"-bin-win-cpu-{arch}\.zip$"],
-        "macos": [rf"-bin-macos-{arch}\.zip$"],
-        "ubuntu": [rf"-bin-ubuntu-vulkan-{arch}\.zip$", rf"-bin-ubuntu-{arch}\.zip$"],
+        "macos": [rf"-bin-macos-{arch}\.(zip|tar\.gz)$"],
+        "ubuntu": [rf"-bin-ubuntu-vulkan-{arch}\.(zip|tar\.gz)$", rf"-bin-ubuntu-{arch}\.(zip|tar\.gz)$"],
     }[system]
     try:
         return {**procs.start_install(REPO, patterns, "llama-runtime", "llama.cpp", PINNED),

@@ -35,7 +35,7 @@ def install() -> dict[str, Any]:
     system, arch = procs.platform_tags()
     patterns = {
         "win": [rf"bin-win-vulkan-{arch}\.zip$", rf"bin-win-cpu-{arch}\.zip$"],
-        "macos": [r"bin-Darwin-macOS-.*-arm64\.zip$"],
+        "macos": [r"bin-Darwin-macOS-[\d.]+-arm64\.zip$"],  # universal (arm64 + x86_64) build
         "ubuntu": [r"bin-Linux-Ubuntu-.*-x86_64-vulkan\.zip$", r"bin-Linux-Ubuntu-.*-x86_64\.zip$"],
     }[system]
     try:

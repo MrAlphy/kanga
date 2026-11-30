@@ -157,13 +157,45 @@ def find_release_asset(repo: str, patterns: list[str], pinned: str = "") -> dict
     raise RuntimeError(f"no release asset for {repo}")
 
 
+def unpack(archive: Path, dest: Path) -> None:
+    """Extract a .zip, .tar.gz or .tar.xz (engine builds differ per platform)."""
+    name = archive.name.lower()
+    if name.endswith(".zip"):
+        with zipfile.ZipFile(archive) as bundle:
+            bundle.extractall(dest)
+    else:
+        import tarfile
+
+        with tarfile.open(archive) as bundle:
+            bundle.extractall(dest, filter="data")
+
+
+def make_runnable(folder: Path) -> None:
+    """zip loses the executable bit and macOS quarantines downloaded binaries:
+    fix both so the engines start on macOS and Linux."""
+    if os.name == "nt" or not folder.exists():
+        return
+    for file in folder.rglob("*"):
+        if file.is_file() and not file.is_symlink():
+            try:
+                with file.open("rb") as handle:
+                    head = handle.read(4)
+            except OSError:
+                continue
+            # ELF, Mach-O (both byte orders, fat binaries) and scripts
+            if head[:4] in {b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe"} \
+                    or head[:2] == b"#!" or file.suffix in {".so", ".dylib"}:
+                file.chmod(file.stat().st_mode | 0o755)
+    if sys.platform == "darwin":
+        subprocess.run(["xattr", "-dr", "com.apple.quarantine", str(folder)], capture_output=True, check=False)
+
+
 def install_zip(job: dict[str, Any], target: Path) -> None:
     """downloads.py post-processing: unpack ``job['target']`` into ``target``."""
     archive = Path(job["target"])
     staging = target.with_name(target.name + ".new")
     shutil.rmtree(staging, ignore_errors=True)
-    with zipfile.ZipFile(archive) as bundle:
-        bundle.extractall(staging)
+    unpack(archive, staging)
     # flatten a single top-level folder
     entries = list(staging.iterdir())
     if len(entries) == 1 and entries[0].is_dir():
@@ -184,6 +216,7 @@ def install_zip(job: dict[str, Any], target: Path) -> None:
     else:
         os.replace(staging, target)
     (target / "BUILD").write_text(str(job.get("meta", {}).get("tag", "")), "utf-8")
+    make_runnable(target)
     archive.unlink(missing_ok=True)
 
 

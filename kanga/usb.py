@@ -18,6 +18,32 @@ from . import paths
 FAT32_LIMIT = 4 * 1024 ** 3 - 1
 DRIVE_TYPES = {2: "removable", 3: "fixed", 4: "network", 5: "cdrom", 6: "ramdisk"}
 _clone: dict[str, Any] = {"running": False}
+LAUNCHERS = ("Kanga.exe", "Kanga.cmd", "Kanga.command", "Kanga.sh", "README.txt", "LICENSE.txt")
+
+
+def _posix_mount(path: Path) -> tuple[str, str]:
+    """(mount point, filesystem type) of ``path`` on Linux / macOS."""
+    path = Path(path).resolve()
+    if Path("/proc/mounts").exists():
+        best = ("/", "")
+        with open("/proc/mounts", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                parts = line.split()
+                if len(parts) >= 3:
+                    mount = parts[1].replace("\\040", " ")
+                    if (str(path) == mount or str(path).startswith(mount.rstrip("/") + "/")) and len(mount) >= len(best[0]):
+                        best = (mount, parts[2])
+        return best
+    if sys.platform == "darwin":
+        import subprocess
+
+        out = subprocess.run(["df", str(path)], capture_output=True, text=True, check=False).stdout.splitlines()
+        mount = out[-1].split()[-1] if len(out) > 1 else "/"
+        info = subprocess.run(["diskutil", "info", mount], capture_output=True, text=True, check=False).stdout
+        fs = next((line.split(":", 1)[1].strip() for line in info.splitlines()
+                   if line.strip().startswith("Type (Bundle)")), "")
+        return mount, fs
+    return "/", ""
 
 
 def volume(path: Path) -> dict[str, Any]:
@@ -33,6 +59,12 @@ def volume(path: Path) -> dict[str, Any]:
         if ok:
             info["label"], info["filesystem"] = name_buf.value, fs_buf.value
         info["type"] = DRIVE_TYPES.get(ctypes.windll.kernel32.GetDriveTypeW(ctypes.c_wchar_p(anchor)), "fixed")
+    else:
+        mount, fs = _posix_mount(Path(path))
+        names = {"vfat": "FAT32", "msdos": "FAT32", "exfat": "exFAT", "ntfs": "NTFS", "ntfs3": "NTFS",
+                 "fuseblk": "NTFS", "apfs": "APFS", "hfs": "HFS+", "ext4": "ext4"}
+        info.update(root=mount, filesystem=names.get(fs.lower(), fs), label=Path(mount).name or mount,
+                    type="removable" if mount.startswith(("/media/", "/run/media/", "/Volumes/", "/mnt/")) else "fixed")
     return info
 
 
@@ -59,11 +91,24 @@ def drives() -> list[dict[str, Any]]:
                 info["is_current"] = Path(root).resolve() == Path(paths.ROOT.anchor).resolve()
                 out.append(info)
     else:
+        current = _posix_mount(paths.ROOT)[0]
         for base in (Path("/media"), Path("/run/media"), Path("/Volumes")):
-            if base.is_dir():
-                for mount in base.rglob("*"):
-                    if mount.is_dir() and os.path.ismount(mount):
-                        out.append(volume(mount))
+            if not base.is_dir():
+                continue
+            # /Volumes/X, /media/X or /media/<user>/X
+            candidates = [p for p in base.iterdir() if p.is_dir()]
+            candidates += [c for p in list(candidates) if not os.path.ismount(p) for c in p.iterdir() if c.is_dir()]
+            for mount in candidates:
+                if not os.path.ismount(mount) or str(mount) == "/":
+                    continue
+                try:
+                    info = volume(mount)
+                except OSError:
+                    continue
+                info["has_kanga"] = any((mount / sub / name).exists() for sub in ("", "Kanga")
+                                        for name in ("Kanga.exe", "Kanga.command", "Kanga.sh"))
+                info["is_current"] = str(mount) == current
+                out.append(info)
     return out
 
 
@@ -102,7 +147,7 @@ def clone(target_root: str, include_models: list[str], include_data: bool = Fals
     if Path(target_root).resolve() == Path(paths.ROOT.anchor).resolve() or paths.within(paths.ROOT, target):
         return {"ok": False, "error": "usb.same_drive"}
     plan: list[tuple[Path, Path]] = []
-    for item in ("Kanga.exe", "Kanga.cmd", "README.txt", "LICENSE.txt"):
+    for item in LAUNCHERS:
         if (paths.ROOT / item).is_file():
             plan.append((paths.ROOT / item, target / item))
     for file in (paths.ROOT / "app").rglob("*"):
@@ -135,6 +180,11 @@ def clone(target_root: str, include_models: list[str], include_data: bool = Fals
                         done += len(chunk)
                         _clone.update(copied=done, percent=round(done * 100 / max(total, 1), 1),
                                       current=src.name)
+                if os.name != "nt":  # keep launchers and engines executable
+                    try:
+                        os.chmod(dst, src.stat().st_mode & 0o777)
+                    except OSError:
+                        pass
             _clone.update(running=False, status="done", finished=time.time())
         except OSError as exc:
             _clone.update(running=False, status="error", error=str(exc)[:200])

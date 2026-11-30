@@ -225,8 +225,8 @@ def card(ff: str, work: Path, name: str, title: str, sub: str, seconds: float, f
 
 def compose(recording: Path, out_dir: Path, work: Path) -> None:
     ff = ffmpeg_exe()
-    font = next((p for p in (Path(r"C:\Windows\Fonts\segoeuib.ttf"), ROOT / "assets" / "fonts" / "Poppins-Bold.ttf")
-                 if p.is_file()))
+    font = next(p for p in (Path(r"C:\Windows\Fonts\segoeuib.ttf"), ROOT / "assets" / "fonts" / "Poppins-Bold.ttf")
+                 if p.is_file())
     intro = card(ff, work, "intro", "Kanga", "Your private AI studio, on a USB stick", 3.2, font)
     outro = card(ff, work, "outro", "Free. Open source. Offline.", "github.com/MrAlphy/kanga", 3.6, font)
     tour = work / "tour.mp4"
