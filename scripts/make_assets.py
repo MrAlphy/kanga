@@ -64,10 +64,23 @@ def social(mark: Image.Image) -> Image.Image:
     ImageDraw.Draw(glow).ellipse((760, -200, 1500, 540), fill=(40, 50, 120))
     img = Image.blend(img, glow.filter(ImageFilter.GaussianBlur(160)), 0.9)
     img.paste(mark.resize((168, 168), Image.LANCZOS), (96, 120), mark.resize((168, 168), Image.LANCZOS))
+    shot_path = ROOT / "docs" / "screenshots" / "documentary.jpg"
+    if shot_path.is_file():  # the app itself on the right, as a floating window
+        shot = Image.open(shot_path).convert("RGB")
+        shot = shot.resize((760, int(760 * shot.height / shot.width)), Image.LANCZOS)
+        mask = Image.new("L", shot.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, *shot.size), 22, fill=255)
+        shadow = Image.new("L", (shot.width + 80, shot.height + 80), 0)
+        ImageDraw.Draw(shadow).rounded_rectangle((40, 50, shot.width + 40, shot.height + 50), 22, fill=170)
+        shadow = shadow.filter(ImageFilter.GaussianBlur(24))
+        x, y = 640, (h - shot.height) // 2
+        img.paste((0, 0, 0), (x - 40, y - 40), shadow)
+        img.paste(shot, (x, y), mask)
     draw = ImageDraw.Draw(img)
     draw.text((96, 318), "Kanga", font=font(96), fill=(238, 241, 246))
-    draw.text((100, 438), "Chat · Write · Paint · Speak · Translate.", font=font(38), fill=(169, 178, 195))
-    draw.text((100, 498), "Runs from a USB stick · no install · 100% private", font=font(30), fill=(139, 124, 255))
+    draw.text((100, 436), "Chat · Agent · Documentaries", font=font(34), fill=(169, 178, 195))
+    draw.text((100, 480), "Images · Voice · 34 languages", font=font(34), fill=(169, 178, 195))
+    draw.text((100, 540), "AI studio on a USB stick · private", font=font(26), fill=(139, 124, 255))
     return img
 
 
