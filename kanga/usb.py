@@ -144,7 +144,11 @@ def clone(target_root: str, include_models: list[str], include_data: bool = Fals
     if _clone.get("running"):
         return {"ok": False, "error": "usb.clone_running"}
     target = Path(target_root) / "Kanga"
-    if Path(target_root).resolve() == Path(paths.ROOT.anchor).resolve() or paths.within(paths.ROOT, target):
+    if os.name == "nt":
+        same = Path(target_root).resolve() == Path(paths.ROOT.anchor).resolve()
+    else:  # macOS / Linux: the same mounted volume, whatever path was given
+        same = _posix_mount(Path(target_root))[0] == _posix_mount(paths.ROOT)[0]
+    if same or paths.within(paths.ROOT, target):
         return {"ok": False, "error": "usb.same_drive"}
     plan: list[tuple[Path, Path]] = []
     for item in LAUNCHERS:
