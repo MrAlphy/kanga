@@ -27,7 +27,16 @@ interface Info {
   fonts: string[]; voices: string[]; tts_engine: string; image_ready: boolean; pexels: boolean; pixabay: boolean; music: string[];
   defaults: Options; saved: Partial<Options>;
 }
-interface Job { id: string; status: string; percent: number; stage: string; detail?: string; items?: string[]; error?: string; script?: string; terms?: string[] }
+interface Job { id: string; status: string; percent: number; created?: number; stage: string; detail?: string; items?: string[]; error?: string; script?: string; terms?: string[] }
+/** "· ≈ 3:20" - remaining time from the progress so far (once there is enough of it to be meaningful). */
+function eta(job: Job): string {
+  const started = Number(job.created) || 0;
+  const elapsed = Date.now() / 1000 - started;
+  if (!started || job.percent < 8 || elapsed < 15) return "";
+  const left = Math.max(0, Math.round(elapsed * (100 - job.percent) / job.percent));
+  return ` · ≈ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+}
+
 interface GalleryItem { id: string; kind: string; title?: string; files?: string[]; locked?: boolean }
 
 const FONT_CSS: Record<string, string> = { Poppins: "KangaPoppins", "Poppins ExtraBold": "KangaPoppinsXB", Anton: "KangaAnton", "Bebas Neue": "KangaBebas" };
@@ -495,7 +504,7 @@ export default function VideoPage() {
               <button className="btn sm danger" onClick={cancel}><Square size={13} />{t("common.cancel")}</button>
             </div>
             <Progress value={job!.percent} />
-            <span className="faint">{Math.round(job!.percent)}% · {t("video.keep_working")}</span>
+            <span className="faint">{Math.round(job!.percent)}%{eta(job!)} · {t("video.keep_working")}</span>
           </>
         ) : (
           <div className="row between">
