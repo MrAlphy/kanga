@@ -40,6 +40,27 @@ _lock = threading.RLock()
 _jobs: dict[str, dict[str, Any]] = {}
 _cancel: dict[str, threading.Event] = {}
 _on_done: dict[str, Callable[[dict[str, Any]], None]] = {}
+# One writer per download: every start / resume / retry gets a new generation, and a
+# stale worker (an old retry timer, a pause/resume race) exits instead of writing too.
+_generation: dict[str, int] = {}
+_workers: dict[str, threading.Thread] = {}
+
+
+def _launch(job_id: str) -> None:
+    with _lock:
+        generation = _generation.get(job_id, 0) + 1
+        _generation[job_id] = generation
+        previous = _workers.get(job_id)
+
+    def work() -> None:
+        if previous is not None and previous is not threading.current_thread():
+            previous.join(timeout=60)  # let the old writer flush and close the .part file
+        _run(job_id, generation)
+
+    thread = threading.Thread(target=work, name=f"dl-{job_id}", daemon=True)
+    with _lock:
+        _workers[job_id] = thread
+    thread.start()
 _handlers: dict[str, Callable[[dict[str, Any]], None]] = {}
 _slots = threading.Semaphore(MAX_PARALLEL)
 _big_slot = threading.Semaphore(1)
@@ -177,7 +198,7 @@ def start(url: str, target: Path, *, kind: str, label: str, sha256: str = "",
         if on_done:
             _on_done[job_id] = on_done
     _persist()
-    threading.Thread(target=_run, args=(job_id,), name=f"dl-{job_id}", daemon=True).start()
+    _launch(job_id)
     return dict(job)
 
 
@@ -186,9 +207,9 @@ def resume(job_id: str) -> dict[str, Any] | None:
     if not job or job["status"] not in {"paused", "error", "cancelled"}:
         return job
     with _lock:
-        _jobs[job_id].update(status="queued", error="")
+        _jobs[job_id].update(status="queued", error="", attempts=0)
         _cancel[job_id] = threading.Event()
-    threading.Thread(target=_run, args=(job_id,), daemon=True).start()
+    _launch(job_id)
     return get(job_id)
 
 
@@ -248,14 +269,14 @@ def _sha256(path: Path, job_id: str) -> str:
     return digest.hexdigest()
 
 
-def _run(job_id: str) -> None:
+def _run(job_id: str, generation: int = 0) -> None:
     stop = _cancel[job_id]
     big = int((get(job_id) or {}).get("total") or 0) >= BIG_FILE
     slot = _big_slot if big else _slots
     slot.acquire()
     try:
-        if stop.is_set():
-            return
+        if stop.is_set() or (generation and _generation.get(job_id) != generation):
+            return  # paused / cancelled meanwhile, or a newer worker owns this download
         job = get(job_id)
         assert job is not None
         target = Path(job["target"])
@@ -330,7 +351,11 @@ def _run(job_id: str) -> None:
             delay = min(60, 2 ** attempts)
             _set(job_id, status="queued", attempts=attempts, speed=0.0,
                  error=f"network problem - retrying in {delay}s ({attempts}/{RETRIES})")
-            timer = threading.Timer(delay, lambda: threading.Thread(target=_run, args=(job_id,), daemon=True).start())
+            def retry(expected: int = generation, event: threading.Event = stop) -> None:
+                if not event.is_set() and _generation.get(job_id) == expected:
+                    _launch(job_id)
+
+            timer = threading.Timer(delay, retry)
             timer.daemon = True
             timer.start()
         else:

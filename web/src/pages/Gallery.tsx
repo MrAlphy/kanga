@@ -41,6 +41,7 @@ export default function GalleryPage() {
   const remove = async (item: GalleryItem) => {
     if (!confirm(t("gallery.confirm_delete"))) return;
     await api.del(`/api/gallery/${item.id}`).catch(fail);
+    setSelected((ids) => ids.filter((id) => id !== item.id));
     setOpen(null); load();
   };
 

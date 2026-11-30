@@ -124,7 +124,7 @@ def _num(value: Any) -> float:
     return float(value) if isinstance(value, (int, float)) else 0.0
 
 
-_meta_cache: dict[tuple[str, int, float], dict[str, Any]] = {}
+_meta_cache: dict[tuple[str, int, float], dict[str, Any]] = {}  # (path, size of all parts, mtime)
 
 
 def read_metadata(path: Path | str) -> dict[str, Any]:
@@ -132,7 +132,7 @@ def read_metadata(path: Path | str) -> dict[str, Any]:
     Cached per file (path, size, mtime): headers are large and USB sticks are slow."""
     try:
         stat = Path(path).stat()
-        key = (str(path), stat.st_size, stat.st_mtime)
+        key = (str(path), total_size(Path(path)), stat.st_mtime)
     except OSError:
         key = None
     if key and key in _meta_cache:
@@ -148,15 +148,24 @@ def read_metadata(path: Path | str) -> dict[str, Any]:
     return meta
 
 
-def total_size(path: Path) -> int:
-    """Size of a model on disk; for split models (name-00001-of-00003.gguf)
-    the sum of every part, since llama.cpp loads them together."""
-    match = re.search(r"-00001-of-(\d{5})\.gguf$", path.name)
+def split_parts(path: Path) -> list[Path]:
+    """Every part of a split model (name-00001-of-00003.gguf), or just ``path``."""
+    match = re.search(r"-\d{5}-of-(\d{5})\.gguf$", path.name)
     if not match:
-        return path.stat().st_size
+        return [path]
     stem = path.name[: match.start()]
-    parts = [path.with_name(f"{stem}-{i:05d}-of-{match.group(1)}.gguf") for i in range(1, int(match.group(1)) + 1)]
-    return sum(p.stat().st_size for p in parts if p.exists())
+    return [path.with_name(f"{stem}-{i:05d}-of-{match.group(1)}.gguf") for i in range(1, int(match.group(1)) + 1)]
+
+
+def complete(path: Path) -> bool:
+    """All parts of a (split) model are on the drive."""
+    return all(p.is_file() for p in split_parts(path))
+
+
+def total_size(path: Path) -> int:
+    """Size of a model on disk; for split models the sum of every part,
+    since llama.cpp loads them together."""
+    return sum(p.stat().st_size for p in split_parts(path) if p.exists())
 
 
 # Architectures whose sliding-window layers interleave with full-attention

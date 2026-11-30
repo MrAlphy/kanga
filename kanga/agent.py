@@ -597,6 +597,9 @@ def run(messages: list[dict[str, Any]], options: dict[str, Any] | None = None) -
                 form = _form(args)
                 step["ok"] = True
                 steps.append(step)
+                if not form["questions"]:  # a malformed form: keep the model's own words instead of a blank answer
+                    yield {"answer": form["intro"] or reply.get("content") or "", "steps": steps}
+                    return
                 yield {"answer": form["intro"], "steps": steps, "form": form}
                 return
             signature = (name, json.dumps(args, sort_keys=True))

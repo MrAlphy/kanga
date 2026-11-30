@@ -126,6 +126,9 @@ export default function ChatPage() {
     } catch (e) { fail(e); return null; }
   };
 
+  const streaming = useRef("");  // the chat an answer is streaming into
+  const currentRef = useRef(current);
+  currentRef.current = current;
   const handleEvent = (event: StreamEvent, chatId: string) => {
     switch (event.type) {
       case "status": setPhase(event.key || ""); break;
@@ -162,8 +165,10 @@ export default function ChatPage() {
     } else {
       setCurrent({ ...chat, messages: chat.messages.slice(0, chat.messages.map((m) => m.role).lastIndexOf("user") + 1) });
     }
-    const sending = attachments;
-    setInput(""); setAttachments([]); setBusy(true); setDraft(""); setModelDraft(""); setLiveSteps([]); setPhase("chat.thinking");
+    const sending = regenerate ? [] : attachments;
+    if (!regenerate) { setInput(""); setAttachments([]); }  // Regenerate / Retry keep what is being typed
+    streaming.current = chatId;
+    setBusy(true); setDraft(""); setModelDraft(""); setLiveSteps([]); setPhase("chat.thinking");
     abort.current = new AbortController();
     try {
       await api.stream(`/api/chats/${chatId}/send`, { content, attachments: sending, translate: bridge, regenerate,
@@ -173,7 +178,9 @@ export default function ChatPage() {
       if (!(e instanceof DOMException && e.name === "AbortError")) fail(e);
     } finally {
       setBusy(false); setPhase(""); setDraft(""); setModelDraft(""); setLiveSteps([]); setAgentProgress(null); abort.current = null;
-      open(chatId); loadList();
+      streaming.current = "";
+      if (currentRef.current?.id === chatId) open(chatId);  // do not pull the user back from another chat
+      loadList();
     }
   };
 
@@ -353,7 +360,7 @@ export default function ChatPage() {
                 <button className="btn sm" onClick={() => send(true)}><RefreshCw size={14} />{t("chat.retry")}</button>
               </div>
             ) : null}
-            {busy && (
+            {busy && current?.id === streaming.current && (
               <div className="msg assistant">
                 <div className="avatar">K</div>
                 <div className="body">

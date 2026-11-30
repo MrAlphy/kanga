@@ -108,8 +108,8 @@ def local_models() -> list[dict[str, Any]]:
     if not paths.LLM_DIR.is_dir():
         return out
     for file in paths.LLM_DIR.rglob("*.gguf"):
-        if re.search(r"-0000[2-9]-of-\d+\.gguf$", file.name):
-            continue
+        if re.search(r"-0000[2-9]-of-\d+\.gguf$", file.name) or not gguf.complete(file):
+            continue  # later parts of a split model, or a split model still downloading
         meta = gguf.read_metadata(file)
         if not meta or not gguf.is_chat_model(file, meta):
             continue
@@ -272,6 +272,9 @@ def start(model_id: str = "", wait: float = 300) -> dict[str, Any]:
         gpu.make_room_for("llm")
         info = plan_for(model_id, live=True)  # measured free VRAM, after the old model was unloaded
         plan = optimizer.Plan(**info["plan"])
+        if not plan.fits:  # would not fit even with layers in system RAM ("-c 0" would mean the full context)
+            _state["error"] = "llm.oom"
+            return {"ok": False, "reason": "oom"}
         port = procs.free_port(8181)
         cmd = [str(exe), "-m", str(path), "--host", "127.0.0.1", "--port", str(port), "-np", "1",
                "--reasoning", "off", "--no-webui", "--jinja", "--alias", path.stem, "--fit", "on",
@@ -348,6 +351,9 @@ def endpoint(cap: str = "chat") -> tuple[str, dict[str, str], str]:
     from .. import cloud
 
     if is_local(cap):
+        # the model that is already loaded (e.g. one the user just loaded on the Models page) keeps serving
+        if _proc and _proc.poll() is None and _state["model"] and not _state.get("loading")                 and procs.healthy(f"http://127.0.0.1:{_state['port']}/health"):
+            return base_url(), {}, Path(_state["model"]).stem
         result = start()
         if not result.get("ok"):
             raise Unavailable(f"llm.{result.get('reason')}", str(result.get("detail", "")))

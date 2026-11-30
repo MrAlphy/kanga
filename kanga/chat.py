@@ -275,11 +275,22 @@ def send(chat_id: str, content: str, attachments: list[dict[str, Any]] | None = 
             threading.Thread(target=summarise, args=(chat["id"],), name="summary", daemon=True).start()
         yield _event("done", stats={k: stats.get(k) for k in ("tps", "ttft", "usage", "model")})
     except llm.Unavailable as exc:
-        store.save_chat(chat)
+        _save_after_error(chat, regenerate)
         yield _event("error", key=f"error.{exc.reason}", detail=exc.detail)
     except Exception as exc:  # noqa: BLE001
-        store.save_chat(chat)
+        _save_after_error(chat, regenerate)
         yield _event("error", key="error.generic", detail=f"{type(exc).__name__}: {exc}"[:300])
+
+
+def _save_after_error(chat: dict[str, Any], regenerate: bool) -> None:
+    """A failed regenerate keeps the previous answer (nothing is saved); a failed
+    new message keeps the user's message. Never raise from here (e.g. vault locked)."""
+    if regenerate:
+        return
+    try:
+        store.save_chat(chat)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _translate_form(form: dict[str, Any], target: str) -> dict[str, Any]:

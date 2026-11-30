@@ -358,3 +358,27 @@ def test_deepgram_and_elevenlabs_speech(monkeypatch):
     reply[0] = ({"text": "selam", "language_code": "tr"},)
     assert providers.stt(b"RIFF", cap="stt")["text"] == "selam"
     assert sent[-1][0].endswith("/speech-to-text")
+
+
+def test_split_model_parts_and_completeness(tmp_path):
+    first = tmp_path / "big-00001-of-00003.gguf"
+    first.write_bytes(b"x" * 10)
+    (tmp_path / "big-00002-of-00003.gguf").write_bytes(b"y" * 20)
+    assert [p.name for p in gguf.split_parts(first)] == [f"big-0000{i}-of-00003.gguf" for i in (1, 2, 3)]
+    assert not gguf.complete(first) and gguf.total_size(first) == 30
+    (tmp_path / "big-00003-of-00003.gguf").write_bytes(b"z" * 5)
+    assert gguf.complete(first) and gguf.total_size(first) == 35
+    single = tmp_path / "small.gguf"
+    single.write_bytes(b"s")
+    assert gguf.split_parts(single) == [single] and gguf.complete(single)
+
+
+def test_failed_regenerate_keeps_the_previous_answer(monkeypatch):
+    from kanga import chat
+
+    saved = []
+    monkeypatch.setattr(chat.store, "save_chat", lambda c: saved.append(c))
+    chat._save_after_error({"messages": []}, regenerate=True)
+    assert saved == []
+    chat._save_after_error({"messages": [1]}, regenerate=False)
+    assert saved == [{"messages": [1]}]

@@ -26,6 +26,7 @@ from . import (
     cloud,
     documents,
     downloads,
+    gguf,
     hardware,
     hub,
     keys,
@@ -113,8 +114,15 @@ async def _llm_unavailable(_: Request, exc: llm.Unavailable):
     return JSONResponse({"error": exc.reason, "detail": exc.detail}, status_code=409)
 
 
+def _alive(generator):
+    """A long answer or agent run counts as activity: the vault must not auto-lock in the middle of it."""
+    for chunk in generator:
+        vault.touch()
+        yield chunk
+
+
 def _ndjson(generator) -> StreamingResponse:
-    return StreamingResponse(generator, media_type="application/x-ndjson",
+    return StreamingResponse(_alive(generator), media_type="application/x-ndjson",
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
@@ -417,7 +425,8 @@ def llm_delete(id: str = Query(...)) -> dict:
         raise ApiError("llm.not_found", 404)
     if llm.state()["model"] == id:
         llm.stop()
-    path.unlink()
+    for part in gguf.split_parts(path):  # a split model: every part, not just the first
+        part.unlink(missing_ok=True)
     projector = llm.find_projector(path) if path.parent.exists() else None
     remaining = [p for p in path.parent.glob("*.gguf") if p != projector]
     if projector and not remaining:
@@ -765,7 +774,10 @@ def gallery_export(payload: dict = Body(...)) -> Response:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as bundle:
         for item_id in payload.get("ids") or []:
-            meta = store.get_item(item_id)
+            try:
+                meta = store.get_item(item_id)
+            except (FileNotFoundError, ValueError):
+                continue  # deleted meanwhile
             for name in meta.get("files", []):
                 bundle.writestr(f"{item_id}/{name}", store.item_file(item_id, name))
             bundle.writestr(f"{item_id}/meta.json", json.dumps(meta, ensure_ascii=False, indent=1))

@@ -27,6 +27,7 @@ SKIP_TAGS = {"script", "style", "noscript", "svg", "nav", "footer", "header", "a
              "template", "select", "option"}
 BLOCK_TAGS = {"p", "div", "section", "article", "main", "li", "ul", "ol", "table", "tr", "br", "h1", "h2", "h3",
               "h4", "h5", "h6", "blockquote", "pre", "dd", "dt", "figcaption"}
+MAX_PAGE = 4 * 1024 * 1024  # bytes read from one page
 SKIP_HOSTS = ("youtube.com", "youtu.be", "facebook.com", "instagram.com", "tiktok.com", "x.com", "twitter.com",
               "pinterest.", "linkedin.com")
 
@@ -111,14 +112,23 @@ def fetch(url: str, timeout: float = 20) -> dict[str, Any]:
     """Download a page and return {url, title, text, links}. Raises on HTTP errors."""
     if not re.match(r"^https?://", url):
         url = "https://" + url
+    # stream: decide from the headers first, so a link to a video or an ISO is never downloaded
     response = requests.get(url, timeout=timeout, headers={"User-Agent": UA, "Accept-Language": "en,tr;q=0.8,*;q=0.5"},
-                            allow_redirects=True)
+                            allow_redirects=True, stream=True)
     response.raise_for_status()
     kind = response.headers.get("content-type", "")
-    if "html" not in kind and "xml" not in kind:
-        if kind.startswith("text/") or "json" in kind:
-            return {"url": response.url, "title": url, "text": response.text[:20000], "links": []}
+    if "html" not in kind and "xml" not in kind and not kind.startswith("text/") and "json" not in kind:
+        response.close()
         raise ValueError(f"not a web page ({kind or 'unknown type'})")
+    body = b""
+    for block in response.iter_content(65536):
+        body += block
+        if len(body) > MAX_PAGE:
+            break
+    response.close()
+    response._content = body  # let .text decode what was read
+    if "html" not in kind and "xml" not in kind:
+        return {"url": response.url, "title": url, "text": response.text[:20000], "links": []}
     if not response.encoding or response.encoding.lower() == "iso-8859-1":
         response.encoding = response.apparent_encoding or "utf-8"
     parser = _Extractor(response.url)
@@ -170,21 +180,22 @@ def research(question: str, search: Any, pages: int = 3, per_page: int = 1800) -
     wanted = _terms(question)
     read: dict[int, tuple[str, str, str, float]] = {}
     candidates = urls[:pages + 2]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(candidates)) as pool:
-        futures = {pool.submit(fetch, url, 15): rank for rank, (_, url, _) in enumerate(candidates)}
-        try:
-            for future in concurrent.futures.as_completed(futures, timeout=35):
-                rank = futures[future]
-                title, url, snippet = candidates[rank]
-                try:
-                    text = best_passages(future.result()["text"], question, per_page)
-                except Exception:  # noqa: BLE001 - a failing site just drops out
-                    text = snippet
-                relevance = len(wanted & _terms(text)) / max(len(wanted), 1)
-                if text.strip():
-                    read[rank] = (title, url, text.strip(), relevance)
-        except concurrent.futures.TimeoutError:
-            pass  # use whatever arrived in time
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(candidates))
+    futures = {pool.submit(fetch, url, 15): rank for rank, (_, url, _) in enumerate(candidates)}
+    try:
+        for future in concurrent.futures.as_completed(futures, timeout=35):
+            rank = futures[future]
+            title, url, snippet = candidates[rank]
+            try:
+                text = best_passages(future.result()["text"], question, per_page)
+            except Exception:  # noqa: BLE001 - a failing site just drops out
+                text = snippet
+            relevance = len(wanted & _terms(text)) / max(len(wanted), 1)
+            if text.strip():
+                read[rank] = (title, url, text.strip(), relevance)
+    except concurrent.futures.TimeoutError:
+        pass  # use whatever arrived in time
+    pool.shutdown(wait=False, cancel_futures=True)  # slow sites must not hold the answer back
     # keep the search ranking, but drop pages that turned out to be off-topic
     ordered = [read[r] for r in sorted(read)]
     best = max((r[3] for r in ordered), default=0)
