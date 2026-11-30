@@ -251,6 +251,21 @@ def start(model_id: str = "", wait: float = 300) -> dict[str, Any]:
         if _proc and _proc.poll() is None and _state["model"] == model_id \
                 and procs.healthy(f"http://127.0.0.1:{_state['port']}/health"):
             return {"ok": True, **state()}
+        joining = bool(_proc and _proc.poll() is None and _state["model"] == model_id and _state.get("loading"))
+    if joining:
+        # Another request is already loading this model: wait for it instead of restarting it.
+        proc, port = _proc, _state["port"]
+        deadline = time.time() + wait
+        while time.time() < deadline and proc is _proc and proc.poll() is None:
+            if procs.healthy(f"http://127.0.0.1:{port}/health"):
+                return {"ok": True, **state(), "running": True, "loading": False}
+            time.sleep(0.4)
+        if proc is _proc and proc.poll() is None:
+            return {"ok": False, "reason": "timeout"}
+    with _lock:
+        if _proc and _proc.poll() is None and _state["model"] == model_id \
+                and procs.healthy(f"http://127.0.0.1:{_state['port']}/health"):
+            return {"ok": True, **state()}
         stop()
         from . import gpu
 
@@ -272,11 +287,13 @@ def start(model_id: str = "", wait: float = 300) -> dict[str, Any]:
         log.lines.clear()
         log.lines.append("$ " + " ".join(cmd))
         _state.update(model=model_id, port=port, plan=plan.to_dict(), error="", loading=True)
-        _proc = procs.spawn(cmd, exe.parent, log)
+        _proc = proc = procs.spawn(cmd, exe.parent, log)
     try:
         deadline = time.time() + wait
         while time.time() < deadline:
-            if _proc.poll() is not None:
+            if _proc is not proc:  # stopped meanwhile (the GPU went to the image engine)
+                return {"ok": False, "reason": "stopped"}
+            if proc.poll() is not None:
                 _state["error"] = diagnose(log.tail(80))
                 return {"ok": False, "reason": "exited", "detail": _state["error"], "log": log.tail(40)}
             if procs.healthy(f"http://127.0.0.1:{port}/health"):
@@ -285,7 +302,8 @@ def start(model_id: str = "", wait: float = 300) -> dict[str, Any]:
         _state["error"] = "timeout"
         return {"ok": False, "reason": "timeout"}
     finally:
-        _state["loading"] = False
+        if _proc is proc or _proc is None:
+            _state["loading"] = False
 
 
 def diagnose(lines: list[str]) -> str:

@@ -19,7 +19,7 @@ export function PlanBadges({ plan }: { plan: Plan }) {
   return (
     <span className="row" style={{ gap: 5 }}>
       <span className={`tag ${kind}`}>{t(`fit.${plan.fits ? plan.device : "too_big"}`)}</span>
-      <span className="tag">{fmtCtx(plan.ctx)} {t("models.ctx")}</span>
+      {plan.ctx > 0 && <span className="tag">{fmtCtx(plan.ctx)} {t("models.ctx")}</span>}
       <span className="tag">KV {plan.cache_type.toUpperCase()}</span>
     </span>
   );

@@ -234,19 +234,39 @@ def _plan(meta: dict[str, Any], profile: str, hw: hardware.Hardware | None, ctx_
                         round(weights, 2), round(kv, 2), round(total, 2), limit, True, note)
 
     # Does not fit on the GPU: offload part of the layers to system RAM.
+    # KV of the layers on the CPU lives in RAM, so VRAM + RAM together bound the
+    # context; long prompts are slow on the CPU, hence the 64K ceiling.
     ram_limit = max(info["ram_gb"] * 0.6, 2.0)
-    ctx = min(cap, max(rules["floor"] // 2, 8192))
     cache = "q8_0"
-    kv = kv_bytes_per_token(meta, cache) * ctx / GB
-    total = weights + kv + compute_overhead_gb(meta, ctx)
+    pool = limit + ram_limit - weights
+    per = kv_bytes_per_token(meta, cache)
+
+    def need(n: int) -> float:
+        return n * per / GB + compute_overhead_gb(meta, n) + kv_fixed_gb(meta, cache)
+
+    want = min(cap, 65536)
+    if per <= 0 or need(want) <= pool * 0.9:
+        ctx = want
+    else:
+        low, high = 0, want
+        while high - low > 256:
+            middle = (low + high) // 2
+            low, high = (middle, high) if need(middle) <= pool * 0.9 else (low, middle)
+        ctx = low
+    ctx = _round_ctx(ctx)
+    if ctx < 4096:  # nothing useful fits: report it as too big, with no context
+        ctx = 0
+    kv = per * ctx / GB + (kv_fixed_gb(meta, cache) if ctx else 0)
+    total = weights + kv + compute_overhead_gb(meta, max(ctx, 4096))
     layers = meta.get("layers") or 32
     if info["device"] == "gpu":
-        gpu_share = max(limit - kv - compute_overhead_gb(meta, ctx), 0) / max(weights, 0.01)
+        # each GPU layer brings its share of the KV cache along
+        gpu_share = max(limit - compute_overhead_gb(meta, max(ctx, 4096)), 0) / max(weights + kv, 0.01)
         gpu_layers = max(0, min(layers, int(layers * gpu_share)))
     else:
         gpu_layers = 0
-    fits = total <= limit + ram_limit
-    return Plan(_round_ctx(ctx), cache, True, gpu_layers, "partial" if gpu_layers else "cpu",
+    fits = bool(ctx) and total <= limit + ram_limit
+    return Plan(ctx, cache, True, gpu_layers, "partial" if gpu_layers else "cpu",
                 round(weights, 2), round(kv, 2), round(total, 2), limit, fits,
                 "partial_offload" if fits else "too_big")
 

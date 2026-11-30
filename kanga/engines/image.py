@@ -67,6 +67,17 @@ def start(wait: float = 60) -> dict[str, Any]:
     with _lock:
         if running():
             return {"ok": True}
+        loading = _proc is not None and _proc.poll() is None
+    if loading:  # another request is starting it: wait for that start instead of killing it
+        proc = _proc
+        deadline = time.time() + wait
+        while time.time() < deadline and proc is _proc and proc.poll() is None:
+            if procs.healthy(url("/sdcpp/v1/models/status"), 1.0):
+                return {"ok": True}
+            time.sleep(0.3)
+    with _lock:
+        if running():
+            return {"ok": True}
         stop()
         _port = procs.free_port(8282)
         cmd = [str(exe), "--listen-ip", "127.0.0.1", "--listen-port", str(_port),
@@ -74,10 +85,12 @@ def start(wait: float = 60) -> dict[str, Any]:
                "--no-media-view"]
         log.lines.clear()
         log.lines.append("$ " + " ".join(cmd))
-        _proc = procs.spawn(cmd, exe.parent, log)
+        _proc = proc = procs.spawn(cmd, exe.parent, log)
     deadline = time.time() + wait
     while time.time() < deadline:
-        if _proc.poll() is not None:
+        if _proc is not proc:  # stopped meanwhile (the GPU went to the chat model)
+            return {"ok": False, "reason": "stopped"}
+        if proc.poll() is not None:
             return {"ok": False, "reason": "exited", "log": log.tail(30)}
         if procs.healthy(url("/sdcpp/v1/models/status"), 1.0):
             return {"ok": True}

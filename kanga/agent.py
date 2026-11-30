@@ -33,7 +33,9 @@ SYSTEM = (
     "- The user gives a web address, or you need one page from the research sources -> read_url.\n"
     "- Only for clicking, typing into a site or pages that need JavaScript -> browser.\n"
     "- Weather -> weather. Maths -> calculator. Date/time -> current_time.\n"
-    "- Pictures -> generate_image (English prompt). Videos -> make_video. Read something aloud -> speak.\n"
+    "- Pictures -> generate_image: write the detailed English prompt yourself from whatever the user said, in any "
+    "language - never ask the user for an English or more detailed description. If there is no subject at all, "
+    "pick an appealing one. Videos -> make_video. Read something aloud -> speak.\n"
     "- The user's files -> search_gallery. This computer / AI models -> system_info. Keep text -> save_note.\n"
     "- Greetings, opinions, writing, translation, explanations you already know -> answer directly, no tool.\n"
     "- Important details missing (e.g. a video without a topic) -> ask_user with short multiple-choice "
@@ -298,6 +300,10 @@ def calculator(expression: str) -> str:
 def generate_image(prompt: str) -> str:
     from . import providers
 
+    if not providers.image_available():
+        return ("No image model is installed yet, so no picture was made. Tell the user plainly: open the "
+                "Image page and install an image model with one click (or pick a cloud image API in Settings), "
+                "then ask again. Do not ask them for a different description.")
     images = providers.image(prompt, 1024, 1024)
     ids = [providers.save_image(png, prompt, by="agent")["id"] for png in images]
     return "Image created: " + ", ".join(f"![{prompt[:40]}](/api/gallery/{i}/file/image.png)" for i in ids)
@@ -634,7 +640,9 @@ def _repeated(question: str, asked: list[set[str]]) -> bool:
 def _wants_details(user_text: str, reply: str) -> bool:
     """The user asked to create something and the model answered with a question instead of acting."""
     return bool(CREATE_WORDS.search(user_text)) and ("?" in reply or "؟" in reply or "？" in reply
-                                                    or re.search(r"belirt|söyle|please (tell|specify|let me know)", reply, re.I))
+                                                    or re.search(r"belirt|söyle|sağla|verin|açıkla|please (tell|specify|let me know|provide|describe|give)|"
+                                                              r"could you (provide|describe|tell)|provide (a|me|more)",
+                                                              reply, re.I))
 
 
 def _asks_questions(text: str) -> bool:
