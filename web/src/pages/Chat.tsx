@@ -98,9 +98,10 @@ export default function ChatPage() {
   const handledSub = useRef("");
   useEffect(() => {
     if (page !== "chat" || !sub || handledSub.current === sub) return;  // #/chat/<id> only, once per id
-    handledSub.current = sub;
     let task: { chat: string; content: string } | null = null;
     try { task = JSON.parse(sessionStorage.getItem(AGENT_TASK_KEY) || "null"); } catch { task = null; }
+    if (task && task.chat === sub && busy) return;  // another answer is streaming: start this task right after it
+    handledSub.current = sub;
     if (task && task.chat === sub) {
       try { sessionStorage.removeItem(AGENT_TASK_KEY); } catch { /* ignore */ }
       api.get<Chat>(`/api/chats/${sub}`).then((c) => { setCurrent(c); setAgentMode(true); send(false, task!.content, true, c); }).catch(fail);
@@ -108,7 +109,7 @@ export default function ChatPage() {
     }
     open(sub);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sub, open, page]);
+  }, [sub, open, page, busy]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [current?.messages.length, draft]);
 
   useEffect(() => {  // Ctrl+K > New chat (also when the page was not open yet)

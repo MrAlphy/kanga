@@ -43,6 +43,7 @@ _on_done: dict[str, Callable[[dict[str, Any]], None]] = {}
 # One writer per download: every start / resume / retry gets a new generation, and a
 # stale worker (an old retry timer, a pause/resume race) exits instead of writing too.
 _generation: dict[str, int] = {}
+_discard: set[str] = set()  # cancelled downloads whose .part file the worker removes once it is closed
 _workers: dict[str, threading.Thread] = {}
 
 
@@ -221,8 +222,12 @@ def cancel(job_id: str, *, discard: bool = True) -> bool:
         event = _cancel.get(job_id)
         if event:
             event.set()
-        if job["status"] in {"paused", "error", "queued"}:
+        if not discard:
+            job["status"] = "paused"
+        elif job["status"] in {"paused", "error", "queued", "running", "verifying"}:
             job["status"] = "cancelled"
+        if discard:
+            _discard.add(job_id)
     if discard:
         part = Path(job["target"] + ".part")
         for _ in range(20):  # the worker may still hold the handle for a moment
@@ -236,7 +241,7 @@ def cancel(job_id: str, *, discard: bool = True) -> bool:
 
 
 def pause(job_id: str) -> bool:
-    return cancel(job_id, discard=False) and _set(job_id, status="paused")
+    return cancel(job_id, discard=False)
 
 
 def remove(job_id: str) -> bool:
@@ -263,6 +268,8 @@ def _sha256(path: Path, job_id: str) -> str:
     done = 0
     with open(path, "rb") as handle:
         while chunk := handle.read(CHUNK * 4):
+            if _cancel.get(job_id) and _cancel[job_id].is_set():
+                raise InterruptedError
             digest.update(chunk)
             done += len(chunk)
             _set(job_id, percent=round(done * 100 / total, 1))
@@ -364,4 +371,13 @@ def _run(job_id: str, generation: int = 0) -> None:
         _set(job_id, status="error", error=str(exc)[:300], speed=0.0)
     finally:
         slot.release()
+        if job_id in _discard:  # cancelled: the writer is closed now, so the part file can go
+            _discard.discard(job_id)
+            part_file = Path(str((get(job_id) or {}).get("target", "")) + ".part")
+            for _ in range(50):
+                try:
+                    part_file.unlink(missing_ok=True)
+                    break
+                except OSError:
+                    time.sleep(0.2)
         _persist()

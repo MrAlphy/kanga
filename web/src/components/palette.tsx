@@ -102,6 +102,8 @@ export function CommandPalette() {
   );
 }
 
+let originalTitle: string | null = null;
+
 /** A soft two-note chime and a ✓ in the window title: something long just finished. */
 export function celebrate(message: string) {
   try {
@@ -121,9 +123,15 @@ export function celebrate(message: string) {
     setTimeout(() => ctx.close(), 1200);
   } catch { /* no audio device */ }
   if (document.hidden || !document.hasFocus()) {
-    const title = document.title;
+    if (originalTitle === null) {
+      originalTitle = document.title;
+      const restore = () => {
+        if (originalTitle !== null) document.title = originalTitle;
+        originalTitle = null;
+        window.removeEventListener("focus", restore);
+      };
+      window.addEventListener("focus", restore);
+    }
     document.title = `✓ ${message}`;
-    const restore = () => { document.title = title; window.removeEventListener("focus", restore); };
-    window.addEventListener("focus", restore);
   }
 }

@@ -352,7 +352,10 @@ def endpoint(cap: str = "chat") -> tuple[str, dict[str, str], str]:
 
     if is_local(cap):
         # the model that is already loaded (e.g. one the user just loaded on the Models page) keeps serving
-        if _proc and _proc.poll() is None and _state["model"] and not _state.get("loading")                 and procs.healthy(f"http://127.0.0.1:{_state['port']}/health"):
+        chosen = settings.load()["llm_model"]  # a model picked in Settings since then takes over
+        if _proc and _proc.poll() is None and _state["model"] and not _state.get("loading") \
+                and (not chosen or chosen == _state["model"]) \
+                and procs.healthy(f"http://127.0.0.1:{_state['port']}/health"):
             return base_url(), {}, Path(_state["model"]).stem
         result = start()
         if not result.get("ok"):

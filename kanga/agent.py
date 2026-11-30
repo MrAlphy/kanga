@@ -693,7 +693,12 @@ def _asks_questions(text: str) -> bool:
 
 def _form(args: dict[str, Any]) -> dict[str, Any]:
     questions = []
-    for index, raw in enumerate(args.get("questions") or []):
+    raw_questions = args.get("questions") or []
+    if isinstance(raw_questions, str):
+        raw_questions = [q for q in re.split(r"\n+|(?<=\?)\s+", raw_questions) if q.strip()]
+    for index, raw in enumerate(raw_questions):
+        if isinstance(raw, str):  # small models often send just the question text
+            raw = {"question": raw.strip(), "options": []}
         if not isinstance(raw, dict) or not str(raw.get("question") or "").strip():
             continue
         options = [str(o)[:80] for o in (raw.get("options") or []) if str(o).strip()][:6]
