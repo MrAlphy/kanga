@@ -79,7 +79,7 @@ const az: Record<string, string> = {
   "models.installed": "Bu diskdə", "models.none": "Hələ model yoxdur - aşağıdan tövsiyə olunanı quraşdırın.",
   "models.vision": "şəkilləri görür", "models.active": "aktiv", "models.trained_ctx": "{ctx} üçün öyrədilib",
   "models.load": "Yüklə", "models.loaded": "Model yükləndi.", "models.stop": "Dayandır", "models.confirm_delete": "Bu model diskdən silinsin?",
-  "models.picks": "Bu kompüter üçün Kanga seçimləri", "models.best_for_you": "Sizin üçün ən yaxşısı", "models.one_click": "Quraşdır", "models.one_click_hint": "Bu kompüter üçün ən uyğun faylı birbaşa diskə endirir", "models.files": "Fayllar",
+  "models.picks": "Bu kompüter üçün Kanga seçimləri", "models.best_for_you": "Sizin üçün ən yaxşısı", "models.one_click": "Quraşdır", "models.one_click_hint": "Bu kompüter üçün ən uyğun faylı birbaşa diskə endirir", "models.show_all": "Hamısını göstər ({n})", "models.files": "Fayllar",
   "models.moe": "{total}B MoE ({active}B aktiv)", "models.hf": "Bütün Hugging Face",
   "models.hf_placeholder": "GGUF modelləri axtarın, məs. qwen, gemma, llama, mistral…", "models.layers": "layer",
   "models.hybrid": "hibrid diqqət", "models.quality": "keyfiyyət", "models.engine": "Mühərrik", "models.running": "İşləyir",

@@ -79,7 +79,7 @@ const ur: Record<string, string> = {
   "models.installed": "اس ڈرائیو پر", "models.none": "ابھی کوئی ماڈل نہیں - نیچے سے کوئی تجویز کردہ ماڈل انسٹال کریں۔",
   "models.vision": "تصاویر دیکھتا ہے", "models.active": "فعال", "models.trained_ctx": "{ctx} کے لیے تربیت یافتہ",
   "models.load": "لوڈ کریں", "models.loaded": "ماڈل لوڈ ہو گیا۔", "models.stop": "روکیں", "models.confirm_delete": "یہ ماڈل ڈرائیو سے حذف کریں؟",
-  "models.picks": "اس کمپیوٹر کے لیے Kanga کی تجاویز", "models.best_for_you": "آپ کے لیے بہترین", "models.one_click": "انسٹال کریں", "models.one_click_hint": "اس PC کے لیے بہترین فائل براہِ راست ڈرائیو پر ڈاؤن لوڈ کرتا ہے", "models.files": "فائلیں",
+  "models.picks": "اس کمپیوٹر کے لیے Kanga کی تجاویز", "models.best_for_you": "آپ کے لیے بہترین", "models.one_click": "انسٹال کریں", "models.one_click_hint": "اس PC کے لیے بہترین فائل براہِ راست ڈرائیو پر ڈاؤن لوڈ کرتا ہے", "models.show_all": "سب دکھائیں ({n})", "models.files": "فائلیں",
   "models.moe": "{total}B MoE ({active}B فعال)", "models.hf": "پورا Hugging Face",
   "models.hf_placeholder": "GGUF ماڈلز تلاش کریں، جیسے qwen، gemma، llama، mistral…", "models.layers": "پرتیں",
   "models.hybrid": "ہائبرڈ اٹینشن", "models.quality": "معیار", "models.engine": "انجن", "models.running": "چل رہا ہے",

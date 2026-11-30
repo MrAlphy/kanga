@@ -79,7 +79,7 @@ const cs: Record<string, string> = {
   "models.installed": "Na tomto disku", "models.none": "Zatím žádné modely – níže nainstalujte některý z doporučených.",
   "models.vision": "vidí obrázky", "models.active": "aktivní", "models.trained_ctx": "trénován na {ctx}",
   "models.load": "Načíst", "models.loaded": "Model načten.", "models.stop": "Zastavit", "models.confirm_delete": "Smazat tento model z disku?",
-  "models.picks": "Tipy Kangy pro tento počítač", "models.best_for_you": "Nejlepší pro vás", "models.one_click": "Nainstalovat", "models.one_click_hint": "Stáhne nejvhodnější soubor pro tento počítač přímo na disk", "models.files": "Soubory",
+  "models.picks": "Tipy Kangy pro tento počítač", "models.best_for_you": "Nejlepší pro vás", "models.one_click": "Nainstalovat", "models.one_click_hint": "Stáhne nejvhodnější soubor pro tento počítač přímo na disk", "models.show_all": "Zobrazit vše ({n})", "models.files": "Soubory",
   "models.moe": "{total}B MoE ({active}B aktivních)", "models.hf": "Celý Hugging Face",
   "models.hf_placeholder": "Hledat modely GGUF, např. qwen, gemma, llama, mistral…", "models.layers": "vrstev",
   "models.hybrid": "hybridní pozornost", "models.quality": "kvalita", "models.engine": "Engine", "models.running": "Běží",

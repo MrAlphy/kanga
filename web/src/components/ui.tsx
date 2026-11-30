@@ -85,7 +85,7 @@ export function DownloadRow({ job }: { job: Job }) {
 /** The translation bridge toggle: user language <-> model language. */
 export function BridgeToggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   const { prefs, t, lang } = useStore();
-  if (!prefs) return null;
+  if (!prefs || prefs.user_language === prefs.model_language) return null; // nothing to translate
   return (
     <button className={`chip ${value ? "on" : ""}`} onClick={() => onChange(!value)} title={t("bridge.hint")}>
       <ArrowLeftRight size={13} />

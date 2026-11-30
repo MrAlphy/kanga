@@ -79,7 +79,7 @@ const sv: Record<string, string> = {
   "models.installed": "På den här enheten", "models.none": "Inga modeller ännu - installera en rekommenderad nedan.",
   "models.vision": "ser bilder", "models.active": "aktiv", "models.trained_ctx": "tränad för {ctx}",
   "models.load": "Ladda", "models.loaded": "Modellen är laddad.", "models.stop": "Stoppa", "models.confirm_delete": "Ta bort modellen från enheten?",
-  "models.picks": "Kangas val för den här datorn", "models.best_for_you": "Bäst för dig", "models.one_click": "Installera", "models.one_click_hint": "Laddar ner den bästa filen för den här datorn direkt till enheten", "models.files": "Filer",
+  "models.picks": "Kangas val för den här datorn", "models.best_for_you": "Bäst för dig", "models.one_click": "Installera", "models.one_click_hint": "Laddar ner den bästa filen för den här datorn direkt till enheten", "models.show_all": "Visa alla ({n})", "models.files": "Filer",
   "models.moe": "{total}B MoE ({active}B aktiva)", "models.hf": "Hela Hugging Face",
   "models.hf_placeholder": "Sök GGUF-modeller, t.ex. qwen, gemma, llama, mistral…", "models.layers": "lager",
   "models.hybrid": "hybriduppmärksamhet", "models.quality": "kvalitet", "models.engine": "Motor", "models.running": "Körs",

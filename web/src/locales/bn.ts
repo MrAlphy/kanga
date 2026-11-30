@@ -79,7 +79,7 @@ const bn: Record<string, string> = {
   "models.installed": "এই ড্রাইভে", "models.none": "এখনও কোনো মডেল নেই - নিচের প্রস্তাবিতগুলো থেকে একটি ইনস্টল করুন।",
   "models.vision": "ছবি দেখতে পারে", "models.active": "সক্রিয়", "models.trained_ctx": "{ctx}-এর জন্য প্রশিক্ষিত",
   "models.load": "লোড", "models.loaded": "মডেল লোড হয়েছে।", "models.stop": "থামান", "models.confirm_delete": "ড্রাইভ থেকে এই মডেলটি মুছবেন?",
-  "models.picks": "এই কম্পিউটারের জন্য Kanga-র বাছাই", "models.best_for_you": "আপনার জন্য সেরা", "models.one_click": "ইনস্টল", "models.one_click_hint": "এই পিসির জন্য সেরা ফাইলটি সরাসরি ড্রাইভে ডাউনলোড করে", "models.files": "ফাইল",
+  "models.picks": "এই কম্পিউটারের জন্য Kanga-র বাছাই", "models.best_for_you": "আপনার জন্য সেরা", "models.one_click": "ইনস্টল", "models.one_click_hint": "এই পিসির জন্য সেরা ফাইলটি সরাসরি ড্রাইভে ডাউনলোড করে", "models.show_all": "সব দেখান ({n})", "models.files": "ফাইল",
   "models.moe": "{total}B MoE ({active}B সক্রিয়)", "models.hf": "পুরো Hugging Face",
   "models.hf_placeholder": "GGUF মডেল খুঁজুন, যেমন qwen, gemma, llama, mistral…", "models.layers": "লেয়ার",
   "models.hybrid": "হাইব্রিড অ্যাটেনশন", "models.quality": "মান", "models.engine": "ইঞ্জিন", "models.running": "চলছে",

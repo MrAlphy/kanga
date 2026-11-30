@@ -79,7 +79,7 @@ const uk: Record<string, string> = {
   "models.installed": "На цьому диску", "models.none": "Моделей ще немає - встановіть рекомендовану нижче.",
   "models.vision": "бачить зображення", "models.active": "активна", "models.trained_ctx": "навчена на {ctx}",
   "models.load": "Завантажити", "models.loaded": "Модель завантажено.", "models.stop": "Зупинити", "models.confirm_delete": "Видалити цю модель з диска?",
-  "models.picks": "Вибір Kanga для цього комп'ютера", "models.best_for_you": "Найкраще для вас", "models.one_click": "Встановити", "models.one_click_hint": "Завантажує оптимальний для цього ПК файл прямо на диск", "models.files": "Файли",
+  "models.picks": "Вибір Kanga для цього комп'ютера", "models.best_for_you": "Найкраще для вас", "models.one_click": "Встановити", "models.one_click_hint": "Завантажує оптимальний для цього ПК файл прямо на диск", "models.show_all": "Показати всі ({n})", "models.files": "Файли",
   "models.moe": "{total}B MoE ({active}B активних)", "models.hf": "Увесь Hugging Face",
   "models.hf_placeholder": "Пошук моделей GGUF, наприклад qwen, gemma, llama, mistral…", "models.layers": "шарів",
   "models.hybrid": "гібридна увага", "models.quality": "якість", "models.engine": "Рушій", "models.running": "Працює",

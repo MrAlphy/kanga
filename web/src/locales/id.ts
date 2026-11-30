@@ -79,7 +79,7 @@ const id: Record<string, string> = {
   "models.installed": "Di drive ini", "models.none": "Belum ada model - pasang yang direkomendasikan di bawah.",
   "models.vision": "bisa melihat gambar", "models.active": "aktif", "models.trained_ctx": "dilatih untuk {ctx}",
   "models.load": "Muat", "models.loaded": "Model dimuat.", "models.stop": "Berhenti", "models.confirm_delete": "Hapus model ini dari drive?",
-  "models.picks": "Pilihan Kanga untuk komputer ini", "models.best_for_you": "Terbaik untuk Anda", "models.one_click": "Pasang", "models.one_click_hint": "Mengunduh file terbaik untuk PC ini langsung ke drive", "models.files": "File",
+  "models.picks": "Pilihan Kanga untuk komputer ini", "models.best_for_you": "Terbaik untuk Anda", "models.one_click": "Pasang", "models.one_click_hint": "Mengunduh file terbaik untuk PC ini langsung ke drive", "models.show_all": "Tampilkan semua ({n})", "models.files": "File",
   "models.moe": "{total}B MoE ({active}B aktif)", "models.hf": "Seluruh Hugging Face",
   "models.hf_placeholder": "Cari model GGUF, mis. qwen, gemma, llama, mistral…", "models.layers": "lapisan",
   "models.hybrid": "atensi hibrida", "models.quality": "kualitas", "models.engine": "Mesin", "models.running": "Berjalan",

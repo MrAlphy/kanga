@@ -3,7 +3,7 @@ import {
   Pin, RefreshCw, Search, Square, Trash2, Volume2, X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, fileToDataUrl, fmtCtx } from "../api";
+import { api, ApiError, fileToDataUrl } from "../api";
 import type { AgentForm, AgentStep, Chat, Message, StreamEvent } from "../api";
 import { Recorder } from "../audio";
 import { Markdown } from "../components/Markdown";
@@ -231,7 +231,6 @@ export default function ChatPage() {
   };
 
   const visible = useMemo(() => chats.filter((c) => !filter || (c.title || "").toLowerCase().includes(filter.toLowerCase())), [chats, filter]);
-  const ctx = llm?.plan?.ctx;
   const lastAssistant = current?.messages.map((m) => m.role).lastIndexOf("assistant") ?? -1;
   const chatEngine = prefs?.engines?.chat;
   const noBrain = chatEngine?.mode === "local" && (status?.models ?? 0) === 0;
@@ -275,7 +274,6 @@ export default function ChatPage() {
           <button className="chip" onClick={() => go("models")} title={t("chat.brain")}>
             <span className={`dot ${llm?.loading ? "warn pulse" : llm?.running ? "ok" : ""}`} />
             {chatEngine && chatEngine.mode !== "local" ? `☁ ${chatEngine.model || chatEngine.provider}` : llm?.model ? llm.model.split("/").pop()?.replace(/\.gguf$/i, "") : t("brain.idle")}
-            {ctx ? <span className="faint">{fmtCtx(ctx)}</span> : null}
           </button>
           {current && (
             <>
@@ -396,7 +394,6 @@ export default function ChatPage() {
                 <button className={`btn sm ${agentMode ? "primary" : "ghost"}`} title={t("chat.agent_hint")} onClick={() => setAgentMode((v) => !v)}><Bot size={15} />{t("chat.agent")}</button>
                 {agentMode && <button className="btn ghost sm icon" title={t("agent.tools")} onClick={() => setToolsOpen(true)}><SlidersHorizontal size={14} />{disabledTools.length ? <span className="badge">{AGENT_TOOLS.length - disabledTools.length}</span> : null}</button>}
                 <input ref={fileInput} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-                {ctx ? <span className="faint" style={{ marginLeft: 8 }}>{t("chat.context", { ctx: fmtCtx(ctx) })}</span> : null}
               </div>
               {busy ? (
                 <button className="btn sm" onClick={() => abort.current?.abort()}><Square size={14} />{t("chat.stop")}</button>

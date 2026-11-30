@@ -79,7 +79,7 @@ const ar: Record<string, string> = {
   "models.installed": "على هذا المحرك", "models.none": "لا توجد نماذج بعد - ثبّت أحد النماذج الموصى بها أدناه.",
   "models.vision": "يرى الصور", "models.active": "نشط", "models.trained_ctx": "مدرَّب على {ctx}",
   "models.load": "تحميل", "models.loaded": "تم تحميل النموذج.", "models.stop": "إيقاف", "models.confirm_delete": "حذف هذا النموذج من المحرك؟",
-  "models.picks": "اختيارات Kanga لهذا الحاسوب", "models.best_for_you": "الأنسب لك", "models.one_click": "تثبيت", "models.one_click_hint": "ينزّل أفضل ملف لهذا الحاسوب مباشرةً إلى المحرك", "models.files": "الملفات",
+  "models.picks": "اختيارات Kanga لهذا الحاسوب", "models.best_for_you": "الأنسب لك", "models.one_click": "تثبيت", "models.one_click_hint": "ينزّل أفضل ملف لهذا الحاسوب مباشرةً إلى المحرك", "models.show_all": "عرض الكل ({n})", "models.files": "الملفات",
   "models.moe": "{total}B MoE ({active}B نشط)", "models.hf": "كل Hugging Face",
   "models.hf_placeholder": "ابحث عن نماذج GGUF، مثل qwen أو gemma أو llama أو mistral…", "models.layers": "طبقات",
   "models.hybrid": "انتباه هجين", "models.quality": "الجودة", "models.engine": "المحرّك", "models.running": "قيد التشغيل",

@@ -79,7 +79,7 @@ const nb: Record<string, string> = {
   "models.installed": "På denne stasjonen", "models.none": "Ingen modeller ennå - installer en anbefalt modell nedenfor.",
   "models.vision": "ser bilder", "models.active": "aktiv", "models.trained_ctx": "trent for {ctx}",
   "models.load": "Last", "models.loaded": "Modellen er lastet.", "models.stop": "Stopp", "models.confirm_delete": "Slette denne modellen fra stasjonen?",
-  "models.picks": "Kangas valg for denne datamaskinen", "models.best_for_you": "Best for deg", "models.one_click": "Installer", "models.one_click_hint": "Laster ned den beste filen for denne PC-en rett til stasjonen", "models.files": "Filer",
+  "models.picks": "Kangas valg for denne datamaskinen", "models.best_for_you": "Best for deg", "models.one_click": "Installer", "models.one_click_hint": "Laster ned den beste filen for denne PC-en rett til stasjonen", "models.show_all": "Vis alle ({n})", "models.files": "Filer",
   "models.moe": "{total}B MoE ({active}B aktive)", "models.hf": "Hele Hugging Face",
   "models.hf_placeholder": "Søk etter GGUF-modeller, f.eks. qwen, gemma, llama, mistral…", "models.layers": "lag",
   "models.hybrid": "hybrid oppmerksomhet", "models.quality": "kvalitet", "models.engine": "Motor", "models.running": "Kjører",

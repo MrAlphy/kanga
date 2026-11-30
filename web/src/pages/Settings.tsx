@@ -53,7 +53,7 @@ export default function SettingsPage() {
         <h3 className="card-title"><Palette size={16} />{t("settings.appearance")}</h3>
         <div className="grid-2">
           <Field label={t("settings.ui_language")} hint={t("settings.ui_language_hint", { n: UI_LANGUAGES.length })}>
-            <select className="select" value={prefs.ui_language || "en"} onChange={(e) => set({ ui_language: e.target.value })}>
+            <select className="select" value={prefs.ui_language || "en"} onChange={(e) => set({ ui_language: e.target.value, user_language: e.target.value.split(/[-_]/)[0] })}>
               {UI_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native}{l.native !== l.english ? ` — ${l.english}` : ""}</option>)}
             </select>
           </Field>

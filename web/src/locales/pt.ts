@@ -79,7 +79,7 @@ const pt: Record<string, string> = {
   "models.installed": "Nesta unidade", "models.none": "Nenhum modelo ainda - instale um recomendado abaixo.",
   "models.vision": "vê imagens", "models.active": "ativo", "models.trained_ctx": "treinado para {ctx}",
   "models.load": "Carregar", "models.loaded": "Modelo carregado.", "models.stop": "Parar", "models.confirm_delete": "Excluir este modelo da unidade?",
-  "models.picks": "Escolhas da Kanga para este computador", "models.best_for_you": "Melhor para você", "models.one_click": "Instalar", "models.one_click_hint": "Baixa o melhor arquivo para este PC direto na unidade", "models.files": "Arquivos",
+  "models.picks": "Escolhas da Kanga para este computador", "models.best_for_you": "Melhor para você", "models.one_click": "Instalar", "models.one_click_hint": "Baixa o melhor arquivo para este PC direto na unidade", "models.show_all": "Mostrar todos ({n})", "models.files": "Arquivos",
   "models.moe": "{total}B MoE ({active}B ativos)", "models.hf": "Todo o Hugging Face",
   "models.hf_placeholder": "Buscar modelos GGUF, ex.: qwen, gemma, llama, mistral…", "models.layers": "camadas",
   "models.hybrid": "atenção híbrida", "models.quality": "qualidade", "models.engine": "Mecanismo", "models.running": "Em execução",

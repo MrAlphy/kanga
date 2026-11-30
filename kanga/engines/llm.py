@@ -215,8 +215,8 @@ def plan_for(model_id: str, profile: str | None = None, ctx_override: int | None
     meta = gguf.read_metadata(path)
     prefs = settings.load()
     p = optimizer.plan(meta, profile or prefs["llm_profile"], hardware.snapshot(),
-                       ctx_override if ctx_override is not None else prefs["llm_context_override"],
-                       extend=bool(prefs["llm_context_extend"]), live=live)
+                       ctx_override or 0,  # the context is always chosen automatically
+                       live=live)
     return {"meta": meta, "plan": p.to_dict(), "max_context": optimizer.max_context_table(meta),
             "measured": host_profile()["models"].get(model_id, {})}
 

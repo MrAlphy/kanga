@@ -79,7 +79,7 @@ const th: Record<string, string> = {
   "models.installed": "ในไดรฟ์นี้", "models.none": "ยังไม่มีโมเดล - ติดตั้งโมเดลแนะนำด้านล่าง",
   "models.vision": "มองเห็นภาพได้", "models.active": "ใช้งานอยู่", "models.trained_ctx": "ฝึกมาสำหรับ {ctx}",
   "models.load": "โหลด", "models.loaded": "โหลดโมเดลแล้ว", "models.stop": "หยุด", "models.confirm_delete": "ลบโมเดลนี้ออกจากไดรฟ์หรือไม่?",
-  "models.picks": "Kanga แนะนำสำหรับคอมพิวเตอร์เครื่องนี้", "models.best_for_you": "เหมาะกับคุณที่สุด", "models.one_click": "ติดตั้ง", "models.one_click_hint": "ดาวน์โหลดไฟล์ที่ดีที่สุดสำหรับพีซีเครื่องนี้ลงไดรฟ์โดยตรง", "models.files": "ไฟล์",
+  "models.picks": "Kanga แนะนำสำหรับคอมพิวเตอร์เครื่องนี้", "models.best_for_you": "เหมาะกับคุณที่สุด", "models.one_click": "ติดตั้ง", "models.one_click_hint": "ดาวน์โหลดไฟล์ที่ดีที่สุดสำหรับพีซีเครื่องนี้ลงไดรฟ์โดยตรง", "models.show_all": "แสดงทั้งหมด ({n})", "models.files": "ไฟล์",
   "models.moe": "{total}B MoE (ใช้งาน {active}B)", "models.hf": "Hugging Face ทั้งหมด",
   "models.hf_placeholder": "ค้นหาโมเดล GGUF เช่น qwen, gemma, llama, mistral…", "models.layers": "เลเยอร์",
   "models.hybrid": "attention แบบไฮบริด", "models.quality": "คุณภาพ", "models.engine": "เอนจิน", "models.running": "กำลังทำงาน",

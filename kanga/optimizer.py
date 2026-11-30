@@ -208,6 +208,10 @@ def _plan(meta: dict[str, Any], profile: str, hw: hardware.Hardware | None, ctx_
                         round(weights + kv + compute_overhead_gb(meta, ctx), 2), limit, True, "moe_experts_in_ram")
 
     room = limit - gpu_weights
+    gpu_plan: Plan | None = None
+    # A full-GPU plan this short is worse than moving a few layers to the CPU
+    # (another program - a game, another AI app - is holding most of the VRAM).
+    too_short = {"smart": 8192, "context": 16384}.get(profile, 2048)
     if room > 0.3:
         fits_by = {cache: fit(cache, room) for cache in ("f16", "q8_0", "q4_0")}
         floor = min(rules["floor"], cap)
@@ -230,8 +234,10 @@ def _plan(meta: dict[str, Any], profile: str, hw: hardware.Hardware | None, ctx_
             note = "full_gpu" if device == "gpu" else "cpu_ram"
             if ctx < min(rules["floor"], cap):
                 note = "context_limited"
-            return Plan(ctx, cache, cache != "f16" or device == "gpu", -1, device,
-                        round(weights, 2), round(kv, 2), round(total, 2), limit, True, note)
+            gpu_plan = Plan(ctx, cache, cache != "f16" or device == "gpu", -1, device,
+                            round(weights, 2), round(kv, 2), round(total, 2), limit, True, note)
+            if device != "gpu" or ctx >= min(too_short, cap):
+                return gpu_plan
 
     # Does not fit on the GPU: offload part of the layers to system RAM.
     # KV of the layers on the CPU lives in RAM, so VRAM + RAM together bound the
@@ -266,6 +272,8 @@ def _plan(meta: dict[str, Any], profile: str, hw: hardware.Hardware | None, ctx_
     else:
         gpu_layers = 0
     fits = bool(ctx) and total <= limit + ram_limit
+    if gpu_plan is not None and (not fits or ctx < gpu_plan.ctx * 2):
+        return gpu_plan
     return Plan(ctx, cache, True, gpu_layers, "partial" if gpu_layers else "cpu",
                 round(weights, 2), round(kv, 2), round(total, 2), limit, fits,
                 "partial_offload" if fits else "too_big")

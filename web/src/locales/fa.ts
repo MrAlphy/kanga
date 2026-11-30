@@ -79,7 +79,7 @@ const fa: Record<string, string> = {
   "models.installed": "روی این درایو", "models.none": "هنوز مدلی نیست - یکی از مدل‌های پیشنهادی زیر را نصب کنید.",
   "models.vision": "تصویر می‌بیند", "models.active": "فعال", "models.trained_ctx": "آموزش‌دیده برای {ctx}",
   "models.load": "بارگذاری", "models.loaded": "مدل بارگذاری شد.", "models.stop": "توقف", "models.confirm_delete": "این مدل از درایو حذف شود؟",
-  "models.picks": "انتخاب‌های Kanga برای این رایانه", "models.best_for_you": "بهترین برای شما", "models.one_click": "نصب", "models.one_click_hint": "بهترین فایل برای این رایانه را مستقیم روی درایو دانلود می‌کند", "models.files": "فایل‌ها",
+  "models.picks": "انتخاب‌های Kanga برای این رایانه", "models.best_for_you": "بهترین برای شما", "models.one_click": "نصب", "models.one_click_hint": "بهترین فایل برای این رایانه را مستقیم روی درایو دانلود می‌کند", "models.show_all": "نمایش همه ({n})", "models.files": "فایل‌ها",
   "models.moe": "{total}B MoE ({active}B فعال)", "models.hf": "همهٔ Hugging Face",
   "models.hf_placeholder": "جستجوی مدل‌های GGUF، مثلاً qwen، gemma، llama، mistral…", "models.layers": "لایه",
   "models.hybrid": "توجه ترکیبی", "models.quality": "کیفیت", "models.engine": "موتور", "models.running": "در حال اجرا",

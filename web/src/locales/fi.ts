@@ -79,7 +79,7 @@ const fi: Record<string, string> = {
   "models.installed": "Tällä asemalla", "models.none": "Ei vielä malleja - asenna suositeltu malli alta.",
   "models.vision": "näkee kuvia", "models.active": "aktiivinen", "models.trained_ctx": "koulutettu kontekstille {ctx}",
   "models.load": "Lataa", "models.loaded": "Malli ladattu.", "models.stop": "Pysäytä", "models.confirm_delete": "Poistetaanko tämä malli asemalta?",
-  "models.picks": "Kangan valinnat tälle tietokoneelle", "models.best_for_you": "Sopivin sinulle", "models.one_click": "Asenna", "models.one_click_hint": "Lataa tälle tietokoneelle parhaiten sopivan tiedoston suoraan asemalle", "models.files": "Tiedostot",
+  "models.picks": "Kangan valinnat tälle tietokoneelle", "models.best_for_you": "Sopivin sinulle", "models.one_click": "Asenna", "models.one_click_hint": "Lataa tälle tietokoneelle parhaiten sopivan tiedoston suoraan asemalle", "models.show_all": "Näytä kaikki ({n})", "models.files": "Tiedostot",
   "models.moe": "{total}B MoE ({active}B aktiivista)", "models.hf": "Koko Hugging Face",
   "models.hf_placeholder": "Hae GGUF-malleja, esim. qwen, gemma, llama, mistral…", "models.layers": "kerrosta",
   "models.hybrid": "hybridihuomio", "models.quality": "laatu", "models.engine": "Moottori", "models.running": "Käynnissä",

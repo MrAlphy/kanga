@@ -79,7 +79,7 @@ const de: Record<string, string> = {
   "models.installed": "Auf diesem Laufwerk", "models.none": "Noch keine Modelle - installiere unten ein empfohlenes.",
   "models.vision": "sieht Bilder", "models.active": "aktiv", "models.trained_ctx": "trainiert für {ctx}",
   "models.load": "Laden", "models.loaded": "Modell geladen.", "models.stop": "Stopp", "models.confirm_delete": "Dieses Modell vom Laufwerk löschen?",
-  "models.picks": "Kangas Empfehlungen für diesen Computer", "models.best_for_you": "Am besten für dich", "models.one_click": "Installieren", "models.one_click_hint": "Lädt die beste Datei für diesen PC direkt auf das Laufwerk", "models.files": "Dateien",
+  "models.picks": "Kangas Empfehlungen für diesen Computer", "models.best_for_you": "Am besten für dich", "models.one_click": "Installieren", "models.one_click_hint": "Lädt die beste Datei für diesen PC direkt auf das Laufwerk", "models.show_all": "Alle anzeigen ({n})", "models.files": "Dateien",
   "models.moe": "{total}B MoE ({active}B aktiv)", "models.hf": "Ganz Hugging Face",
   "models.hf_placeholder": "GGUF-Modelle suchen, z. B. qwen, gemma, llama, mistral…", "models.layers": "Schichten",
   "models.hybrid": "hybride Attention", "models.quality": "Qualität", "models.engine": "Engine", "models.running": "Läuft",

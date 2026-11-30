@@ -79,7 +79,7 @@ const fr: Record<string, string> = {
   "models.installed": "Sur cette clé", "models.none": "Aucun modèle pour l'instant - installez-en un recommandé ci-dessous.",
   "models.vision": "voit les images", "models.active": "actif", "models.trained_ctx": "entraîné pour {ctx}",
   "models.load": "Charger", "models.loaded": "Modèle chargé.", "models.stop": "Arrêter", "models.confirm_delete": "Supprimer ce modèle de la clé ?",
-  "models.picks": "Les choix de Kanga pour cet ordinateur", "models.best_for_you": "Idéal pour vous", "models.one_click": "Installer", "models.one_click_hint": "Télécharge directement sur la clé le meilleur fichier pour ce PC", "models.files": "Fichiers",
+  "models.picks": "Les choix de Kanga pour cet ordinateur", "models.best_for_you": "Idéal pour vous", "models.one_click": "Installer", "models.one_click_hint": "Télécharge directement sur la clé le meilleur fichier pour ce PC", "models.show_all": "Tout afficher ({n})", "models.files": "Fichiers",
   "models.moe": "{total}B MoE ({active}B actifs)", "models.hf": "Tout Hugging Face",
   "models.hf_placeholder": "Rechercher des modèles GGUF, p. ex. qwen, gemma, llama, mistral…", "models.layers": "couches",
   "models.hybrid": "attention hybride", "models.quality": "qualité", "models.engine": "Moteur", "models.running": "En cours",

@@ -79,7 +79,7 @@ const ro: Record<string, string> = {
   "models.installed": "Pe această unitate", "models.none": "Încă niciun model – instalează mai jos unul recomandat.",
   "models.vision": "vede imagini", "models.active": "activ", "models.trained_ctx": "antrenat pentru {ctx}",
   "models.load": "Încarcă", "models.loaded": "Model încărcat.", "models.stop": "Oprește", "models.confirm_delete": "Ștergi acest model de pe unitate?",
-  "models.picks": "Alegerile Kangei pentru acest computer", "models.best_for_you": "Cel mai potrivit pentru tine", "models.one_click": "Instalează", "models.one_click_hint": "Descarcă cel mai potrivit fișier pentru acest PC direct pe unitate", "models.files": "Fișiere",
+  "models.picks": "Alegerile Kangei pentru acest computer", "models.best_for_you": "Cel mai potrivit pentru tine", "models.one_click": "Instalează", "models.one_click_hint": "Descarcă cel mai potrivit fișier pentru acest PC direct pe unitate", "models.show_all": "Arată tot ({n})", "models.files": "Fișiere",
   "models.moe": "{total}B MoE ({active}B active)", "models.hf": "Tot Hugging Face",
   "models.hf_placeholder": "Caută modele GGUF, ex. qwen, gemma, llama, mistral…", "models.layers": "straturi",
   "models.hybrid": "atenție hibridă", "models.quality": "calitate", "models.engine": "Motor", "models.running": "Rulează",

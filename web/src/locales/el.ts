@@ -79,7 +79,7 @@ const el: Record<string, string> = {
   "models.installed": "Σε αυτή τη μονάδα", "models.none": "Δεν υπάρχουν μοντέλα ακόμη – εγκαταστήστε ένα από τα προτεινόμενα παρακάτω.",
   "models.vision": "βλέπει εικόνες", "models.active": "ενεργό", "models.trained_ctx": "εκπαιδευμένο για {ctx}",
   "models.load": "Φόρτωση", "models.loaded": "Το μοντέλο φορτώθηκε.", "models.stop": "Διακοπή", "models.confirm_delete": "Διαγραφή αυτού του μοντέλου από τη μονάδα;",
-  "models.picks": "Επιλογές της Kanga για αυτόν τον υπολογιστή", "models.best_for_you": "Η καλύτερη επιλογή για εσάς", "models.one_click": "Εγκατάσταση", "models.one_click_hint": "Κατεβάζει το καταλληλότερο αρχείο για αυτό το PC απευθείας στη μονάδα", "models.files": "Αρχεία",
+  "models.picks": "Επιλογές της Kanga για αυτόν τον υπολογιστή", "models.best_for_you": "Η καλύτερη επιλογή για εσάς", "models.one_click": "Εγκατάσταση", "models.one_click_hint": "Κατεβάζει το καταλληλότερο αρχείο για αυτό το PC απευθείας στη μονάδα", "models.show_all": "Εμφάνιση όλων ({n})", "models.files": "Αρχεία",
   "models.moe": "{total}B MoE ({active}B ενεργά)", "models.hf": "Ολόκληρο το Hugging Face",
   "models.hf_placeholder": "Αναζήτηση μοντέλων GGUF, π.χ. qwen, gemma, llama, mistral…", "models.layers": "επίπεδα",
   "models.hybrid": "υβριδική προσοχή", "models.quality": "ποιότητα", "models.engine": "Μηχανή", "models.running": "Εκτελείται",

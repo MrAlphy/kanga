@@ -79,7 +79,7 @@ const ja: Record<string, string> = {
   "models.installed": "このドライブ内", "models.none": "モデルがありません - 下のおすすめからインストールしてください。",
   "models.vision": "画像認識対応", "models.active": "使用中", "models.trained_ctx": "学習時のコンテキスト: {ctx}",
   "models.load": "読み込み", "models.loaded": "モデルを読み込みました。", "models.stop": "停止", "models.confirm_delete": "このモデルをドライブから削除しますか？",
-  "models.picks": "このコンピューター向けのおすすめ", "models.best_for_you": "最適", "models.one_click": "インストール", "models.one_click_hint": "このPCに最適なファイルをドライブへ直接ダウンロードします", "models.files": "ファイル",
+  "models.picks": "このコンピューター向けのおすすめ", "models.best_for_you": "最適", "models.one_click": "インストール", "models.one_click_hint": "このPCに最適なファイルをドライブへ直接ダウンロードします", "models.show_all": "すべて表示 ({n})", "models.files": "ファイル",
   "models.moe": "{total}B MoE（アクティブ{active}B）", "models.hf": "Hugging Face全体",
   "models.hf_placeholder": "GGUFモデルを検索（例: qwen、gemma、llama、mistral）…", "models.layers": "レイヤー",
   "models.hybrid": "ハイブリッドアテンション", "models.quality": "品質", "models.engine": "エンジン", "models.running": "実行中",

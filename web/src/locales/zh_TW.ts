@@ -79,7 +79,7 @@ const zh_TW: Record<string, string> = {
   "models.installed": "此隨身碟上", "models.none": "尚無模型 - 請從下方推薦中安裝一個。",
   "models.vision": "可辨識圖像", "models.active": "使用中", "models.trained_ctx": "訓練上下文 {ctx}",
   "models.load": "載入", "models.loaded": "模型已載入。", "models.stop": "停止", "models.confirm_delete": "從隨身碟中刪除此模型？",
-  "models.picks": "Kanga 為這台電腦推薦", "models.best_for_you": "最適合你", "models.one_click": "安裝", "models.one_click_hint": "將最適合這台電腦的檔案直接下載到隨身碟", "models.files": "檔案",
+  "models.picks": "Kanga 為這台電腦推薦", "models.best_for_you": "最適合你", "models.one_click": "安裝", "models.one_click_hint": "將最適合這台電腦的檔案直接下載到隨身碟", "models.show_all": "顯示全部 ({n})", "models.files": "檔案",
   "models.moe": "{total}B MoE（啟用 {active}B）", "models.hf": "整個 Hugging Face",
   "models.hf_placeholder": "搜尋 GGUF 模型，例如 qwen、gemma、llama、mistral…", "models.layers": "層",
   "models.hybrid": "混合注意力", "models.quality": "品質", "models.engine": "引擎", "models.running": "執行中",

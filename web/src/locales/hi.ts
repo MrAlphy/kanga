@@ -79,7 +79,7 @@ const hi: Record<string, string> = {
   "models.installed": "इस ड्राइव पर", "models.none": "अभी कोई मॉडल नहीं - नीचे से कोई अनुशंसित मॉडल इंस्टॉल करें।",
   "models.vision": "छवियाँ देखता है", "models.active": "सक्रिय", "models.trained_ctx": "{ctx} के लिए प्रशिक्षित",
   "models.load": "लोड करें", "models.loaded": "मॉडल लोड हो गया।", "models.stop": "रोकें", "models.confirm_delete": "इस मॉडल को ड्राइव से हटाएँ?",
-  "models.picks": "इस कंप्यूटर के लिए Kanga की पसंद", "models.best_for_you": "आपके लिए सर्वश्रेष्ठ", "models.one_click": "इंस्टॉल करें", "models.one_click_hint": "इस PC के लिए सबसे अच्छी फ़ाइल सीधे ड्राइव पर डाउनलोड करता है", "models.files": "फ़ाइलें",
+  "models.picks": "इस कंप्यूटर के लिए Kanga की पसंद", "models.best_for_you": "आपके लिए सर्वश्रेष्ठ", "models.one_click": "इंस्टॉल करें", "models.one_click_hint": "इस PC के लिए सबसे अच्छी फ़ाइल सीधे ड्राइव पर डाउनलोड करता है", "models.show_all": "सभी दिखाएँ ({n})", "models.files": "फ़ाइलें",
   "models.moe": "{total}B MoE ({active}B सक्रिय)", "models.hf": "पूरा Hugging Face",
   "models.hf_placeholder": "GGUF मॉडल खोजें, जैसे qwen, gemma, llama, mistral…", "models.layers": "परतें",
   "models.hybrid": "हाइब्रिड अटेंशन", "models.quality": "गुणवत्ता", "models.engine": "इंजन", "models.running": "चल रहा है",

@@ -79,7 +79,7 @@ const zh: Record<string, string> = {
   "models.installed": "此驱动器上", "models.none": "还没有模型 - 请从下方推荐中安装一个。",
   "models.vision": "可识图", "models.active": "使用中", "models.trained_ctx": "训练上下文 {ctx}",
   "models.load": "加载", "models.loaded": "模型已加载。", "models.stop": "停止", "models.confirm_delete": "从驱动器中删除此模型？",
-  "models.picks": "Kanga 为这台电脑推荐", "models.best_for_you": "最适合你", "models.one_click": "安装", "models.one_click_hint": "将最适合这台电脑的文件直接下载到驱动器", "models.files": "文件",
+  "models.picks": "Kanga 为这台电脑推荐", "models.best_for_you": "最适合你", "models.one_click": "安装", "models.one_click_hint": "将最适合这台电脑的文件直接下载到驱动器", "models.show_all": "显示全部 ({n})", "models.files": "文件",
   "models.moe": "{total}B MoE（激活 {active}B）", "models.hf": "整个 Hugging Face",
   "models.hf_placeholder": "搜索 GGUF 模型，例如 qwen、gemma、llama、mistral…", "models.layers": "层",
   "models.hybrid": "混合注意力", "models.quality": "质量", "models.engine": "引擎", "models.running": "运行中",

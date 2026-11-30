@@ -79,7 +79,7 @@ const ko: Record<string, string> = {
   "models.installed": "이 드라이브", "models.none": "아직 모델이 없습니다 - 아래 추천 모델을 설치하세요.",
   "models.vision": "이미지 인식", "models.active": "사용 중", "models.trained_ctx": "학습 컨텍스트 {ctx}",
   "models.load": "불러오기", "models.loaded": "모델을 불러왔습니다.", "models.stop": "중지", "models.confirm_delete": "이 모델을 드라이브에서 삭제할까요?",
-  "models.picks": "이 컴퓨터를 위한 Kanga 추천", "models.best_for_you": "최적", "models.one_click": "설치", "models.one_click_hint": "이 PC에 가장 적합한 파일을 드라이브에 바로 다운로드합니다", "models.files": "파일",
+  "models.picks": "이 컴퓨터를 위한 Kanga 추천", "models.best_for_you": "최적", "models.one_click": "설치", "models.one_click_hint": "이 PC에 가장 적합한 파일을 드라이브에 바로 다운로드합니다", "models.show_all": "모두 보기 ({n})", "models.files": "파일",
   "models.moe": "{total}B MoE (활성 {active}B)", "models.hf": "Hugging Face 전체",
   "models.hf_placeholder": "GGUF 모델 검색, 예: qwen, gemma, llama, mistral…", "models.layers": "레이어",
   "models.hybrid": "하이브리드 어텐션", "models.quality": "품질", "models.engine": "엔진", "models.running": "실행 중",

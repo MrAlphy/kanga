@@ -79,7 +79,7 @@ const ru: Record<string, string> = {
   "models.installed": "На этом диске", "models.none": "Моделей пока нет - установите рекомендуемую ниже.",
   "models.vision": "видит изображения", "models.active": "активна", "models.trained_ctx": "обучена на {ctx}",
   "models.load": "Загрузить", "models.loaded": "Модель загружена.", "models.stop": "Остановить", "models.confirm_delete": "Удалить эту модель с диска?",
-  "models.picks": "Выбор Kanga для этого компьютера", "models.best_for_you": "Лучшее для вас", "models.one_click": "Установить", "models.one_click_hint": "Скачивает оптимальный для этого ПК файл прямо на диск", "models.files": "Файлы",
+  "models.picks": "Выбор Kanga для этого компьютера", "models.best_for_you": "Лучшее для вас", "models.one_click": "Установить", "models.one_click_hint": "Скачивает оптимальный для этого ПК файл прямо на диск", "models.show_all": "Показать все ({n})", "models.files": "Файлы",
   "models.moe": "{total}B MoE ({active}B активных)", "models.hf": "Весь Hugging Face",
   "models.hf_placeholder": "Поиск моделей GGUF, например qwen, gemma, llama, mistral…", "models.layers": "слоёв",
   "models.hybrid": "гибридное внимание", "models.quality": "качество", "models.engine": "Движок", "models.running": "Работает",

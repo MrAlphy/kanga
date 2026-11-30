@@ -79,7 +79,7 @@ const da: Record<string, string> = {
   "models.installed": "På dette drev", "models.none": "Ingen modeller endnu - installér en anbefalet nedenfor.",
   "models.vision": "ser billeder", "models.active": "aktiv", "models.trained_ctx": "trænet til {ctx}",
   "models.load": "Indlæs", "models.loaded": "Modellen er indlæst.", "models.stop": "Stop", "models.confirm_delete": "Slet denne model fra drevet?",
-  "models.picks": "Kangas valg til denne computer", "models.best_for_you": "Bedst for dig", "models.one_click": "Installér", "models.one_click_hint": "Downloader den bedste fil til denne pc direkte til drevet", "models.files": "Filer",
+  "models.picks": "Kangas valg til denne computer", "models.best_for_you": "Bedst for dig", "models.one_click": "Installér", "models.one_click_hint": "Downloader den bedste fil til denne pc direkte til drevet", "models.show_all": "Vis alle ({n})", "models.files": "Filer",
   "models.moe": "{total}B MoE ({active}B aktive)", "models.hf": "Hele Hugging Face",
   "models.hf_placeholder": "Søg efter GGUF-modeller, f.eks. qwen, gemma, llama, mistral…", "models.layers": "lag",
   "models.hybrid": "hybrid opmærksomhed", "models.quality": "kvalitet", "models.engine": "Motor", "models.running": "Kører",

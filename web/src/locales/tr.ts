@@ -79,7 +79,7 @@ const tr: Record<string, string> = {
   "models.installed": "Bu sürücüde", "models.none": "Henüz model yok - aşağıdan önerilen birini kur.",
   "models.vision": "resim görür", "models.active": "etkin", "models.trained_ctx": "{ctx} için eğitilmiş",
   "models.load": "Yükle", "models.loaded": "Model yüklendi.", "models.stop": "Durdur", "models.confirm_delete": "Bu model sürücüden silinsin mi?",
-  "models.picks": "Bu bilgisayar için Kanga önerileri", "models.best_for_you": "Sana en uygun", "models.one_click": "Kur", "models.one_click_hint": "Bu bilgisayara en uygun dosyayı doğrudan sürücüye indirir", "models.files": "Dosyalar",
+  "models.picks": "Bu bilgisayar için Kanga önerileri", "models.best_for_you": "Sana en uygun", "models.one_click": "Kur", "models.one_click_hint": "Bu bilgisayara en uygun dosyayı doğrudan sürücüye indirir", "models.show_all": "Tümünü göster ({n})", "models.files": "Dosyalar",
   "models.moe": "{total}B MoE ({active}B etkin)", "models.hf": "Tüm Hugging Face",
   "models.hf_placeholder": "GGUF model ara, örn. qwen, gemma, llama, mistral…", "models.layers": "katman",
   "models.hybrid": "karma dikkat", "models.quality": "kalite", "models.engine": "Motor", "models.running": "Çalışıyor",

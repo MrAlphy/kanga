@@ -1,10 +1,10 @@
 import { Check, Download, MessageSquare, Eye, HardDrive, Loader2, Play, Power, Search, Sparkles, Star, Terminal, Trash2, Zap } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { api, fmtCtx } from "../api";
+import { api } from "../api";
 import type { LocalModel, Plan } from "../api";
 import { EnginePicker } from "../components/engines";
 import { LocalChat } from "../components/localChoices";
-import { Callout, DownloadsPanel, Switch } from "../components/ui";
+import { Callout, DownloadsPanel } from "../components/ui";
 import { useStore } from "../store";
 
 interface Rec { id: string; repo: string; title: string; params: number; active?: number; moe?: boolean; vision: boolean; tags: string[]; iq: number; est_size_gb: number; fit: string; plan: Plan; recommended: boolean; exact: boolean }
@@ -19,8 +19,6 @@ export function PlanBadges({ plan }: { plan: Plan }) {
   return (
     <span className="row" style={{ gap: 5 }}>
       <span className={`tag ${kind}`}>{t(`fit.${plan.fits ? plan.device : "too_big"}`)}</span>
-      {plan.ctx > 0 && <span className="tag">{fmtCtx(plan.ctx)} {t("models.ctx")}</span>}
-      <span className="tag">KV {plan.cache_type.toUpperCase()}</span>
     </span>
   );
 }
@@ -28,6 +26,7 @@ export function PlanBadges({ plan }: { plan: Plan }) {
 export default function ModelsPage() {
   const { t, fail, toast, prefs, save, system, live, status, refresh } = useStore();
   const [recs, setRecs] = useState<Rec[]>([]);
+  const [allRecs, setAllRecs] = useState(false);
   const [models, setModels] = useState<LocalModel[]>([]);
   const [active, setActive] = useState("");
   const [plans, setPlans] = useState<Record<string, PlanInfo>>({});
@@ -67,16 +66,13 @@ export default function ModelsPage() {
   const openRepo = (id: string) => act(id, async () => setRepo(await api.get(`/api/hub/repo?repo=${encodeURIComponent(id)}&profile=${profile}`)));
   const install = (body: Record<string, string>) => act(body.id || body.file || body.repo, () => api.post("/api/hub/install", { ...body, profile }), t("models.download_started"));
 
-  const ctxOverride = prefs?.llm_context_override || 0;
-  const activePlan = plans[active];
 
   return (
     <div className="page-inner">
       <div className="head">
         <div><h1>{t("models.title")}</h1><p>{t("models.subtitle")}</p></div>
         <div className="stack" style={{ gap: 8, alignItems: "flex-end" }}>
-          <div className="tabs">{PROFILES.map((p) => <button key={p} className={`tab ${profile === p ? "on" : ""}`} onClick={() => save({ llm_profile: p, llm_context_override: 0 })} title={t(`profile.${p}_hint`)}>{t(`profile.${p}`)}</button>)}</div>
-          {profile === "context" && <Switch checked={!!prefs?.llm_context_extend} onChange={(v) => save({ llm_context_extend: v })} label={<span title={t("models.extend_hint")}>{t("models.extend")}</span>} />}
+          <div className="tabs">{PROFILES.map((p) => <button key={p} className={`tab ${profile === p ? "on" : ""}`} onClick={() => save({ llm_profile: p, llm_context_override: 0, llm_context_extend: false })} title={t(`profile.${p}_hint`)}>{t(`profile.${p}`)}</button>)}</div>
         </div>
       </div>
 
@@ -102,7 +98,7 @@ export default function ModelsPage() {
                       <div className="grow stack" style={{ gap: 4 }}>
                         <b className="row" style={{ gap: 6 }}>{m.name} {m.size_label && <span className="tag">{m.size_label}</span>} {m.quant && <span className="tag">{m.quant}</span>}
                           {m.vision && <span className="tag accent"><Eye size={11} />{t("models.vision")}</span>} {isActive && <span className="tag ok">{t("models.active")}</span>}</b>
-                        <span className="faint">{m.size_gb} GB · {m.architecture} · {t("models.trained_ctx", { ctx: fmtCtx(m.context_length) })}{info?.measured?.tps ? ` · ${info.measured.tps} tok/s` : ""}</span>
+                        <span className="faint">{m.size_gb} GB{info?.measured?.tps ? ` · ${info.measured.tps} tok/s` : ""}</span>
                         {info && <PlanBadges plan={info.plan} />}
                       </div>
                       <div className="row nowrap">
@@ -121,7 +117,7 @@ export default function ModelsPage() {
           <section className="card">
             <h3 className="card-title"><Sparkles size={16} />{t("models.picks")}</h3>
             <div className="list">
-              {recs.map((r) => {
+              {(allRecs ? recs : recs.filter((r) => r.plan.fits).slice(0, 6)).map((r) => {
                 const installed = models.some((m) => m.id.startsWith(r.repo.replace("/", "__")));
                 const dl = live.downloads.find((d) => d.label.startsWith(r.repo.split("/")[1]) && ["queued", "running", "verifying"].includes(d.status));
                 return (
@@ -130,7 +126,7 @@ export default function ModelsPage() {
                       <b className="row" style={{ gap: 6 }}>{r.title}
                         {r.recommended && <span className="tag accent"><Star size={11} fill="currentColor" />{t("models.best_for_you")}</span>}
                         {r.vision && <span className="tag"><Eye size={11} /></span>}
-                        {r.tags.map((tag) => <span key={tag} className="tag">{t(`tag.${tag}`)}</span>)}</b>
+                        {r.tags.map((tag) => t(`tag.${tag}`)).filter((label) => !label.startsWith("tag.")).map((label) => <span key={label} className="tag">{label}</span>)}</b>
                       <span className="faint">~{r.est_size_gb} GB · {r.moe && r.active ? t("models.moe", { total: r.params, active: r.active }) : `${r.params}B`} · {"★".repeat(r.iq)}{"☆".repeat(5 - r.iq)}</span>
                       <PlanBadges plan={r.plan} />
                     </div>
@@ -145,6 +141,7 @@ export default function ModelsPage() {
                 );
               })}
             </div>
+            {!allRecs && recs.length > 6 && <button className="btn sm ghost" onClick={() => setAllRecs(true)}>{t("models.show_all", { n: recs.length })}</button>}
           </section>
 
           <section className="card">
@@ -156,7 +153,7 @@ export default function ModelsPage() {
             {repo ? (
               <div className="stack" style={{ marginTop: 12 }}>
                 <div className="row between"><b>{repo.repo}</b><button className="btn ghost sm" onClick={() => setRepo(null)}>{t("common.back")}</button></div>
-                {repo.architecture?.architecture ? <span className="faint">{String(repo.architecture.architecture)} · {String(repo.architecture.layers)} {t("models.layers")} · {t("models.trained_ctx", { ctx: fmtCtx(Number(repo.architecture.context_length)) })}{repo.architecture.hybrid ? ` · ${t("models.hybrid")}` : ""}</span> : null}
+                {repo.architecture?.architecture ? <span className="faint">{String(repo.architecture.architecture)}</span> : null}
                 <div className="list">
                   {repo.files.map((f) => (
                     <div key={f.path} className="list-item">
@@ -197,15 +194,6 @@ export default function ModelsPage() {
             {llm?.running && llm.plan && <><span className="faint ellipsis">{llm.model}</span><PlanBadges plan={llm.plan} /></>}
             {llm?.error && <Callout kind="err">{t(`error.${llm.error}`)}</Callout>}
             {!llm?.installed && <button className="btn sm primary" onClick={() => act("rt", () => api.post("/api/llm/install"))}><Download size={14} />{t("models.install_runtime")}</button>}
-            {activePlan && (
-              <div className="stack" style={{ gap: 8 }}>
-                <div className="label">{t("models.context_limit")}</div>
-                <input type="range" min={0} max={Number(activePlan.meta.context_length) || 32768} step={4096} value={ctxOverride}
-                  onChange={(e) => save({ llm_context_override: Number(e.target.value) })} />
-                <span className="faint">{ctxOverride ? fmtCtx(ctxOverride) : t("models.auto_ctx", { ctx: fmtCtx(activePlan.plan.ctx) })} · {t("models.max_gpu", { f16: fmtCtx(activePlan.max_context.f16), q8: fmtCtx(activePlan.max_context.q8_0), q4: fmtCtx(activePlan.max_context.q4_0) })}</span>
-                <span className="faint">{t("models.reload_hint")}</span>
-              </div>
-            )}
             <button className="btn sm ghost" onClick={async () => setLogs(logs ? null : (await api.get<{ lines: string[] }>("/api/llm/logs")).lines)}><Terminal size={14} />{t("models.logs")}</button>
             {logs && <div className="log">{logs.join("\n") || "…"}</div>}
           </section>

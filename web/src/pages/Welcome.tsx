@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, Cpu, Download, Globe2, Image as ImageIcon, Lock, Mic, PartyPopper, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api, fmtCtx } from "../api";
+import { api } from "../api";
 import type { Plan } from "../api";
 import { EnginePicker } from "../components/engines";
 import { Callout, DownloadRow, Field } from "../components/ui";
@@ -103,7 +103,7 @@ export default function Welcome() {
                   {top.map((r) => (
                     <button key={r.id} className={`option ${brain === r.id ? "on" : ""}`} onClick={() => setBrain(r.id)}>
                       <h4><Cpu size={15} />{r.title} {r.recommended && <span className="tag accent">{t("models.best_for_you")}</span>}{brain === r.id && <Check size={15} style={{ marginInlineStart: "auto", color: "var(--accent)" }} />}</h4>
-                      <p>~{r.est_size_gb} GB · {fmtCtx(r.plan.ctx)} {t("models.ctx")}{r.vision ? ` · ${t("models.vision")}` : ""}</p>
+                      <p>~{r.est_size_gb} GB{r.vision ? ` · ${t("models.vision")}` : ""}</p>
                       <PlanBadges plan={r.plan} />
                     </button>
                   ))}

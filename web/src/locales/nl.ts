@@ -79,7 +79,7 @@ const nl: Record<string, string> = {
   "models.installed": "Op dit station", "models.none": "Nog geen modellen - installeer hieronder een aanbevolen model.",
   "models.vision": "ziet afbeeldingen", "models.active": "actief", "models.trained_ctx": "getraind voor {ctx}",
   "models.load": "Laden", "models.loaded": "Model geladen.", "models.stop": "Stoppen", "models.confirm_delete": "Dit model van het station verwijderen?",
-  "models.picks": "Kanga's keuzes voor deze computer", "models.best_for_you": "Beste voor jou", "models.one_click": "Installeren", "models.one_click_hint": "Downloadt het beste bestand voor deze pc rechtstreeks naar het station", "models.files": "Bestanden",
+  "models.picks": "Kanga's keuzes voor deze computer", "models.best_for_you": "Beste voor jou", "models.one_click": "Installeren", "models.one_click_hint": "Downloadt het beste bestand voor deze pc rechtstreeks naar het station", "models.show_all": "Alles tonen ({n})", "models.files": "Bestanden",
   "models.moe": "{total}B MoE ({active}B actief)", "models.hf": "Heel Hugging Face",
   "models.hf_placeholder": "Zoek GGUF-modellen, bijv. qwen, gemma, llama, mistral…", "models.layers": "lagen",
   "models.hybrid": "hybride attention", "models.quality": "kwaliteit", "models.engine": "Engine", "models.running": "Actief",

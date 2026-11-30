@@ -79,7 +79,7 @@ const en: Record<string, string> = {
   "models.installed": "On this drive", "models.none": "No models yet - install a recommended one below.",
   "models.vision": "sees images", "models.active": "active", "models.trained_ctx": "trained for {ctx}",
   "models.load": "Load", "models.loaded": "Model loaded.", "models.stop": "Stop", "models.confirm_delete": "Delete this model from the drive?",
-  "models.picks": "Kanga picks for this computer", "models.best_for_you": "Best for you", "models.one_click": "Install", "models.one_click_hint": "Downloads the best file for this PC straight onto the drive", "models.files": "Files",
+  "models.picks": "Kanga picks for this computer", "models.best_for_you": "Best for you", "models.one_click": "Install", "models.one_click_hint": "Downloads the best file for this PC straight onto the drive", "models.show_all": "Show all ({n})", "models.files": "Files",
   "models.moe": "{total}B MoE ({active}B active)", "models.hf": "All of Hugging Face",
   "models.hf_placeholder": "Search GGUF models, e.g. qwen, gemma, llama, mistral…", "models.layers": "layers",
   "models.hybrid": "hybrid attention", "models.quality": "quality", "models.engine": "Engine", "models.running": "Running",

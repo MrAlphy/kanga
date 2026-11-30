@@ -79,7 +79,7 @@ const vi: Record<string, string> = {
   "models.installed": "Trên ổ đĩa này", "models.none": "Chưa có mô hình - hãy cài một mô hình đề xuất bên dưới.",
   "models.vision": "nhìn được ảnh", "models.active": "đang dùng", "models.trained_ctx": "huấn luyện cho {ctx}",
   "models.load": "Tải", "models.loaded": "Đã tải mô hình.", "models.stop": "Dừng", "models.confirm_delete": "Xóa mô hình này khỏi ổ đĩa?",
-  "models.picks": "Kanga gợi ý cho máy này", "models.best_for_you": "Tốt nhất cho bạn", "models.one_click": "Cài đặt", "models.one_click_hint": "Tải tệp tốt nhất cho PC này thẳng vào ổ đĩa", "models.files": "Tệp",
+  "models.picks": "Kanga gợi ý cho máy này", "models.best_for_you": "Tốt nhất cho bạn", "models.one_click": "Cài đặt", "models.one_click_hint": "Tải tệp tốt nhất cho PC này thẳng vào ổ đĩa", "models.show_all": "Hiện tất cả ({n})", "models.files": "Tệp",
   "models.moe": "{total}B MoE ({active}B hoạt động)", "models.hf": "Toàn bộ Hugging Face",
   "models.hf_placeholder": "Tìm mô hình GGUF, vd. qwen, gemma, llama, mistral…", "models.layers": "lớp",
   "models.hybrid": "attention lai", "models.quality": "chất lượng", "models.engine": "Công cụ", "models.running": "Đang chạy",

@@ -79,7 +79,7 @@ const ms: Record<string, string> = {
   "models.installed": "Pada pemacu ini", "models.none": "Belum ada model - pasang yang disyorkan di bawah.",
   "models.vision": "boleh melihat imej", "models.active": "aktif", "models.trained_ctx": "dilatih untuk {ctx}",
   "models.load": "Muat", "models.loaded": "Model dimuatkan.", "models.stop": "Henti", "models.confirm_delete": "Padam model ini daripada pemacu?",
-  "models.picks": "Pilihan Kanga untuk komputer ini", "models.best_for_you": "Terbaik untuk anda", "models.one_click": "Pasang", "models.one_click_hint": "Memuat turun fail terbaik untuk PC ini terus ke pemacu", "models.files": "Fail",
+  "models.picks": "Pilihan Kanga untuk komputer ini", "models.best_for_you": "Terbaik untuk anda", "models.one_click": "Pasang", "models.one_click_hint": "Memuat turun fail terbaik untuk PC ini terus ke pemacu", "models.show_all": "Tunjukkan semua ({n})", "models.files": "Fail",
   "models.moe": "{total}B MoE ({active}B aktif)", "models.hf": "Seluruh Hugging Face",
   "models.hf_placeholder": "Cari model GGUF, cth. qwen, gemma, llama, mistral…", "models.layers": "lapisan",
   "models.hybrid": "perhatian hibrid", "models.quality": "kualiti", "models.engine": "Enjin", "models.running": "Berjalan",

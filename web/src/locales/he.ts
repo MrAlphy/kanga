@@ -79,7 +79,7 @@ const he: Record<string, string> = {
   "models.installed": "בכונן הזה", "models.none": "אין עדיין מודלים - התקינו מודל מומלץ למטה.",
   "models.vision": "רואה תמונות", "models.active": "פעיל", "models.trained_ctx": "אומן על {ctx}",
   "models.load": "טעינה", "models.loaded": "המודל נטען.", "models.stop": "עצירה", "models.confirm_delete": "למחוק את המודל הזה מהכונן?",
-  "models.picks": "הבחירות של Kanga למחשב הזה", "models.best_for_you": "הכי מתאים לך", "models.one_click": "התקנה", "models.one_click_hint": "מוריד את הקובץ הטוב ביותר למחשב הזה ישירות לכונן", "models.files": "קבצים",
+  "models.picks": "הבחירות של Kanga למחשב הזה", "models.best_for_you": "הכי מתאים לך", "models.one_click": "התקנה", "models.one_click_hint": "מוריד את הקובץ הטוב ביותר למחשב הזה ישירות לכונן", "models.show_all": "הצג הכול ({n})", "models.files": "קבצים",
   "models.moe": "MoE של {total}B ({active}B פעילים)", "models.hf": "כל Hugging Face",
   "models.hf_placeholder": "חיפוש מודלי GGUF, למשל qwen, gemma, llama, mistral…", "models.layers": "שכבות",
   "models.hybrid": "קשב היברידי", "models.quality": "איכות", "models.engine": "מנוע", "models.running": "פועל",

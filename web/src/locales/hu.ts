@@ -79,7 +79,7 @@ const hu: Record<string, string> = {
   "models.installed": "Ezen a meghajtón", "models.none": "Még nincs modell – telepíts egyet az alábbi ajánlottak közül.",
   "models.vision": "lát képeket", "models.active": "aktív", "models.trained_ctx": "{ctx} kontextusra tanítva",
   "models.load": "Betöltés", "models.loaded": "Modell betöltve.", "models.stop": "Leállítás", "models.confirm_delete": "Törlöd ezt a modellt a meghajtóról?",
-  "models.picks": "Kanga ajánlatai ehhez a számítógéphez", "models.best_for_you": "Neked a legjobb", "models.one_click": "Telepítés", "models.one_click_hint": "A legmegfelelőbb fájlt tölti le ehhez a géphez közvetlenül a meghajtóra", "models.files": "Fájlok",
+  "models.picks": "Kanga ajánlatai ehhez a számítógéphez", "models.best_for_you": "Neked a legjobb", "models.one_click": "Telepítés", "models.one_click_hint": "A legmegfelelőbb fájlt tölti le ehhez a géphez közvetlenül a meghajtóra", "models.show_all": "Összes mutatása ({n})", "models.files": "Fájlok",
   "models.moe": "{total}B MoE ({active}B aktív)", "models.hf": "Teljes Hugging Face",
   "models.hf_placeholder": "GGUF modellek keresése, pl. qwen, gemma, llama, mistral…", "models.layers": "réteg",
   "models.hybrid": "hibrid figyelem", "models.quality": "minőség", "models.engine": "Motor", "models.running": "Fut",
